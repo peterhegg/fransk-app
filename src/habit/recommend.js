@@ -3,6 +3,12 @@
 // Each item: { id, label, reason } where id is a startMode() id, or "okt" for
 // starting/resuming Dagens økt.
 
+import { MASTERY_LABELS } from "../constants.js";
+
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+// Same name as the glose-tier-0 card in the Ordforråd row.
+export const NEW_WORDS_LABEL = `Øv: ${cap(MASTERY_LABELS[0])}`;
+
 export const MAX_RECOMMENDATIONS = 4;
 
 export function recommend({
@@ -20,7 +26,7 @@ export function recommend({
     out.push({ id: "si-ordet", label: "Si ordet", reason: `Øv på svake lyder: ${names}` });
   }
   if (questionsNotReady > 0) out.push({ id: "intervju", label: "Intervju", reason: `${questionsNotReady} spørsmål er ikke klare ennå` });
-  if (hasWords && newWordCount > 0) out.push({ id: "glose-tier-0", label: "Nye ord", reason: `${newWordCount} ord du ikke har lært ennå` });
+  if (hasWords && newWordCount > 0) out.push({ id: "glose-tier-0", label: NEW_WORDS_LABEL, reason: `${newWordCount} ord du ikke har lært ennå` });
   if (hasGrammar) out.push({ id: "grammatikk-ovelse", label: "Grammatikkøvelse", reason: "Hold reglene varme" });
   // Always something playful to round off the row.
   out.push({ id: "lyttedetektiv", label: "Lyttedetektiv", reason: "Tren øret – kort og lett" });
