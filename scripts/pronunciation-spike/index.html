@@ -1,0 +1,49 @@
+<!doctype html>
+<!-- THROWAWAY spike client. Serve the repo root (python3 -m http.server 8000) and open
+     http://localhost:8000/scripts/pronunciation-spike/index.html — see docs/pronunciation-spike.md -->
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Pronunciation spike</title>
+<style>
+  body { font: 16px system-ui; max-width: 720px; margin: 24px auto; padding: 0 16px; }
+  label { display: block; margin: 10px 0 2px; font-weight: 600; }
+  input { width: 100%; padding: 8px; font: inherit; box-sizing: border-box; }
+  button { padding: 12px 20px; font: inherit; margin: 12px 8px 0 0; }
+  pre { background: #111; color: #cfc; padding: 12px; overflow: auto; max-height: 420px; }
+</style>
+<h1>Pronunciation spike</h1>
+<label>Worker URL</label><input id="url" value="http://localhost:8787" />
+<label>App token (CLIENT_TOKEN from .dev.vars)</label><input id="token" type="password" />
+<label>Reference text</label><input id="ref" value="Bonjour, je voudrais un café s'il vous plaît." />
+<button id="rec">● Record</button><button id="stop" disabled>■ Stop &amp; send</button><button id="dl" disabled>Download WAV</button>
+<p id="meta"></p>
+<pre id="out">—</pre>
+<script type="module">
+  import { startRecording } from "/src/pronunciation/recorder.js";
+  import { bytesToBase64 } from "/src/pronunciation/wav.js";
+  const $ = (id) => document.getElementById(id);
+  let session = null, lastWav = null;
+  $("rec").onclick = async () => {
+    $("out").textContent = "recording…";
+    session = await startRecording({ maxSeconds: 15, onAutoStop: (p) => p.then(send) });
+    $("rec").disabled = true; $("stop").disabled = false;
+  };
+  $("stop").onclick = async () => send(await session.stop());
+  async function send({ wav, durationSec }) {
+    lastWav = wav; $("rec").disabled = false; $("stop").disabled = true; $("dl").disabled = false;
+    const t0 = performance.now();
+    const res = await fetch($("url").value + "/pronounce", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-App-Token": $("token").value },
+      body: JSON.stringify({ referenceText: $("ref").value, audio: bytesToBase64(wav) }),
+    });
+    const ms = Math.round(performance.now() - t0);
+    $("meta").textContent = `audio ${durationSec.toFixed(1)} s, ${(wav.length / 1024).toFixed(0)} KB, HTTP ${res.status}, round trip ${ms} ms`;
+    $("out").textContent = JSON.stringify(await res.json().catch(() => "(not json)"), null, 2);
+  }
+  $("dl").onclick = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([lastWav], { type: "audio/wav" }));
+    a.download = "spike.wav"; a.click();
+  };
+</script>

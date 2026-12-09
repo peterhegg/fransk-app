@@ -17,6 +17,17 @@ const DEFAULT_PRICING = PRICING["claude-sonnet-4-6"];
 const UPSTREAM_TIMEOUT_MS = 25000;
 const DAILY_BUDGET_USD = 1.00;
 
+// Pronunciation assessment (Azure Speech short-audio REST API).
+const COACH_MODEL = "claude-haiku-4-5-20251001";
+const MAX_BODY_BYTES = 1_100_000;           // all POST bodies; sized for a base64 WAV of MAX_AUDIO_SECONDS
+const PRONOUNCE_RATE_PER_MINUTE = 30;       // own bucket: fast word drills must not eat the Claude bucket
+const MAX_AUDIO_SECONDS = 20;               // 16 kHz mono 16-bit = 32 KB/s
+const MIN_AUDIO_SECONDS = 0.3;
+const MAX_REFERENCE_CHARS = 300;
+const AZURE_DAILY_SECONDS = 1800;           // own daily cap, separate from the Claude budget
+const AZURE_DAILY_CALLS = 400;
+const AZURE_TIMEOUT_MS = 12000;             // x2 attempts stays under the client's 28 s timeout
+
 const VOICE_SYSTEM = `Tu es un partenaire de conversation française chaleureux et encourageant.
 Mène une conversation naturelle et fluide entièrement en français.
 Garde tes réponses à 2-4 phrases pour que la conversation reste dynamique.
@@ -90,10 +101,10 @@ async function recordCost(env, model, inputTokens, outputTokens) {
 
 // One bucket per IP per minute. A fixed window (unlike a TTL refreshed on every
 // request) resets on schedule even under steady use.
-async function checkRateLimit(env, ip) {
-  const key = `rl:${ip}:${Math.floor(Date.now() / 60000)}`;
+async function checkRateLimit(env, ip, prefix = "rl", limit = RATE_LIMIT_PER_MINUTE) {
+  const key = `${prefix}:${ip}:${Math.floor(Date.now() / 60000)}`;
   const count = parseInt((await kvGet(env, key)) || "0");
-  if (count >= RATE_LIMIT_PER_MINUTE) return false;
+  if (count >= limit) return false;
   // If the KV write quota is exhausted, fail open (allow the request)
   // instead of throwing and turning every call into a CORS-less 500.
   try { await env.RATE_LIMIT_KV.put(key, String(count + 1), { expirationTtl: 120 }); } catch {}
@@ -220,6 +231,275 @@ async function handleVoice(body, env, ctx, corsHeaders) {
   return new Response(JSON.stringify({ reply, correction }), {
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+}
+
+// ── Pronunciation assessment ─────────────────────────────────────────────
+
+const jsonResponse = (obj, status, corsHeaders, extra = {}) => new Response(JSON.stringify(obj), {
+  status,
+  headers: { ...corsHeaders, "Content-Type": "application/json", ...extra },
+});
+
+// Parses a RIFF/WAVE buffer; returns { ok, durationSec } for 16 kHz mono 16-bit PCM only.
+function inspectWav(bytes) {
+  const bad = { ok: false, durationSec: 0 };
+  if (bytes.length < 44) return bad;
+  const tag = (o) => String.fromCharCode(bytes[o], bytes[o + 1], bytes[o + 2], bytes[o + 3]);
+  if (tag(0) !== "RIFF" || tag(8) !== "WAVE") return bad;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let offset = 12;
+  let fmt = null;
+  while (offset + 8 <= bytes.length) {
+    const id = tag(offset);
+    const size = view.getUint32(offset + 4, true);
+    if (id === "fmt " && offset + 24 <= bytes.length) {
+      fmt = {
+        format: view.getUint16(offset + 8, true),
+        channels: view.getUint16(offset + 10, true),
+        rate: view.getUint32(offset + 12, true),
+        bits: view.getUint16(offset + 22, true),
+      };
+    } else if (id === "data") {
+      if (!fmt || fmt.format !== 1 || fmt.channels !== 1 || fmt.rate !== 16000 || fmt.bits !== 16) return bad;
+      // Use the bytes actually present, not the declared chunk size: a header
+      // that understates its size must not shrink the duration we bill and cap on.
+      const available = bytes.length - (offset + 8);
+      return { ok: true, durationSec: available / 32000 };
+    }
+    offset += 8 + size + (size % 2);
+  }
+  return bad;
+}
+
+function decodeBase64(b64) {
+  try {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  } catch { return null; }
+}
+
+function azureUsageKey() { return `azure:${osloDateStr()}`; }
+
+async function readAzureUsage(env) {
+  const raw = (await kvGet(env, azureUsageKey())) || "0,0";
+  const [calls, seconds] = raw.split(",").map(Number);
+  return { calls: calls || 0, seconds: seconds || 0 };
+}
+
+async function writeAzureUsage(env, usage) {
+  try { await env.RATE_LIMIT_KV.put(azureUsageKey(), `${usage.calls},${usage.seconds.toFixed(2)}`, { expirationTtl: 90000 }); } catch {}
+}
+
+// Header value for the `Pronunciation-Assessment` request header (base64 JSON).
+function pronunciationHeader(referenceText) {
+  const params = {
+    ReferenceText: referenceText,
+    GradingSystem: "HundredMark",
+    Granularity: "Phoneme", // fr-FR may return word data only; the response parser tolerates both
+    Dimension: "Comprehensive",
+    EnableMiscue: true,
+  };
+  const bytes = new TextEncoder().encode(JSON.stringify(params));
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin);
+}
+
+const num = (v) => (typeof v === "number" && isFinite(v) ? Math.round(v * 10) / 10 : null);
+
+// Azure NBest[0] → the compact shape the client uses.
+function normalizeAssessment(data, durationSec) {
+  const best = data?.NBest?.[0];
+  if (!best) return null;
+  const pa = best.PronunciationAssessment || best; // scores are top-level in the short-audio API
+  const words = (Array.isArray(best.Words) ? best.Words : []).slice(0, 80).map(w => {
+    const wpa = w.PronunciationAssessment || w;
+    const phonemes = (Array.isArray(w.Phonemes) ? w.Phonemes : []).slice(0, 40)
+      .map(p => ({ ph: String(p.Phoneme || "").slice(0, 12), accuracy: num((p.PronunciationAssessment || p).AccuracyScore) }))
+      .filter(p => p.ph);
+    // Azure offsets are 100-ns ticks; the client wants seconds to replay one word.
+    const secs = (t) => (typeof t === "number" && isFinite(t) ? Math.round(t / 1e5) / 100 : null);
+    return {
+      word: String(w.Word || "").slice(0, 60),
+      accuracy: num(wpa.AccuracyScore),
+      error: String(wpa.ErrorType || "None").slice(0, 30),
+      phonemes: phonemes.length ? phonemes : null,
+      start: secs(w.Offset),
+      dur: secs(w.Duration),
+    };
+  }).filter(w => w.word);
+  const pron = num(pa.PronScore);
+  if (pron === null && !words.length) return null;
+  return {
+    recognized: String(best.Display || best.Lexical || data.DisplayText || "").slice(0, 600),
+    scores: { pron, accuracy: num(pa.AccuracyScore), fluency: num(pa.FluencyScore), completeness: num(pa.CompletenessScore) },
+    words,
+    hasPhonemes: words.some(w => w.phonemes),
+    durationSec: Math.round(durationSec * 10) / 10,
+  };
+}
+
+async function callAzure(env, wavBytes, referenceText) {
+  const url = `https://${env.AZURE_SPEECH_REGION}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=fr-FR&format=detailed`;
+  const attempt = () => fetch(url, {
+    method: "POST",
+    headers: {
+      "Ocp-Apim-Subscription-Key": env.AZURE_SPEECH_KEY,
+      "Content-Type": "audio/wav; codecs=audio/pcm; samplerate=16000",
+      "Accept": "application/json",
+      "Pronunciation-Assessment": pronunciationHeader(referenceText),
+    },
+    body: wavBytes,
+    signal: AbortSignal.timeout(AZURE_TIMEOUT_MS),
+  });
+  try {
+    const res = await attempt();
+    if (res.status >= 500) { await new Promise(r => setTimeout(r, 400)); return await attempt(); }
+    return res;
+  } catch {
+    return attempt();
+  }
+}
+
+async function handlePronounce(body, env, corsHeaders) {
+  const err = (status, code, msg, extra) => jsonResponse({ error: msg, code }, status, corsHeaders, extra);
+
+  if (!env.AZURE_SPEECH_KEY || !/^[a-z0-9]{3,30}$/.test(env.AZURE_SPEECH_REGION || "")) {
+    return err(503, "azure_unconfigured", "Pronunciation scoring is not configured");
+  }
+
+  const referenceText = typeof body?.referenceText === "string" ? body.referenceText.trim() : "";
+  if (!referenceText || referenceText.length > MAX_REFERENCE_CHARS) {
+    return err(400, "bad_request", "Invalid referenceText");
+  }
+  if (typeof body.audio !== "string" || !body.audio) return err(400, "bad_request", "Missing audio");
+
+  const wav = decodeBase64(body.audio);
+  const info = wav ? inspectWav(wav) : { ok: false, durationSec: 0 };
+  if (!info.ok) return err(400, "audio_invalid", "Audio must be 16 kHz mono 16-bit WAV");
+  if (info.durationSec > MAX_AUDIO_SECONDS) return err(413, "audio_too_long", `Audio longer than ${MAX_AUDIO_SECONDS} s`);
+  if (info.durationSec < MIN_AUDIO_SECONDS) return err(400, "audio_too_short", "Audio too short");
+
+  const usage = await readAzureUsage(env);
+  if (usage.calls >= AZURE_DAILY_CALLS || usage.seconds + info.durationSec > AZURE_DAILY_SECONDS) {
+    return err(429, "azure_daily_limit", "Daily pronunciation limit reached. Try again tomorrow.", { "Retry-After": "86400" });
+  }
+  // Count the call up front so failing upstream calls can't be hammered; seconds only on success.
+  usage.calls += 1;
+  await writeAzureUsage(env, usage);
+
+  let res;
+  try {
+    res = await callAzure(env, wav, referenceText);
+  } catch {
+    return err(502, "azure_error", "Service unavailable");
+  }
+  if (!res.ok) {
+    const errBody = await res.text().catch(() => "");
+    console.error(`Azure error ${res.status}:`, errBody.slice(0, 300));
+    // 401/403 = bad key/region; surface as unconfigured so the client falls back quietly.
+    return res.status === 401 || res.status === 403
+      ? err(503, "azure_unconfigured", "Pronunciation scoring is not configured")
+      : err(502, "azure_error", "Upstream error");
+  }
+
+  let data;
+  try { data = await res.json(); } catch { return err(502, "azure_error", "Invalid upstream response"); }
+
+  usage.seconds += info.durationSec;
+  await writeAzureUsage(env, usage);
+
+  if (data.RecognitionStatus && data.RecognitionStatus !== "Success") {
+    return err(422, "no_speech", "No speech recognized");
+  }
+  const result = normalizeAssessment(data, info.durationSec);
+  if (!result) return err(502, "azure_error", "Unexpected upstream response");
+  return jsonResponse({ ok: true, ...result }, 200, corsHeaders);
+}
+
+const COACH_SYSTEM = `Du er Pierre, en vennlig uttalecoach for en norsk nybegynner (A1/A2, dysleksi) som lærer fransk.
+Du får en fransk referansetekst og uttalescorer per ord (0-100) fra en uttalemåler.
+Gi KORT, konkret hjelp på norsk om hvordan en NORSK taler skal rette uttalen. Fokuser på de svakeste ordene.
+Tenk på typiske norske fallgruver: fransk r (bak i halsen), nasalvokaler (on, an, in, un), u mot ou (rundede lepper, tungen frem), eu/œu, stumme endelser (-s, -t, -ent), liaison, trykk på siste stavelse.
+Regler:
+- Maks 3 tips. Hvert tips maks 18 ord. Enkle ord, korte setninger.
+- Bruk gjerne norske lydlikheter («som i norsk y», «som i norsk å, men rundere»).
+- Ikke bruk lingvistisk fagspråk. Ingen lange forklaringer.
+- Bare ros hvis alt er over 80.
+Svar KUN med gyldig JSON uten markdown:
+{"summary":"én kort setning på norsk","tips":[{"focus":"ordet eller lyden","tip":"kort råd"}]}`;
+
+const COACH_SCHEMA = {
+  type: "object",
+  properties: {
+    summary: { type: "string" },
+    tips: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { focus: { type: "string" }, tip: { type: "string" } },
+        required: ["focus", "tip"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["summary", "tips"],
+  additionalProperties: false,
+};
+
+async function handleCoach(body, env, ctx, corsHeaders) {
+  const referenceText = typeof body?.referenceText === "string" ? body.referenceText.trim().slice(0, MAX_REFERENCE_CHARS) : "";
+  const words = Array.isArray(body?.words) ? body.words.slice(0, 30).filter(w => w && typeof w.word === "string") : [];
+  if (!referenceText || !words.length) return jsonResponse({ error: "Bad Request" }, 400, corsHeaders);
+
+  const lines = words.map(w => {
+    const ph = Array.isArray(w.phonemes)
+      ? ` [${w.phonemes.filter(p => p && typeof p.ph === "string").slice(0, 12).map(p => `${p.ph.slice(0, 6)}:${Math.round(Number(p.accuracy) || 0)}`).join(" ")}]`
+      : "";
+    const err = typeof w.error === "string" && w.error !== "None" ? ` (${w.error.slice(0, 20)})` : "";
+    return `${w.word.slice(0, 40)}: ${Math.round(Number(w.accuracy) || 0)}${err}${ph}`;
+  }).join("\n");
+
+  const payload = {
+    model: COACH_MODEL,
+    max_tokens: 500,
+    system: COACH_SYSTEM,
+    messages: [{ role: "user", content: `Referanse: ${referenceText}\nOrd og score:\n${lines}` }],
+  };
+  let response;
+  try {
+    // Structured outputs guarantee schema-valid JSON; if the API rejects the
+    // parameter (400), retry once without it and rely on the tolerant parser below.
+    response = await callAnthropic(env, { ...payload, output_config: { format: { type: "json_schema", schema: COACH_SCHEMA } } });
+    if (response.status === 400) response = await callAnthropic(env, payload);
+  } catch {
+    return jsonResponse({ error: "Service unavailable" }, 502, corsHeaders);
+  }
+  if (!response.ok) {
+    console.error(`Anthropic coach error ${response.status}`);
+    return jsonResponse({ error: "Upstream error" }, 502, corsHeaders);
+  }
+  let data;
+  try { data = await response.json(); } catch { return jsonResponse({ error: "Invalid upstream response" }, 502, corsHeaders); }
+
+  if (data.usage) ctx.waitUntil(recordCost(env, COACH_MODEL, data.usage.input_tokens ?? 0, data.usage.output_tokens ?? 0));
+
+  let summary = "";
+  let tips = [];
+  try {
+    const text = (Array.isArray(data.content) ? data.content : []).find(b => b?.type === "text")?.text || "";
+    const m = text.match(/\{[\s\S]*\}/);
+    if (m) {
+      const parsed = JSON.parse(m[0]);
+      summary = typeof parsed.summary === "string" ? parsed.summary.slice(0, 200) : "";
+      tips = (Array.isArray(parsed.tips) ? parsed.tips : []).slice(0, 3)
+        .filter(t => t && typeof t.tip === "string")
+        .map(t => ({ focus: String(t.focus || "").slice(0, 40), tip: t.tip.slice(0, 200) }));
+    }
+  } catch {}
+  return jsonResponse({ summary, tips }, 200, corsHeaders);
 }
 
 // ── Web Push helpers ─────────────────────────────────────────────────────
@@ -522,6 +802,30 @@ export default {
   },
 };
 
+// Reads the request body as text but gives up past maxBytes, so a chunked
+// upload without Content-Length can't make the Worker buffer a huge body.
+// Returns null when the cap is exceeded.
+async function readBodyCapped(request, maxBytes) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch {}
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) { out.set(c, offset); offset += c.byteLength; }
+  return new TextDecoder().decode(out);
+}
+
 async function handleRequest(request, env, ctx) {
     const url = new URL(request.url);
     const pathname = url.pathname;
@@ -564,9 +868,17 @@ async function handleRequest(request, env, ctx) {
       return new Response(JSON.stringify({ error: "Invalid token" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
+    const maxBody = MAX_BODY_BYTES;
+    if (Number(request.headers.get("Content-Length") || 0) > maxBody) {
+      return new Response(JSON.stringify({ error: "Payload too large", code: "too_large" }), { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     let body;
     try {
-      body = await request.json();
+      const raw = await readBodyCapped(request, maxBody);
+      if (raw === null) {
+        return new Response(JSON.stringify({ error: "Payload too large", code: "too_large" }), { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      }
+      body = JSON.parse(raw);
     } catch {
       return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -576,6 +888,16 @@ async function handleRequest(request, env, ctx) {
     if (pathname === "/push/subscribe") return handlePushSubscribe(body, env, corsHeaders);
     if (pathname === "/push/unsubscribe") return handlePushUnsubscribe(body, env, corsHeaders);
     if (pathname === "/widget/sync") return handleWidgetSync(body, env, corsHeaders);
+
+    // Azure pronunciation scoring: not an Anthropic call, so the Claude budget and
+    // the 200/day IP cap don't apply — it has its own daily audio-seconds/calls cap.
+    if (pathname === "/pronounce") {
+      const azureIp = clientKey(request.headers.get("CF-Connecting-IP") || "unknown");
+      if (!await checkRateLimit(env, azureIp, "rlp", PRONOUNCE_RATE_PER_MINUTE)) {
+        return jsonResponse({ error: "Too Many Requests", code: "rate_limited" }, 429, corsHeaders, { "Retry-After": "60" });
+      }
+      return handlePronounce(body, env, corsHeaders);
+    }
 
     if (!await checkBudget(env)) {
       return new Response(JSON.stringify({ error: "Daily budget reached. Try again tomorrow." }), {
@@ -601,6 +923,10 @@ async function handleRequest(request, env, ctx) {
 
     if (pathname === "/voice") {
       return handleVoice(body, env, ctx, corsHeaders);
+    }
+
+    if (pathname === "/pronounce/coach") {
+      return handleCoach(body, env, ctx, corsHeaders);
     }
 
     // Default: general Claude proxy

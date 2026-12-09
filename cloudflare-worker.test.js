@@ -100,3 +100,226 @@ describe("malformed input", () => {
     expect(res2.status).toBe(200);
   });
 });
+
+// ── Pronunciation assessment ──────────────────────────────────────────────
+
+function makeWavB64(seconds, { rate = 16000, channels = 1, declaredDataBytes } = {}) {
+  const dataBytes = Math.round(seconds * rate) * 2 * channels;
+  const buf = new Uint8Array(44 + dataBytes);
+  const v = new DataView(buf.buffer);
+  const tag = (o, s) => [...s].forEach((c, i) => { buf[o + i] = c.charCodeAt(0); });
+  tag(0, "RIFF"); v.setUint32(4, 36 + dataBytes, true); tag(8, "WAVE");
+  tag(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, channels, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2 * channels, true); v.setUint16(32, 2 * channels, true); v.setUint16(34, 16, true);
+  tag(36, "data"); v.setUint32(40, declaredDataBytes ?? dataBytes, true);
+  let bin = "";
+  for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
+  return btoa(bin);
+}
+
+const AZURE_OK = {
+  RecognitionStatus: "Success",
+  DisplayText: "Bonjour.",
+  NBest: [{
+    Display: "Bonjour.",
+    AccuracyScore: 71, FluencyScore: 90, CompletenessScore: 100, PronScore: 78,
+    Words: [{ Word: "bonjour", Offset: 5_000_000, Duration: 7_250_000, AccuracyScore: 71, ErrorType: "None", Phonemes: [{ Phoneme: "", AccuracyScore: 50 }] }],
+  }],
+};
+
+const azureEnv = (kv) => ({ ...makeEnv(kv), AZURE_SPEECH_KEY: "azkey", AZURE_SPEECH_REGION: "westeurope" });
+const pronBody = (over = {}) => ({ referenceText: "bonjour", audio: makeWavB64(1.5), ...over });
+const isAzure = (url) => String(url).includes("stt.speech.microsoft.com");
+
+describe("/pronounce", () => {
+  let azure;
+  beforeEach(() => {
+    azure = vi.fn(async () => new Response(JSON.stringify(AZURE_OK), { status: 200 }));
+    vi.stubGlobal("fetch", vi.fn((url, init) => (isAzure(url) ? azure(url, init) : upstream(url, init))));
+  });
+
+  it("forwards audio to Azure with the assessment header and normalizes the result", async () => {
+    const res = await worker.fetch(post("/pronounce", pronBody({ referenceText: "où est la gare ?" })), azureEnv(), ctx);
+    expect(res.status).toBe(200);
+    const [url, init] = azure.mock.calls[0];
+    expect(url).toContain("https://westeurope.stt.speech.microsoft.com/");
+    expect(url).toContain("language=fr-FR");
+    expect(init.headers["Ocp-Apim-Subscription-Key"]).toBe("azkey");
+    expect(init.headers["Content-Type"]).toContain("samplerate=16000");
+    const params = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(init.headers["Pronunciation-Assessment"]), c => c.charCodeAt(0))));
+    expect(params).toMatchObject({ ReferenceText: "où est la gare ?", GradingSystem: "HundredMark", Granularity: "Phoneme" });
+    const data = await res.json();
+    expect(data.scores).toEqual({ pron: 78, accuracy: 71, fluency: 90, completeness: 100 });
+    expect(data.words).toEqual([{ word: "bonjour", accuracy: 71, error: "None", phonemes: null, start: 0.5, dur: 0.73 }]); // empty phoneme names dropped
+    expect(data.hasPhonemes).toBe(false);
+    expect(data.durationSec).toBe(1.5);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
+  });
+
+  it("keeps phoneme data when Azure returns names", async () => {
+    azure.mockResolvedValueOnce(new Response(JSON.stringify({
+      ...AZURE_OK,
+      NBest: [{ ...AZURE_OK.NBest[0], Words: [{ Word: "rue", AccuracyScore: 40, ErrorType: "Mispronunciation", Phonemes: [{ Phoneme: "ʁ", AccuracyScore: 30 }, { Phoneme: "y", AccuracyScore: 50 }] }] }],
+    })));
+    const data = await (await worker.fetch(post("/pronounce", pronBody({ referenceText: "rue" })), azureEnv(), ctx)).json();
+    expect(data.hasPhonemes).toBe(true);
+    expect(data.words[0].phonemes).toEqual([{ ph: "ʁ", accuracy: 30 }, { ph: "y", accuracy: 50 }]);
+  });
+
+  it("requires origin and token like the other routes", async () => {
+    const bad = await worker.fetch(post("/pronounce", pronBody(), { "X-App-Token": "nope" }), azureEnv(), ctx);
+    expect(bad.status).toBe(403);
+    const noOrigin = await worker.fetch(new Request("https://w.example/pronounce", { method: "POST", body: "{}" }), azureEnv(), ctx);
+    expect(noOrigin.status).toBe(403);
+    expect(azure).not.toHaveBeenCalled();
+  });
+
+  it("returns a JSON azure_unconfigured error when the secret or region is missing", async () => {
+    const res = await worker.fetch(post("/pronounce", pronBody()), makeEnv(), ctx);
+    expect(res.status).toBe(503);
+    expect((await res.json()).code).toBe("azure_unconfigured");
+    const badRegion = await worker.fetch(post("/pronounce", pronBody()), { ...azureEnv(), AZURE_SPEECH_REGION: "evil.example/x" }, ctx);
+    expect((await badRegion.json()).code).toBe("azure_unconfigured");
+    expect(azure).not.toHaveBeenCalled();
+  });
+
+  it("rejects bad input without calling Azure", async () => {
+    const cases = [
+      [{ referenceText: "" }, 400, "bad_request"],
+      [{ referenceText: "x".repeat(301) }, 400, "bad_request"],
+      [{ audio: undefined }, 400, "bad_request"],
+      [{ audio: "!!!not-base64!!!" }, 400, "audio_invalid"],
+      [{ audio: btoa("RIFF....not a wav at all, just text padding padding padding") }, 400, "audio_invalid"],
+      [{ audio: makeWavB64(1, { rate: 44100 }) }, 400, "audio_invalid"],
+      [{ audio: makeWavB64(1, { channels: 2 }) }, 400, "audio_invalid"],
+      [{ audio: makeWavB64(0.1) }, 400, "audio_too_short"],
+      [{ audio: makeWavB64(20.5) }, 413, "audio_too_long"],
+      [{ audio: makeWavB64(20.5, { declaredDataBytes: 32000 }) }, 413, "audio_too_long"], // header understates its size
+    ];
+    for (const [over, status, code] of cases) {
+      const res = await worker.fetch(post("/pronounce", pronBody(over)), azureEnv(), ctx);
+      expect([res.status, (await res.json()).code]).toEqual([status, code]);
+    }
+    expect(azure).not.toHaveBeenCalled();
+  });
+
+  it("stops reading a chunked body without Content-Length at the cap", async () => {
+    let pulled = 0;
+    const stream = new ReadableStream({
+      pull(c) { pulled++; c.enqueue(new Uint8Array(100_000).fill(65)); if (pulled > 200) c.close(); },
+    });
+    const req = new Request("https://w.example/pronounce", { method: "POST", headers: { Origin: ORIGIN, "X-App-Token": "tok" }, body: stream, duplex: "half" });
+    const res = await worker.fetch(req, azureEnv(), ctx);
+    expect(res.status).toBe(413);
+    expect(pulled).toBeLessThan(30); // ~1.1 MB cap, not the whole 20 MB stream
+  });
+
+  it("rejects oversized payloads with 413 before parsing", async () => {
+    const res = await worker.fetch(post("/pronounce", { referenceText: "a", audio: "A".repeat(1_200_000) }), azureEnv(), ctx);
+    expect(res.status).toBe(413);
+    const big = await worker.fetch(post("/voice", { userMessage: "x".repeat(1_200_000) }), azureEnv(), ctx);
+    expect(big.status).toBe(413);
+    // Long chat histories (sliced server-side) must still get through.
+    const longChat = await worker.fetch(post("/", { messages: Array.from({ length: 300 }, () => ({ role: "user", content: "x".repeat(1000) })) }), azureEnv(), ctx);
+    expect(longChat.status).toBe(200);
+  });
+
+  it("enforces its own daily audio-seconds cap and leaves the Claude budget alone", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    let last;
+    for (let i = 0; i < 13; i++) last = await worker.fetch(post("/pronounce", pronBody({ audio: makeWavB64(15) }), { "CF-Connecting-IP": `9.9.9.${i}` }), env, ctx);
+    // 1800 s cap / 15 s = 120 calls; 13 are fine
+    expect(last.status).toBe(200);
+    const usageKey = [...kv._m.keys()].find(k => k.startsWith("azure:"));
+    kv._m.set(usageKey, "5,1790.00");
+    const over = await worker.fetch(post("/pronounce", pronBody({ audio: makeWavB64(15) })), env, ctx);
+    expect(over.status).toBe(429);
+    expect((await over.json()).code).toBe("azure_daily_limit");
+    expect([...kv._m.keys()].some(k => k.startsWith("budget:"))).toBe(false);
+  });
+
+  it("still works when the Claude daily budget is exhausted", async () => {
+    const kv = makeKV();
+    const d = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
+    kv._m.set(`budget:${d}`, "5");
+    const res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(kv), ctx);
+    expect(res.status).toBe(200);
+  });
+
+  it("has its own per-minute bucket that does not eat the Claude one", async () => {
+    const env = azureEnv();
+    const from = { "CF-Connecting-IP": "5.5.5.5" };
+    let last;
+    for (let i = 0; i < 30; i++) last = await worker.fetch(post("/pronounce", pronBody(), from), env, ctx);
+    expect(last.status).toBe(200);
+    last = await worker.fetch(post("/pronounce", pronBody(), from), env, ctx);
+    expect([last.status, (await last.json()).code]).toEqual([429, "rate_limited"]);
+    const voice = await worker.fetch(post("/voice", { userMessage: "Hi" }, from), env, ctx);
+    expect(voice.status).toBe(200);
+  });
+
+  it("maps no-speech, auth failures and upstream errors to JSON codes", async () => {
+    azure.mockResolvedValueOnce(new Response(JSON.stringify({ RecognitionStatus: "NoMatch" }), { status: 200 }));
+    let res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);
+    expect([res.status, (await res.json()).code]).toEqual([422, "no_speech"]);
+
+    azure.mockResolvedValueOnce(new Response("denied", { status: 401 }));
+    res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);
+    expect([res.status, (await res.json()).code]).toEqual([503, "azure_unconfigured"]);
+
+    azure.mockResolvedValue(new Response("boom", { status: 500 }));
+    res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);
+    expect([res.status, (await res.json()).code]).toEqual([502, "azure_error"]);
+
+    azure.mockRejectedValue(new Error("network"));
+    res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);
+    expect([res.status, (await res.json()).code]).toEqual([502, "azure_error"]);
+  });
+});
+
+describe("/pronounce/coach", () => {
+  const coachBody = { referenceText: "la rue", words: [{ word: "rue", accuracy: 42, error: "Mispronunciation" }, { word: "la", accuracy: 95, error: "None" }] };
+  const coachReply = { summary: "Nesten!", tips: [{ focus: "rue", tip: "Rund leppene som for ou, men si i." }] };
+
+  it("asks Haiku for Norwegian coaching and returns parsed tips", async () => {
+    upstream.mockResolvedValueOnce(new Response(JSON.stringify({
+      content: [{ type: "text", text: JSON.stringify(coachReply) }],
+      usage: { input_tokens: 200, output_tokens: 80 },
+    })));
+    const kv = makeKV();
+    const res = await worker.fetch(post("/pronounce/coach", coachBody), makeEnv(kv), ctx);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual(coachReply);
+    const sent = JSON.parse(upstream.mock.calls[0][1].body);
+    expect(sent.model).toBe("claude-haiku-4-5-20251001");
+    expect(sent.output_config.format.type).toBe("json_schema");
+    expect(sent.system).toContain("norsk");
+    expect(sent.messages[0].content).toContain("rue: 42 (Mispronunciation)");
+    expect([...kv._m.keys()].some(k => k.startsWith("budget:"))).toBe(true);
+  });
+
+  it("is gated by the Claude budget and rejects empty input", async () => {
+    const kv = makeKV();
+    const d = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
+    kv._m.set(`budget:${d}`, "5");
+    const res = await worker.fetch(post("/pronounce/coach", coachBody), makeEnv(kv), ctx);
+    expect(res.status).toBe(429);
+    const bad = await worker.fetch(post("/pronounce/coach", { referenceText: "x", words: [] }), makeEnv(), ctx);
+    expect(bad.status).toBe(400);
+  });
+
+  it("retries without structured outputs if the API rejects the parameter", async () => {
+    upstream.mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "output_config" } }), { status: 400 }));
+    upstream.mockResolvedValueOnce(new Response(JSON.stringify({ content: [{ type: "thinking", thinking: "" }, { type: "text", text: JSON.stringify(coachReply) }] })));
+    const res = await worker.fetch(post("/pronounce/coach", coachBody), makeEnv(), ctx);
+    expect(await res.json()).toEqual(coachReply);
+    expect(JSON.parse(upstream.mock.calls[1][1].body).output_config).toBeUndefined();
+  });
+
+  it("returns empty tips instead of failing when the model output is not JSON", async () => {
+    upstream.mockResolvedValueOnce(new Response(JSON.stringify({ content: [{ type: "text", text: "Bra jobbet!" }] })));
+    const res = await worker.fetch(post("/pronounce/coach", coachBody), makeEnv(), ctx);
+    expect(await res.json()).toEqual({ summary: "", tips: [] });
+  });
+});

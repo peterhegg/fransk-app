@@ -2,6 +2,10 @@ name = "fransk-proxy"
 main = "cloudflare-worker.js"
 compatibility_date = "2024-01-01"
 
+[vars]
+# Region of the Azure Speech resource (secret AZURE_SPEECH_KEY is set with `wrangler secret put`).
+AZURE_SPEECH_REGION = "westeurope"
+
 [triggers]
 crons = ["0 * * * *"]
 

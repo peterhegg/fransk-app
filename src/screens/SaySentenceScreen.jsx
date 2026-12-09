@@ -1,8 +1,14 @@
 import { proxyFetch } from "../api.js";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, lazy, Suspense } from "react";
 import { shuffle, loadUserProfile, logDailyAnswer, logSentenceAnswer } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { useVoiceRecognition, micErrorText } from "../hooks/useVoiceRecognition.jsx";
+import { recordingSupported } from "../pronunciation/support.js";
+import PronunciationFallback from "../components/PronunciationFallback.jsx";
+
+// Recording + scoring code only loads when this screen actually shows the coach.
+const PronunciationCoach = lazy(() => import("../components/PronunciationCoach.jsx"));
+const WeakSoundsPanel = lazy(() => import("../components/WeakSoundsPanel.jsx"));
 
 function levelInstructions(level) {
   const l = level || "A1/A2";
@@ -91,6 +97,9 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
   const hasSpoken = useRef(false);
   const abortRef = useRef(null);
   const { status, error: micError, startListening } = useVoiceRecognition();
+  // null = Azure pronunciation scoring; a reason string = old Web Speech flow ("ikke uttalescore").
+  const [coachDown, setCoachDown] = useState(() => (recordingSupported() ? null : "unsupported"));
+  const [showWeak, setShowWeak] = useState(false);
 
   const current = sentences[idx] || null;
 
@@ -169,6 +178,19 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
     });
   };
 
+  // Called once per scored attempt from the pronunciation coach.
+  const handleCoachResult = (summary) => {
+    logDailyAnswer("grammar");
+    if (summary.passed) {
+      logSentenceAnswer();
+      setStats(st => ({ correct: st.correct + 1, wrong: st.wrong }));
+      setHistory(h => [...h, "correct"]);
+    } else {
+      setStats(st => ({ correct: st.correct, wrong: st.wrong + 1 }));
+      setHistory(h => [...h, "wrong"]);
+    }
+  };
+
   const next = () => {
     hasSpoken.current = false;
     setResult(null);
@@ -181,6 +203,12 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
   };
 
   const isListening = status === "listening";
+
+  if (showWeak) return (
+    <Suspense fallback={null}>
+      <WeakSoundsPanel onClose={() => setShowWeak(false)} screen={screen} showWords={showWords} onNav={onNav} />
+    </Suspense>
+  );
 
   const header = (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)", boxShadow: "var(--shadow-sm)" }}>
@@ -241,6 +269,7 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
             <div key={i} style={{ width: 10, height: 10, borderRadius: "50%", background: h === "correct" ? "var(--color-success)" : "var(--color-error)" }} />
           ))}
         </div>
+        <button onClick={() => setShowWeak(true)} style={{ minHeight: 56, padding: "0 24px", borderRadius: 14, background: "var(--bg)", color: "var(--text)", border: "1.5px solid var(--border)", fontFamily: "var(--font-body)", fontSize: 16, cursor: "pointer" }}>📊 Se svake lyder</button>
         <button onClick={onBack} className="btn-shine"
           style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "600", fontSize: 15, padding: "14px 40px", cursor: "pointer", marginTop: 8 }}>
           Tilbake til hjem
@@ -262,7 +291,7 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
         <div style={{ height: "100%", background: "var(--cream)", width: `${((idx + 1) / sentences.length) * 100}%`, transition: "width 0.3s" }} />
       </div>
 
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 20px", gap: 24 }}>
+      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", alignItems: "center", padding: "24px 20px", gap: 20 }}>
         <div style={{ fontSize: 10, color: "var(--text-muted)", letterSpacing: 2 }}>
           Si denne setningen på fransk
         </div>
@@ -282,11 +311,18 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
           </div>
         </div>
 
+        {!coachDown ? (
+          <Suspense fallback={<div style={{ color: "var(--text-subtle)", padding: 20 }}>Laster …</div>}>
+            <PronunciationCoach key={idx} referenceText={current.fr} kind="sentence" onUnavailable={setCoachDown}
+              onResult={handleCoachResult} onNext={next} nextLabel={idx >= sentences.length - 1 ? "Ferdig 🎉" : "Neste setning →"} />
+          </Suspense>
+        ) : (<>
+        <PronunciationFallback reason={coachDown} onRetry={() => setCoachDown(null)} />
         {/* Feedback */}
         {result === "correct" && (
           <div style={{ background: "rgba(34,197,94,0.12)", border: "1.5px solid rgba(34,197,94,0.4)", borderRadius: 14, padding: "14px 24px", textAlign: "center", width: "100%", maxWidth: 360 }}>
             <div style={{ fontSize: 22, marginBottom: 4 }}>✅</div>
-            <div style={{ fontSize: 15, color: "var(--text)", fontWeight: 600 }}>Riktig uttale!</div>
+            <div style={{ fontSize: 15, color: "var(--text)", fontWeight: 600 }}>Setningen ble gjenkjent</div>
             {heard && <div style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 4 }}>Hørte: «{heard}»</div>}
           </div>
         )}
@@ -349,6 +385,8 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
             )}
           </button>
         )}
+        </>)}
+        <button onClick={() => setShowWeak(true)} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 15, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 48, padding: "0 12px" }}>📊 Svake lyder</button>
 
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
           {history.map((h, i) => (
