@@ -30,10 +30,12 @@ function recommendationInput({ okt, words, grammarWords, isFrench }) {
   };
 }
 
+const LEVEL_IDS = new Set(["glose-tier-0", "glose-tier-1-2", "glose-tier-3-4"]);
+
 function ExerciseCard({ id, label, sub, big, onClick }) {
   const img = exerciseImage(id);
   return (
-    <li className={big ? "ex-item ex-item--big" : "ex-item"}>
+    <li className={big ? "ex-item ex-item--big" : LEVEL_IDS.has(id) ? "ex-item ex-item--level" : "ex-item"}>
       <button className="ex-card press" onClick={onClick}>
         {img && <img src={img} alt="" loading="lazy" decoding="async" width={700} height={440} />}
         <span className="ex-card-text">
@@ -50,8 +52,8 @@ function Row({ id, title, action, children }) {
     <section className="ex-section" id={`sec-${id}`} data-row={id} aria-labelledby={`row-${id}`}>
       <div className="ex-row-head">
         <h2 id={`row-${id}`} className="home-section-title">{title}</h2>
-        {action}
       </div>
+      {action && <div className="ex-row-selector">{action}</div>}
       <ul className="ex-row" aria-label={title}>{children}</ul>
     </section>
   );

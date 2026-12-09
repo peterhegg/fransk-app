@@ -29,3 +29,11 @@ describe("recommend", () => {
     expect(r).toHaveLength(MAX_RECOMMENDATIONS);
   });
 });
+
+describe("recommend labels", () => {
+  it("names the new-words card like the Ordforråd level card", async () => {
+    const { VOCAB_EXERCISES } = await import("../exercises.jsx");
+    const r = recommend({ newWordCount: 3 }).find(x => x.id === "glose-tier-0");
+    expect(r.label).toBe(VOCAB_EXERCISES.find(e => e.id === "glose-tier-0").label);
+  });
+});

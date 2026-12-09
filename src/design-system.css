@@ -640,3 +640,14 @@ body {
 /* Expands the hit area of small toggle switches to >=44px without changing their look */
 .switch-hit { position: relative; }
 .switch-hit::after { content: ""; position: absolute; inset: -9px -4px; }
+/* Group selector (Gruppe: …) on its own full-width line under the row title */
+.ex-row-selector > div { padding: 0 var(--space-5) var(--space-3) !important; }
+.ex-row-selector button { width: 100%; min-height: var(--touch-min); justify-content: flex-start; }
+.ex-row-selector button > span:last-child { margin-left: auto; }
+/* Ordforråd level cards: all three fit on a phone screen without horizontal scrolling */
+.ex-item--level { flex-basis: min(200px, calc((100vw - 2 * var(--space-5) - 2 * var(--space-3)) / 3)); }
+.ex-item--level .ex-card { aspect-ratio: 3 / 4; }
+.ex-item--level .ex-card-text { padding: var(--space-2); }
+.ex-item--level .ex-card-title { font-size: var(--font-size-base); }
+:root[data-reading="easy"] .ex-item--level { flex-basis: min(220px, calc((100vw - 2 * var(--space-5) - 2 * var(--space-3)) / 3)); }
+:root[data-reading="easy"] .ex-item--level .ex-card { aspect-ratio: 3 / 5; }
