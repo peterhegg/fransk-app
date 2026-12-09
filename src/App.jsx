@@ -52,6 +52,7 @@ const ByggSetningenScreen = lazy(() => import("./screens/ByggSetningenScreen.jsx
 const KategorisorteringScreen = lazy(() => import("./screens/KategorisorteringScreen.jsx"));
 const OrdstokkenScreen = lazy(() => import("./screens/OrdstokkenScreen.jsx"));
 const RollespillScreen = lazy(() => import("./screens/RollespillScreen.jsx"));
+const InterviewScreen = lazy(() => import("./screens/InterviewScreen.jsx"));
 const KryssordScreen = lazy(() => import("./screens/KryssordScreen.jsx"));
 const HistoriediktatScreen = lazy(() => import("./screens/HistoriediktatScreen.jsx"));
 const SudokuScreen = lazy(() => import("./screens/SudokuScreen.jsx"));
@@ -533,6 +534,7 @@ export default function App() {
     else if (id === "kategorisortering") setScreen("kategorisortering");
     else if (id === "ordstokken") setScreen("ordstokken");
     else if (id === "rollespill") setScreen("rollespill");
+    else if (id === "intervju") setScreen("intervju");
     else if (id === "kryssord") setScreen("kryssord");
     else if (id === "historiediktat") setScreen("historiediktat");
     else if (id === "sudoku") setScreen("sudoku");
@@ -1032,6 +1034,10 @@ export default function App() {
 
   if (screen === "rollespill") return (
     <RollespillScreen words={words} onBack={() => setScreen("snakk")} speak={speak} screen={screen} showWords={showWords} onNav={handleNav} onGameComplete={maybeTouchStreak} />
+  );
+
+  if (screen === "intervju") return (
+    <InterviewScreen onBack={() => setScreen("snakk")} onComplete={maybeTouchStreak} {...navProps} />
   );
 
   if (screen === "kryssord") return (

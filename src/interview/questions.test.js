@@ -22,7 +22,7 @@ describe("question bank integrity", () => {
   });
 
   it("phonetic hints use only letters, spaces and light punctuation", () => {
-    for (const q of QUESTIONS) expect(q.phon, q.id).toMatch(/^[a-zæøåə' ,.\-]+$/);
+    for (const q of QUESTIONS) expect(q.phon, q.id).toMatch(/^[a-zæøåə' ,.-]+$/);
   });
 
   it("uses all groups, in order, and every item belongs to a known group", () => {
@@ -56,7 +56,7 @@ describe("question bank integrity", () => {
 
   it("French uses typographic spacing before ? and no stray double spaces", () => {
     for (const q of QUESTIONS) {
-      expect(q.fr, q.id).not.toMatch(/  /);
+      expect(q.fr, q.id).not.toMatch(/ {2}/);
       expect(q.fr, q.id).not.toMatch(/\S\?/); // " ?" with a space, French style
     }
   });

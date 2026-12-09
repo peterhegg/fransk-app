@@ -56,5 +56,6 @@ export const HUB_SECTIONS = [
 export const CONVERSATION_CHOICES = [
   { id: "fri",        label: "Snakk fritt",  sub: "Snakk med læreren din om hva som helst", Icon: IcoSpeak },
   { id: "rollespill", label: "Rollespill",   sub: "Øv på situasjoner — kafé, butikk, hotell", Icon: IcoSpeak },
+  { id: "intervju",   label: "Intervju",     sub: "Øv på å intervjuere en forfatter på fransk", Icon: IcoMicSvg, langs: ["fr"] },
   { id: "teksthjelp", label: "Teksthjelpen", sub: "Lim inn eller spør om en tekst",         Icon: IcoChatSvg },
 ];
