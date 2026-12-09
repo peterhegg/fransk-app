@@ -40,8 +40,8 @@ export default function ThemeToggle() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        width: 32,
-        height: 32,
+        width: 44,
+        height: 44,
         padding: 0,
         transition: "color var(--duration-normal) ease, background var(--duration-normal) ease",
       }}

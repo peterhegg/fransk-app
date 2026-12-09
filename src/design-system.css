@@ -636,3 +636,7 @@ body {
 }
 .ex-chip.is-active { background: var(--cream); border-color: var(--cream); color: var(--on-accent); }
 .ex-chip:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+
+/* Expands the hit area of small toggle switches to >=44px without changing their look */
+.switch-hit { position: relative; }
+.switch-hit::after { content: ""; position: absolute; inset: -9px -4px; }

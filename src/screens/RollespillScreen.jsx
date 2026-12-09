@@ -1,4 +1,4 @@
-import { proxyFetch } from "../api.js";
+import { proxyFetch, SERVICE_UNREACHABLE_MSG } from "../api.js";
 import { useState, useRef, useEffect } from "react";
 import { loadUserProfile, logGameSession, logDailyAnswer } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
@@ -116,7 +116,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
       speak(parsed.reply_fr, 0.85);
     } catch (e) {
       if (e.name === "AbortError") return;
-      setLoadErrorMsg(e?.message || "Ukjent feil");
+      setLoadErrorMsg(SERVICE_UNREACHABLE_MSG);
       setLoadError(true);
     }
   };
@@ -163,7 +163,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
   if (phase === "select") return (
     <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
       <div style={{ padding: "56px 22px 20px" }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", marginBottom: 20, padding: 0 }}>← Tilbake</button>
+        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", marginBottom: 12, padding: "0 8px 0 0", minHeight: 44 }}>← Tilbake</button>
         <div style={{ fontFamily: "var(--font-display)", fontSize: 28, fontWeight: 500, color: "var(--text)", letterSpacing: "-0.5px" }}>Rollespill</div>
         <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginTop: 4 }}>Velg en situasjon og snakk med Pierre</div>
       </div>
@@ -190,7 +190,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32 }}>
           <span style={{ fontSize: 52 }}>{scenario?.icon}</span>
           <div style={{ fontSize: 14, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center" }}>Kunne ikke koble til Pierre 😔</div>
-          {loadErrorMsg && <div style={{ fontSize: 11, color: "var(--text-subtle)", fontFamily: "monospace", background: "var(--surface)", padding: "6px 10px", borderRadius: 8, maxWidth: 320, wordBreak: "break-all", textAlign: "left" }}>{loadErrorMsg}</div>}
+          {loadErrorMsg && <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center", maxWidth: 320 }}>{loadErrorMsg}</div>}
           <PrimaryButton onClick={() => startScenario(scenario)}>Prøv igjen</PrimaryButton>
           <GhostButton onClick={() => setPhase("select")} style={{ padding: "10px 20px", fontSize: 13 }}>← Velg scenario</GhostButton>
         </div>

@@ -72,7 +72,7 @@ export default function VoiceScreen({ onBack, screen, showWords, onNav }) {
         <button onClick={onBack} style={{
           background: "none", border: "none", color: "var(--cream-deep)",
           fontSize: "var(--font-size-sm)", cursor: "pointer",
-          fontFamily: "var(--font-body)", padding: 0,
+          fontFamily: "var(--font-body)", padding: "0 8px 0 0", minHeight: 44,
         }}>
           ← Tilbake
         </button>

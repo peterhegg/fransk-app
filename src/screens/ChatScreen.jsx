@@ -1,4 +1,4 @@
-import { proxyFetch, apiErrorText } from "../api.js";
+import { proxyFetch, apiErrorText, SERVICE_UNREACHABLE_MSG } from "../api.js";
 import { useState, useRef, useEffect } from "react";
 import { SESSION_KEY } from "../constants.js";
 import { BOOK_EXCERPTS } from "../content.js";
@@ -91,7 +91,8 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
           messages: next.map(m => ({ role: m.role, content: m.content })),
         }, { signal: controller.signal });
       const data = await res.json();
-      const reply = data.content?.find(b => b.type === "text")?.text || apiErrorText(data, res.status);
+      const okText = data.content?.find(b => b.type === "text")?.text;
+      const reply = okText || apiErrorText(data, res.status);
       if (mode?.id === "teksthjelp" && text) {
         setRecentTexts(prev => {
           const n2 = [text, ...prev.filter(t => t !== text)].slice(0, 5);
@@ -99,10 +100,10 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
           return n2;
         });
       }
-      setMessages([...next, { role: "assistant", content: reply, mode: mode?.id }]);
+      setMessages([...next, { role: "assistant", content: reply, mode: mode?.id, ...(okText ? {} : { isError: true }) }]);
     } catch (err) {
       if (err.name !== "AbortError") {
-        setMessages([...next, { role: "assistant", content: "Kunne ikke koble til. Prøv igjen." }]);
+        setMessages([...next, { role: "assistant", content: SERVICE_UNREACHABLE_MSG, isError: true }]);
       }
     }
     setLoading(false);
@@ -167,7 +168,7 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
               ? { alignSelf: "flex-start", maxWidth: "88%", background: "rgba(0,184,148,0.08)", border: "1px solid rgba(0,184,148,0.3)", borderRadius: "4px 18px 18px 18px", padding: "12px 16px", boxShadow: "var(--shadow-sm)" }
               : { alignSelf: "flex-start", maxWidth: "88%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "4px 18px 18px 18px", padding: "12px 16px", boxShadow: "var(--shadow-sm)" }
           }>
-            {msg.role === "assistant" && (
+            {msg.role === "assistant" && !msg.isError && (
               <div style={{ fontSize: 10, color: "var(--cream-deep)", letterSpacing: 2, marginBottom: 6, textTransform: "uppercase", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>Claude ✦</span>
                 <div style={{ display: "flex", gap: 8 }}>

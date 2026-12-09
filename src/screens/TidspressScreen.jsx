@@ -137,7 +137,7 @@ export default function TidspressScreen({ words, onBack, speak, speaking, screen
           <button onClick={() => setStarted(true)} style={{ padding: "16px 48px", background: "var(--cream)", color: "var(--on-accent)", border: "none", borderRadius: 16, fontSize: 17, fontWeight: 700, cursor: "pointer", fontFamily: "var(--font-body)", letterSpacing: 0.3 }}>
             Start!
           </button>
-          <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)" }}>Tilbake</button>
+          <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>Tilbake</button>
         </div>
         <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
       </div>
@@ -174,7 +174,7 @@ export default function TidspressScreen({ words, onBack, speak, speaking, screen
 
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "16px 20px 8px" }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)" }}>
+        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px 0 0" }}>
           ← Avslutt
         </button>
         <div style={{ display: "flex", gap: 16, alignItems: "center" }}>

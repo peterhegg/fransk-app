@@ -190,7 +190,7 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
         {/* Word navigation */}
         <div style={{ display: "flex", alignItems: "center", padding: "0 12px 10px", gap: 4 }}>
           <button onClick={() => setSelectedIdx(i => Math.max(0, i - 1))} disabled={selectedIdx === 0}
-            style={{ background: "none", border: "none", color: selectedIdx === 0 ? "var(--border)" : "var(--cream)", fontSize: 22, cursor: selectedIdx === 0 ? "default" : "pointer", padding: "4px 6px", lineHeight: 1, flexShrink: 0 }}>‹</button>
+            style={{ background: "none", border: "none", color: selectedIdx === 0 ? "var(--border)" : "var(--cream)", fontSize: 22, cursor: selectedIdx === 0 ? "default" : "pointer", padding: "4px 6px", minWidth: 44, minHeight: 44, lineHeight: 1, flexShrink: 0 }}>‹</button>
 
           <div style={{ flex: 1, textAlign: "center", padding: "0 4px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
@@ -204,7 +204,7 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
           </div>
 
           <button onClick={() => setSelectedIdx(i => Math.min(allWords.length - 1, i + 1))} disabled={selectedIdx === allWords.length - 1}
-            style={{ background: "none", border: "none", color: selectedIdx === allWords.length - 1 ? "var(--border)" : "var(--cream)", fontSize: 22, cursor: selectedIdx === allWords.length - 1 ? "default" : "pointer", padding: "4px 6px", lineHeight: 1, flexShrink: 0 }}>›</button>
+            style={{ background: "none", border: "none", color: selectedIdx === allWords.length - 1 ? "var(--border)" : "var(--cream)", fontSize: 22, cursor: selectedIdx === allWords.length - 1 ? "default" : "pointer", padding: "4px 6px", minWidth: 44, minHeight: 44, lineHeight: 1, flexShrink: 0 }}>›</button>
         </div>
 
         {/* Mode toggle */}

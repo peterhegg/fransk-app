@@ -24,6 +24,9 @@ export function proxyFetch(body, { signal, timeoutMs = DEFAULT_TIMEOUT_MS, path 
   });
 }
 
+// Shown instead of raw browser/network messages ("Failed to fetch", "HTTP 500: ...").
+export const SERVICE_UNREACHABLE_MSG = "Kunne ikke nå tjenesten. Prøv igjen senere.";
+
 // Worker errors are `{ error: "text" }`; Anthropic's own are `{ error: { message } }`.
 export function apiErrorText(data, status) {
   const raw = typeof data?.error === "string" ? data.error : data?.error?.message || "";

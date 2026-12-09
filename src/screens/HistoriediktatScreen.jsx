@@ -1,4 +1,4 @@
-import { proxyFetch } from "../api.js";
+import { proxyFetch, SERVICE_UNREACHABLE_MSG } from "../api.js";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
 import { ListeningSpeedControl } from "../components/AudioControls.jsx";
 import { useListeningSpeed } from "../hooks/useListeningSpeed.js";
@@ -96,7 +96,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
       setPhase("listen");
     } catch (e) {
       if (e.name === "AbortError") return;
-      setErrorMsg(e?.message || "Ukjent feil");
+      setErrorMsg(SERVICE_UNREACHABLE_MSG);
       setError(true);
       setPhase("loading");
     }

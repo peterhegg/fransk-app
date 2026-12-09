@@ -6,7 +6,7 @@ import { INTERVIEW_VOCAB } from "../../interview/vocab.js";
 import { loadPracticeProgress, practiceStats, loadPhraseProgress, phraseStats } from "../../interview/progress.js";
 import { loadLog } from "../../pronunciation/log.js";
 import { MASTERY_POINTS } from "../../constants.js";
-import { interviewDate, daysUntil, countdownLabel, computeReadiness, pronunciationAverage, saveInterviewDate, INTERVIEW_DATE } from "../../habit/readiness.js";
+import { interviewDate, daysUntil, countdownLabel, computeReadiness, pronunciationAverage, saveInterviewDate, INTERVIEW_DATE, INTERVIEW_DATE_KEY } from "../../habit/readiness.js";
 
 // Reads existing stores only; nothing new is persisted.
 export function loadReadiness(words) {
@@ -25,6 +25,9 @@ export function loadReadiness(words) {
 export default function InterviewCountdown({ words }) {
   const [date, setDate] = useState(interviewDate);
   const [editing, setEditing] = useState(false);
+  // Confirmed once the user has saved a date of their own.
+  let confirmed = false;
+  try { confirmed = !!localStorage.getItem(INTERVIEW_DATE_KEY); } catch { /* storage blocked */ }
   const days = daysUntil(date, todayStr());
   const change = (v) => { saveInterviewDate(v); setDate(v || INTERVIEW_DATE); };
   const { percent, parts } = loadReadiness(words);
@@ -40,7 +43,7 @@ export default function InterviewCountdown({ words }) {
           <i style={{ width: `${percent}%` }} />
         </div>
         <div style={{ fontSize: "var(--font-size-sm)", color: "var(--text-subtle)", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <span>Dato: {date.split("-").reverse().join(".")} (ikke bekreftet)</span>
+          <span>Dato: {date.split("-").reverse().join(".")}{confirmed ? "" : " (ikke bekreftet)"}</span>
           <button onClick={() => setEditing(e => !e)} className="home-btn" style={{ background: "none", border: "none", color: "var(--text-subtle)", textDecoration: "underline", fontSize: "var(--font-size-sm)", padding: "0 8px" }}>{editing ? "Ferdig" : "Endre"}</button>
           {editing && <input type="date" value={date} onChange={e => change(e.target.value)} aria-label="Intervjudato" style={{ minHeight: "var(--touch-min)", fontFamily: "var(--font-body)", fontSize: "var(--font-size-md)" }} />}
         </div>

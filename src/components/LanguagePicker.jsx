@@ -57,6 +57,10 @@ export default function LanguagePicker({ langId, setLang }) {
           padding: 0,
           cursor: "pointer",
           display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minWidth: 44,
+          minHeight: 44,
         }}
       >
         <FlagCircle flag={current.flag} active={open} />

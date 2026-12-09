@@ -118,6 +118,12 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
     }
   }, [idx, loading, current]);
 
+  const retryFetch = () => {
+    setError("");
+    setLoading(true);
+    fetchSentences();
+  };
+
   const fetchSentences = async () => {
     const prompt = buildPrompt(words || [], grammarWords || []);
     if (!prompt) { setLoading(false); setError("no-words"); return; }
@@ -242,7 +248,10 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
             : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
             : "Kunne ikke hente setninger. Prøv igjen."}
         </div>
-        <button onClick={onBack} style={{ background: "rgba(230,211,168,0.1)", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 12, color: "var(--cream)", fontSize: 13, padding: "10px 20px", cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
+        {(error === "parse" || error === "network") && (
+          <button onClick={retryFetch} style={{ background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--on-accent)", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 20px" }}>Prøv igjen</button>
+        )}
+        <button onClick={onBack} style={{ background: "rgba(230,211,168,0.1)", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 12, color: "var(--cream)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 20px" }}>← Tilbake</button>
       </div>
       <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
     </div>

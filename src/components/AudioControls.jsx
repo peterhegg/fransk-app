@@ -1,10 +1,10 @@
 import { LISTENING_SPEEDS } from "../tts.js";
 
 export function AutoPlayToggle({ autoPlay, onToggle }) {
-  if (!onToggle) return <div style={{ width: 40 }} />;
+  if (!onToggle) return <div style={{ width: 44 }} />;
   return (
     <button onClick={onToggle} title={autoPlay ? "Skru av automatisk uttale" : "Skru på automatisk uttale"}
-      style={{ background: "none", border: "none", cursor: "pointer", color: autoPlay ? "var(--cream)" : "var(--text-subtle)", fontSize: 20, padding: "4px", borderRadius: 8, width: 40, display: "flex", justifyContent: "flex-end" }}>
+      style={{ background: "none", border: "none", cursor: "pointer", color: autoPlay ? "var(--cream)" : "var(--text-subtle)", fontSize: 20, padding: "4px", borderRadius: 8, width: 44, minHeight: 44, display: "flex", alignItems: "center", justifyContent: "flex-end" }}>
       {autoPlay ? "🔊" : "🔇"}
     </button>
   );
@@ -14,8 +14,8 @@ export function SpeakButton({ onClick, slow, label }) {
   const text = label ?? (slow ? "Sakte" : "Les opp");
   return (
     <button onClick={onClick}
-      style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "6px 14px", cursor: "pointer", fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", display: "flex", alignItems: "center", gap: 5 }}>
-      {slow ? "🐢" : "🔊"} <span style={{ fontSize: 11 }}>{text}</span>
+      style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "6px 14px", minHeight: 44, cursor: "pointer", fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", display: "flex", alignItems: "center", gap: 5 }}>
+      {slow ? "🐢" : "🔊"} <span style={{ fontSize: 13 }}>{text}</span>
     </button>
   );
 }

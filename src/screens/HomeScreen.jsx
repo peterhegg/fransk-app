@@ -380,7 +380,7 @@ function ActivityModal({ streak, onClose }) {
       </div>
 
       <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 8px", scrollbarWidth: "none" }}>
-        <div ref={chartRef} style={{ display: "flex", gap: 3, overflowX: "auto", scrollbarWidth: "none", paddingBottom: 4, alignItems: "flex-end" }}>
+        <div ref={chartRef} style={{ display: "flex", gap: 3, overflowX: "auto", scrollbarWidth: "none", padding: "0 6px 4px", alignItems: "flex-end" }}>
           {days.map(day => {
             const isToday = day.date === today;
             const barH = day.answers === 0 ? 4 : Math.max(8, (day.answers / maxAnswers) * 100);
@@ -430,11 +430,14 @@ function ActivityModal({ streak, onClose }) {
 
         <div style={{ marginTop: 16, background: "var(--bg)", borderRadius: 14, padding: "12px 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div style={{ fontSize: 13, color: "var(--text)" }}>🔥 Streak</div>
-          <div style={{ fontSize: 18, fontWeight: 600, color: "var(--cream)" }}>{streak} dager</div>
+          <div style={{ fontSize: 18, fontWeight: 600, color: "var(--cream)" }}>{streak} {streak === 1 ? "dag" : "dager"}</div>
         </div>
+
+        <WidgetUrlSection />
+        <BackupSection />
       </div>
 
-      <div style={{ padding: "12px 16px 40px", flexShrink: 0, borderTop: "1px solid var(--border)" }}>
+      <div style={{ padding: "12px 16px 24px", flexShrink: 0, borderTop: "1px solid var(--border)" }}>
         <button onClick={onClose} style={{ width: "100%", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontSize: 13, padding: "12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>Lukk</button>
       </div>
     </SheetModal>
@@ -613,8 +616,8 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
               <div style={{ fontSize: 10, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>LÆREREN DIN</div>
               <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 18, margin: "2px 0" }}>{tutorPrefs.tutorName}</div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-                <button onClick={onChangeTutor} style={{ background: "none", border: "none", color: "#5a9af0", fontSize: 11, cursor: "pointer", padding: 0 }}>Endre →</button>
-                <button onClick={onToggleTutorVisibility} style={{ width: 44, height: 26, borderRadius: 13, background: tutorPrefs.tutorVisibility !== "hidden" ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
+                <button onClick={onChangeTutor} style={{ background: "none", border: "none", color: "#5a9af0", fontSize: 13, cursor: "pointer", padding: "0 8px 0 0", minHeight: 44 }}>Endre →</button>
+                <button className="switch-hit" role="switch" aria-checked={tutorPrefs.tutorVisibility !== "hidden"} aria-label="Vis læreren" onClick={onToggleTutorVisibility} style={{ width: 44, height: 26, borderRadius: 13, background: tutorPrefs.tutorVisibility !== "hidden" ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
                   <div style={{ position: "absolute", top: 3, left: tutorPrefs.tutorVisibility !== "hidden" ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
                 </button>
               </div>
@@ -628,7 +631,7 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
                 <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>PÅMINNELSER</div>
                 <div style={{ fontSize: 13, color: "var(--text)", marginTop: 2 }}>Daglig øvelsespåminnelse</div>
               </div>
-              <button onClick={togglePush} disabled={pushLoading}
+              <button className="switch-hit" role="switch" aria-checked={!!pushEnabled} aria-label="Daglig øvelsespåminnelse" onClick={togglePush} disabled={pushLoading}
                 style={{ width: 44, height: 26, borderRadius: 13, background: pushEnabled ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: pushLoading ? "default" : "pointer", position: "relative", flexShrink: 0, opacity: pushLoading ? 0.6 : 1 }}>
                 <div style={{ position: "absolute", top: 3, left: pushEnabled ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
               </button>
@@ -646,7 +649,7 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 {["07:00","08:00","12:00","17:00","18:00","19:00","20:00","21:00","22:00"].map(t => (
                   <button key={t} onClick={() => set("pushTime", t)}
-                    style={{ background: (profile.pushTime || "20:00") === t ? "rgba(90,154,240,0.3)" : "var(--surface)", border: `1px solid ${(profile.pushTime || "20:00") === t ? "rgba(90,154,240,0.6)" : "var(--border)"}`, borderRadius: 8, padding: "5px 10px", cursor: "pointer", fontSize: 12, color: (profile.pushTime || "20:00") === t ? "#5a9af0" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
+                    style={{ background: (profile.pushTime || "20:00") === t ? "rgba(90,154,240,0.3)" : "var(--surface)", border: `1px solid ${(profile.pushTime || "20:00") === t ? "rgba(90,154,240,0.6)" : "var(--border)"}`, borderRadius: 8, padding: "5px 12px", minHeight: 44, minWidth: 44, cursor: "pointer", fontSize: 13, color: (profile.pushTime || "20:00") === t ? "#5a9af0" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
                     {t}
                   </button>
                 ))}
@@ -660,7 +663,7 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
             <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>LESEVISNING</div>
             <div style={{ fontSize: 13, color: "var(--text)", marginTop: 2 }}>Lesevennlig tekst (Lexend, mer luft)</div>
           </div>
-          <button role="switch" aria-checked={!!profile.readingMode} aria-label="Lesevennlig tekst" onClick={() => set("readingMode", !profile.readingMode)}
+          <button className="switch-hit" role="switch" aria-checked={!!profile.readingMode} aria-label="Lesevennlig tekst" onClick={() => set("readingMode", !profile.readingMode)}
             style={{ width: 44, height: 26, borderRadius: 13, background: profile.readingMode ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
             <div style={{ position: "absolute", top: 3, left: profile.readingMode ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
           </button>
@@ -671,7 +674,7 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
             <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>STAVING</div>
             <div style={{ fontSize: 13, color: "var(--text)", marginTop: 2 }}>Aksenter må stemme (é ≠ e)</div>
           </div>
-          <button role="switch" aria-checked={!!profile.strictAccents} aria-label="Aksenter må stemme" onClick={() => set("strictAccents", !profile.strictAccents)}
+          <button className="switch-hit" role="switch" aria-checked={!!profile.strictAccents} aria-label="Aksenter må stemme" onClick={() => set("strictAccents", !profile.strictAccents)}
             style={{ width: 44, height: 26, borderRadius: 13, background: profile.strictAccents ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
             <div style={{ position: "absolute", top: 3, left: profile.strictAccents ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
           </button>
@@ -759,7 +762,7 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
             <div style={{ fontSize: 13, color: "var(--text)", fontWeight: 500 }}>Automatisk uttale</div>
             <div style={{ fontSize: 11, color: "var(--text-subtle)", marginTop: 2 }}>Spiller av fransk automatisk i øvelser</div>
           </div>
-          <button onClick={() => set("autoPlay", !profile.autoPlay)}
+          <button className="switch-hit" role="switch" aria-checked={!!profile.autoPlay} aria-label="Automatisk uttale" onClick={() => set("autoPlay", !profile.autoPlay)}
             style={{ width: 44, height: 26, borderRadius: 13, background: profile.autoPlay ? "rgba(230,211,168,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", transition: "background 0.2s", flexShrink: 0 }}>
             <div style={{ position: "absolute", top: 3, left: profile.autoPlay ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
           </button>
@@ -770,20 +773,21 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
             <div style={{ fontSize: 13, color: "var(--text)", fontWeight: 500 }}>Dysleksi-tilpasning</div>
             <div style={{ fontSize: 11, color: "var(--text-subtle)", marginTop: 2 }}>Kortere tekster, alltid fonetikk</div>
           </div>
-          <button onClick={() => set("dysleksi", !profile.dysleksi)}
+          <button className="switch-hit" role="switch" aria-checked={!!profile.dysleksi} aria-label="Dysleksi-tilpasning" onClick={() => set("dysleksi", !profile.dysleksi)}
             style={{ width: 44, height: 26, borderRadius: 13, background: profile.dysleksi ? "rgba(230,211,168,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", transition: "background 0.2s", flexShrink: 0 }}>
             <div style={{ position: "absolute", top: 3, left: profile.dysleksi ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s", boxShadow: "0 1px 3px rgba(0,0,0,0.2)" }} />
           </button>
         </div>
-      </div>
 
-      <div style={{ padding: "12px 16px 40px", flexShrink: 0, borderTop: "1px solid var(--border)", display: "flex", flexDirection: "column", gap: 8 }}>
-        <button onClick={() => { saveUserProfile(profile); applyReadingMode(profile.readingMode); syncPushSubscription(); onSave(profile); }}
-          style={{ width: "100%", background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontSize: 14, fontWeight: 600, padding: "12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>
-          Lagre profil
-        </button>
         <WidgetUrlSection />
         <BackupSection />
+      </div>
+
+      <div style={{ padding: "12px 16px 24px", flexShrink: 0, borderTop: "1px solid var(--border)", display: "flex", flexDirection: "column", gap: 8 }}>
+        <button onClick={() => { saveUserProfile(profile); applyReadingMode(profile.readingMode); syncPushSubscription(); onSave(profile); }}
+          style={{ width: "100%", background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontSize: 14, fontWeight: 600, padding: "12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
+          Lagre profil
+        </button>
       </div>
     </SheetModal>
   );
@@ -1158,7 +1162,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
             <b style={{ color: "var(--text)" }}>{words.length}</b>
             <span>Ord lært</span>
           </button>
-          <button className="home-stat press" onClick={() => setActivityOpen(true)} aria-label={`Streak ${streak} dager`}>
+          <button className="home-stat press" onClick={() => setActivityOpen(true)} aria-label={`Streak ${streak} ${streak === 1 ? "dag" : "dager"}`}>
             <b style={{ color: "var(--text)" }}>{streak}</b>
             <span>Streak{streakData.startDate && streak > 0 && bestStreak.days > streak ? ` · rekord ${bestStreak.days}` : ""}</span>
           </button>
