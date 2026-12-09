@@ -1,3 +1,4 @@
+import { runPhoneticMigration } from "./phonetic-migration.js";
 import {
   SR_INTERVALS, WORDS_KEY, GRAMMAR_WORDS_KEY, GRAMMAR_PROGRESS_KEY,
   STREAK_KEY, BEST_STREAK_KEY, DAGENS_GLOSE_KEY,
@@ -322,7 +323,7 @@ export function loadWords() {
     if (s) {
       const arr = JSON.parse(s);
       const migrated = arr.map(migrateWord);
-      const cleaned = runWordBankMigrations(migrated);
+      const cleaned = runPhoneticMigration(runWordBankMigrations(migrated), { save: saveWords, langId: getActiveLang().id });
       const dirty = cleaned !== migrated || migrated.some((w, i) => w !== arr[i]);
       if (dirty) saveWords(cleaned);
       return cleaned;
