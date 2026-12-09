@@ -3,6 +3,7 @@
 // Every id maps to a screen via the onStart() dispatcher in App.jsx — unchanged here.
 import { IcoGrid, IcoSwap, IcoList, IcoMic as IcoMicSvg, IcoPen, IcoChat as IcoChatSvg, IcoSpeak, IcoArrow, IcoFlame } from "./components/Icons.jsx";
 import { MASTERY_LABELS } from "./constants.js";
+import { photo } from "./photos.js";
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -44,12 +45,39 @@ export const GAME_EXERCISES = [
   { id: "sudoku",            label: "Tallsudoku",      sub: "Sudoku — skriv tallene på fransk", Icon: IcoGrid },
 ];
 
-// Øv hub sections, in display order.
-// groupKey ties a section to its focus-group selector ("vocab" / "grammar"); null = no selector.
-export const HUB_SECTIONS = [
-  { title: "Gloser",                 groupKey: "vocab",   items: VOCAB_EXERCISES },
-  { title: "Setninger & grammatikk", groupKey: "grammar", items: SENTENCE_GRAMMAR_EXERCISES },
-  { title: "Spill",                  groupKey: null,      items: GAME_EXERCISES },
+// Decorative local photos for the Øv cards (public/img/photos, see photos.js).
+const IMG = {
+  "okt": "1502602898657-3e91760cbb34", "okt-due": "1441974231531-c6227db76b6e",
+  "glose": "1481627834876-b7833e8f5570", "ordoversettelse": "1455390582262-044cdead277a",
+  "flervalg": "1434030216411-0b793f4b4173", "si-ordet": "1540039155733-5bb30b53aa14",
+  "glose-tier-0": "1488459716781-31db52582fe9", "glose-tier-1-2": "1512149177596-f817c7ef5d4c",
+  "glose-tier-3-4": "1450101499163-c8848c66ca85", "grammatikk-teori": "1544717305-2782549b5136",
+  "grammatikk-ovelse": "1507842217343-583bb7270b66", "artikkel-ovelse": "1499856871958-5b9627545d1a",
+  "bøying-ovelse": "1497366216548-37526070297c", "boyningstabell": "1461360370896-922624d12aa1",
+  "oversett-grammatikken": "1543508282-6319a3e2621f", "grammatikk-flervalg": "1487958449943-2429e8be8625",
+  "oversett-setningen": "1414235077428-338989a2e8c0", "generert-flervalg": "1520520731457-9283dd14aa66",
+  "si-setningen": "1503917988258-f87a78e3c995", "bygg-setningen": "1530122037265-a5f1f91d3b99",
+  "historiediktat": "1478720568477-152d9b164e26", "memory-match": "1504674900247-0877df9cc836",
+  "tidspress": "1517649763962-0c623066013b", "lyttedetektiv": "1534787238916-9ba6764efd4f",
+  "kategorisortering": "1549144511-f099e773c147", "ordstokken": "1488646953014-85cb44e25828",
+  "kryssord": "1504711434969-e33886168f5c", "sudoku": "1527668752968-14dc70a27c95",
+  "intervju": "1476514525535-07fb3b4ae5f1",
+};
+export const exerciseImage = (id) => (IMG[id] ? photo(IMG[id]) : null);
+
+const INTERVIEW_CARD = { id: "intervju", label: "Intervju", sub: "Øv spørsmål til forfatteren", Icon: IcoMicSvg, langs: ["fr"] };
+const byId = Object.fromEntries([...VOCAB_EXERCISES, ...SENTENCE_GRAMMAR_EXERCISES, ...GAME_EXERCISES, INTERVIEW_CARD].map(e => [e.id, e]));
+const pick = (...ids) => ids.map(id => byId[id]);
+
+// Øv tab rows, grouped by skill, in display order. Every exercise appears once.
+// groupKey ties a row to its focus-group selector ("vocab" / "grammar"); null = none.
+export const SKILL_ROWS = [
+  { id: "vocab",   title: "Ordforråd",        groupKey: "vocab",   items: pick("glose", "flervalg", "glose-tier-0", "glose-tier-1-2", "glose-tier-3-4", "kategorisortering") },
+  { id: "speak",   title: "Snakke og uttale", groupKey: null,      items: pick("si-ordet", "si-setningen", "intervju") },
+  { id: "listen",  title: "Lytte",            groupKey: null,      items: pick("lyttedetektiv", "historiediktat") },
+  { id: "write",   title: "Skrive",           groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "ordstokken", "oversett-grammatikken") },
+  { id: "grammar", title: "Grammatikk",       groupKey: "grammar", items: pick("grammatikk-ovelse", "artikkel-ovelse", "bøying-ovelse", "boyningstabell", "grammatikk-flervalg", "generert-flervalg", "grammatikk-teori") },
+  { id: "games",   title: "Spill",            groupKey: null,      items: pick("memory-match", "tidspress", "kryssord", "sudoku") },
 ];
 
 // Snakk hub — conversation with the tutor
