@@ -38,7 +38,10 @@ export default function VoiceScreen({ onBack, screen, showWords, onNav }) {
 
   // Stop mic/TTS when navigating away mid-conversation — otherwise they keep
   // running detached from the unmounted screen.
-  useEffect(() => stopAll, []);
+  // A ref keeps the unmount cleanup on the latest stopAll instead of the first render's.
+  const stopAllRef = useRef(stopAll);
+  stopAllRef.current = stopAll;
+  useEffect(() => () => stopAllRef.current(), []);
 
   const handleOrbClick = () => {
     if (status === "idle" || status === "error") startListening();

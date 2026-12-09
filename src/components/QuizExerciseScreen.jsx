@@ -53,17 +53,18 @@ export default function QuizExerciseScreen({
   };
 
   useEffect(() => {
-    if (autoPlay && card && !card.reverse) {
+    if (autoPlay && card?.fr && !card.reverse) {
       const t = setTimeout(() => speak(card.fr), 400);
       return () => clearTimeout(t);
     }
-  }, [card?.fr, card?.reverse, autoPlay]);
+  }, [card?.fr, card?.reverse, autoPlay, speak]);
 
   useEffect(() => {
     if (checked && autoPlay && isReverse && card?.fr && (result === "correct" || result === "close")) {
       const t = setTimeout(() => speak(card.fr), 300);
       return () => clearTimeout(t);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- speak the answer once, at the moment it is checked
   }, [checked]);
   const total = stats.correct + stats.wrong + queue.length;
   const done = stats.correct + stats.wrong;

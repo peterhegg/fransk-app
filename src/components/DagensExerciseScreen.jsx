@@ -78,8 +78,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
       const t = setTimeout(() => speak(card.fr), 400);
       return () => clearTimeout(t);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- replay only when the card changes, not when speak's identity does
-  }, [idx, card?.fr, card?.reverse, autoPlay]);
+  }, [idx, card?.fr, card?.reverse, autoPlay, speak]);
 
   // Enter advances when the "Neste" button is shown. A listener (not autoFocus on the button)
   // keeps the Enter that submitted an answer from also skipping its feedback.
@@ -241,13 +240,14 @@ export default function DagensExerciseScreen({
       const t = setTimeout(() => speak(card.fr), 400);
       return () => clearTimeout(t);
     }
-  }, [card?.fr, card?.reverse, autoPlay]);
+  }, [card?.fr, card?.reverse, autoPlay, speak]);
 
   useEffect(() => {
     if (checked && autoPlay && card?.reverse && card?.fr && (result === "correct" || result === "close")) {
       const t = setTimeout(() => speak(card.fr), 300);
       return () => clearTimeout(t);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- speak the answer once, at the moment it is checked
   }, [checked]);
 
   const isReverse = card?.reverse;

@@ -208,6 +208,7 @@ export default function SudokuScreen({ onBack, screen, showWords, onNav, onGameC
     if (!rangeId || !board || !clues) return;
     if (completed) { clearSave(); return; }
     saveGame({ rangeId, puzzleIdx, difficulty, board, clues });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- save when the board changes; the other fields only change together with it
   }, [board, completed]);
 
   // ── Start / resume ─────────────────────────────────────────────────────────
@@ -224,6 +225,7 @@ export default function SudokuScreen({ onBack, screen, showWords, onNav, onGameC
     setInputVal("");
     setConflicts(new Set());
     setCompleted(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- RANGES depends only on the active language, fixed for the page lifetime
   }, []);
 
   const resumeGame = () => {

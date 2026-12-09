@@ -106,6 +106,7 @@ export function usePushSubscription() {
         }
       })
     );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- re-sync the stored subscription once on mount, not on every toggle
   }, []);
 
   return { enabled, loading, supported, error, toggle };

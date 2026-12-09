@@ -101,6 +101,7 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
       hasSpokenRef.current = true;
       setTimeout(() => playAudio(), 500);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- auto-play once per new round; hasSpokenRef gates repeats
   }, [phase, idx]);
 
   useEffect(() => {

@@ -77,6 +77,7 @@ export function Fireworks({ onDone }) {
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run the animation once on mount; parents pass inline onDone callbacks
   }, []);
 
   return <canvas ref={canvasRef} style={{ position: "fixed", inset: 0, zIndex: 9998, pointerEvents: "none" }} />;
@@ -147,6 +148,7 @@ export function ConfettiBurst({ onDone }) {
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run the animation once on mount; parents pass inline onDone callbacks
   }, []);
 
   return <canvas ref={canvasRef} style={{ position: "fixed", inset: 0, zIndex: 9997, pointerEvents: "none" }} />;
@@ -159,6 +161,7 @@ export function TierPop({ tierAfter, onDone }) {
   useEffect(() => {
     const t = setTimeout(() => { setVisible(false); onDone?.(); }, 1800);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one timer per mount; parents pass inline onDone callbacks
   }, []);
 
   if (!visible) return null;

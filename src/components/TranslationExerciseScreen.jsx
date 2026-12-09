@@ -2,7 +2,7 @@ import { AutoPlayToggle, SpeakButton } from "./AudioControls.jsx";
 import { useState, useRef, useEffect } from "react";
 import { MASTERY_POINTS } from "../constants.js";
 import { langCode } from "../content.js";
-import { shuffle, getQuizOptions, checkQuizAnswer, getDue, updateWordPoints, incrementAnswerCount, scheduleNext, logDailyAnswer, logVocabSession, logWordAnswer, loadAnswerCount, touchStreak, selectExerciseWords, getWordTier } from "../utils.jsx";
+import { checkQuizAnswer, updateWordPoints, incrementAnswerCount, scheduleNext, logDailyAnswer, logVocabSession, logWordAnswer, selectExerciseWords, getWordTier } from "../utils.jsx";
 import BottomNav from "./BottomNav.jsx";
 import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.jsx";
 
@@ -43,13 +43,14 @@ export default function TranslationExerciseScreen({
       const t = setTimeout(() => speak(card.fr), 400);
       return () => clearTimeout(t);
     }
-  }, [card?.fr, card?.reverse, autoPlay]);
+  }, [card?.fr, card?.reverse, autoPlay, speak]);
 
   useEffect(() => {
     if (checked && autoPlay && isReverse && card?.fr && (result === "correct" || result === "close")) {
       const t = setTimeout(() => speak(card.fr), 300);
       return () => clearTimeout(t);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- speak the answer once, at the moment it is checked
   }, [checked]);
 
   const handleFocus = () => {

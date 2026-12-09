@@ -7,11 +7,11 @@ import {
 import {
   loadWords, saveWords, loadGrammarWords, saveGrammarWords,
   loadGrammarProgress, saveGrammarProgress,
-  loadStreak, touchStreak, getDue, scheduleNext, shuffle,
+  loadStreak, touchStreak, scheduleNext, shuffle,
   getQuizOptions, checkQuizAnswer, todayStr,
   getTodaysGloseWords, getCurrentGrammarTopic,
-  incrementAnswerCount, loadAnswerCount, updateWordPoints,
-  logDailyAnswer, logVocabSession, logGrammarSession, logDagligGrammatikk, logWordAnswer, logSentenceAnswer,
+  incrementAnswerCount, updateWordPoints,
+  logDailyAnswer, logVocabSession, logGrammarSession, logDagligGrammatikk, logWordAnswer,
   loadGeneratedVocab, saveGeneratedVocab, needsNewVocab, getReplacementGloseWord,
   getActiveGoal, loadGoalOrder, selectExerciseWords,
   loadUserProfile, saveUserProfile, getWordTier, loadActivityLog, loadWorstWords,
@@ -31,7 +31,7 @@ import GrammatikkbankenScreen from "./screens/GrammatikkbankenScreen.jsx";
 import ChatScreen from "./screens/ChatScreen.jsx";
 import DagensRettelseScreen from "./screens/DagensRettelseScreen.jsx";
 import OnboardingScreen from "./screens/OnboardingScreen.jsx";
-import { useTutorPrefs, loadTutorPrefs, KEY as TUTOR_PREFS_KEY } from "./hooks/useTutorPrefs.js";
+import { useTutorPrefs, KEY as TUTOR_PREFS_KEY } from "./hooks/useTutorPrefs.js";
 import StreakTaptModal, { wasStreakTaptShownToday } from "./components/StreakTaptModal.jsx";
 import { useLang } from "./languages/index.js";
 import { vocabGenPrompt } from "./content.js";
@@ -74,6 +74,13 @@ function MultiChoiceIcon() {
       <polyline points="4 7 5 8 7 5"/>
     </svg>
   );
+}
+
+// Tapping the same text while it is playing stops it; any other text replaces it.
+// Module-level so its identity is stable and child effects can list it as a dependency.
+function speak(text, rate = 0.85) {
+  if (isSpeakingText(text)) { ttsStop(); return; }
+  ttsSpeak(text, { rate });
 }
 
 export default function App() {
@@ -192,7 +199,6 @@ export default function App() {
     const onVisible = () => { if (!document.hidden) syncWidgetData(); };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // --- Session screen save ---
@@ -307,13 +313,6 @@ export default function App() {
     } catch {}
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  // --- Speak ---
-  // Tapping the same text while it is playing stops it; any other text replaces it.
-  const speak = (text, rate = 0.85) => {
-    if (isSpeakingText(text)) { ttsStop(); return; }
-    ttsSpeak(text, { rate });
-  };
 
   // --- Start modes ---
   const startDagensGlose = async () => {

@@ -89,7 +89,7 @@ export function ArticleExerciseScreen({ words, grammarWords = [], onBack, speak,
       const t = setTimeout(() => speak(card.noun), 400);
       return () => clearTimeout(t);
     }
-  }, [card?.noun, checked]);
+  }, [card?.noun, checked, autoPlay, speak]);
 
   const submit = (pick) => {
     if (checked || !card) return;
@@ -217,7 +217,7 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
       const t = setTimeout(() => speak(card.word.fr), 400);
       return () => clearTimeout(t);
     }
-  }, [card?.word?.fr, checked]);
+  }, [card?.word?.fr, checked, autoPlay, speak]);
 
   const submit = () => {
     if (!input.trim() || !card || checked) return;

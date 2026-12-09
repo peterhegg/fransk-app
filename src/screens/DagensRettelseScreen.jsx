@@ -61,13 +61,14 @@ export default function DagensRettelseScreen({
       const t = setTimeout(() => speak(card.fr), 400);
       return () => clearTimeout(t);
     }
-  }, [card?.fr, card?.reverse, autoPlay]);
+  }, [card?.fr, isReverse, autoPlay, speak]);
 
   useEffect(() => {
     if (checked && autoPlay && isReverse && card?.fr && result !== "wrong") {
       const t = setTimeout(() => speak(card.fr), 300);
       return () => clearTimeout(t);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- speak the answer once, at the moment it is checked
   }, [checked]);
 
   const requestHint = () => {
