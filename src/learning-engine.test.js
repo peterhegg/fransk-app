@@ -83,7 +83,7 @@ describe("scheduleNext", () => {
   it("resets to level 0 (shortest interval) on a wrong answer", () => {
     expect(scheduleNext(4, false)).toEqual({ level: 0, nextReview: 1_700_000_000_000 + SR_INTERVALS[0] * DAY });
   });
-  it.fails("treats a missing level as 0", () => {
+  it("treats a missing level as 0", () => {
     const out = scheduleNext(undefined, true);
     expect(out.level).toBe(1);
     expect(Number.isFinite(out.nextReview)).toBe(true);
@@ -342,7 +342,7 @@ describe("normalizeAnswer", () => {
   it("strips French diacritics", () => {
     expect(normalizeAnswer("Où êtes-vous ? Ça va, très bien à l'été")).toBe("ou etes-vous ? ca va, tres bien a l'ete");
   });
-  it.fails("folds typographic apostrophes and the \u0153 ligature", () => {
+  it("folds typographic apostrophes and the \u0153 ligature", () => {
     expect(normalizeAnswer("C\u0152ur l\u2019eau")).toBe("coeur l'eau");
   });
   it("is stable for decomposed and precomposed input", () => {
@@ -368,7 +368,7 @@ describe("checkQuizAnswer", () => {
       expect(checkQuizAnswer("l'eau", eau, true)).toBe("correct");
       expect(checkQuizAnswer("eau", eau, true)).toBe("correct");
     });
-    it.fails("treats a typographic apostrophe (iOS smart punctuation) like a straight one", () => {
+    it("treats a typographic apostrophe (iOS smart punctuation) like a straight one", () => {
       const eau = { fr: "l'eau", no: "vann" };
       expect(checkQuizAnswer("l’eau", eau, true)).toBe("correct");
       expect(checkQuizAnswer("j’ai", { fr: "j'ai", no: "jeg har" }, true)).toBe("correct");
@@ -447,7 +447,7 @@ describe("checkQuizAnswer", () => {
       saveUserProfile({ ...DEFAULT_PROFILE, strictAccents: true });
       expect(checkQuizAnswer("elev", eleve, false)).toBe("correct");
     });
-    it.fails("accepts oe for the \u0153 ligature", () => {
+    it("accepts oe for the \u0153 ligature", () => {
       expect(checkQuizAnswer("soeur", { fr: "s\u0153ur", no: "s\u00f8ster" }, true)).toBe("correct");
       expect(checkQuizAnswer("coeur", { fr: "c\u0153ur", no: "hjerte" }, true)).toBe("correct");
       expect(checkQuizAnswer("oeufs", { fr: "\u0153ufs", no: "egg" }, true)).toBe("correct");
