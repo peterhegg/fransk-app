@@ -544,7 +544,10 @@ async function handlePronounce(body, env, corsHeaders) {
   await addAzureUsage(env, usage, 0, info.durationSec);
 
   if (data.RecognitionStatus && data.RecognitionStatus !== "Success") {
-    return err(422, "no_speech", "No speech recognized");
+    // Status name only (e.g. "NoMatch", "InitialSilenceTimeout"): tells the app
+    // whether Azure heard nothing or heard something it could not match.
+    const status = String(data.RecognitionStatus).replace(/[^A-Za-z]/g, "").slice(0, 40);
+    return reply({ error: "No speech recognized", code: "no_speech", recognitionStatus: status }, 422);
   }
   const result = normalizeAssessment(data, info.durationSec);
   if (!result) return err(502, "azure_error", "Unexpected upstream response");

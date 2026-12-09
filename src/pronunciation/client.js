@@ -47,7 +47,9 @@ export async function assessPronunciation({ wav, referenceText, signal, onDiagno
     // Worker has not been redeployed yet) → treat as unavailable so the UI falls back.
     const code = data?.code || (res.status === 429 ? "azure_daily_limit" : "azure_error");
     report(res.status, code, data);
-    throw new PronounceError(code, res.status);
+    const err = new PronounceError(code, res.status);
+    if (typeof data?.recognitionStatus === "string") err.recognitionStatus = data.recognitionStatus;
+    throw err;
   }
   report(res.status, null, data);
   if (data.debug) delete data.debug; // diagnostics only; keep the result shape unchanged

@@ -4,6 +4,7 @@ import { soundsOfWord, hasLiaison, soundOfPhoneme, collectSoundSamples } from ".
 import { levelOf, wordLevel, summarize } from "./scoring.js";
 import { applyAttempt, weakSounds, weakWords, loadLog, logAttempt, LOG_KEY } from "./log.js";
 import { shouldFallBack, assessPronunciation } from "./client.js";
+import { padSilence } from "./wav.js";
 import { parseUsage, usageView, fetchAzureUsage, noteAzureAttempt, invalidateAzureUsage, resetAzureUsageForTests, STATE_LABEL } from "./usage.js";
 import { DEBUG_KEY, debugEnabled, setDebugEnabled, recordDiagnostics, latestDiagnostics, clearDiagnostics, diagnosticRows, diagnosticsJson, copyText } from "./debug.js";
 
@@ -336,6 +337,21 @@ describe("Azure usage meter", () => {
 
   it("treats the monthly limit as a reason to fall back", () => {
     expect(shouldFallBack("azure_monthly_limit")).toBe(true);
+  });
+});
+
+describe("short words", () => {
+  it("pads the clip with silence so a word at the very start or end is not cut", () => {
+    const out = padSilence(new Float32Array([0.5, -0.5]), 16000);
+    expect(out.length).toBe(Math.round(0.3 * 16000) + 2 + Math.round(0.5 * 16000));
+    expect(out[Math.round(0.3 * 16000)]).toBe(0.5);
+    expect(out[0]).toBe(0);
+  });
+  it("passes Azure's recognition status on with no_speech", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "x", code: "no_speech", recognitionStatus: "NoMatch" }), { status: 422 })));
+    const err = await assessPronunciation({ wav: new Uint8Array(44 + 3200), referenceText: "train" }).catch(e => e);
+    expect([err.code, err.recognitionStatus]).toEqual(["no_speech", "NoMatch"]);
+    vi.unstubAllGlobals();
   });
 });
 

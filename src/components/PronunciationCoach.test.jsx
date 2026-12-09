@@ -219,6 +219,15 @@ describe("PronunciationCoach", () => {
     expect(container.textContent).toContain("Snart brukt opp");
   });
 
+  it("says Azure could not find the word, not 'too quiet', on NoMatch", async () => {
+    localStorage.setItem("fransk-pronunciation-consent", "1");
+    api.assess.mockRejectedValueOnce(Object.assign(new PronounceError("no_speech", 422), { recognitionStatus: "NoMatch" }));
+    await mount();
+    await click("Si det");
+    await click("Stopp");
+    expect(container.textContent).toContain("Uttalemåleren fant ikke ordet");
+  });
+
   it("falls back when the microphone is blocked", async () => {
     localStorage.setItem("fransk-pronunciation-consent", "1");
     rec.startRecording.mockRejectedValueOnce(Object.assign(new Error("x"), { code: "not-allowed" }));

@@ -262,7 +262,8 @@ describe("/pronounce", () => {
   it("maps no-speech, auth failures and upstream errors to JSON codes", async () => {
     azure.mockResolvedValueOnce(new Response(JSON.stringify({ RecognitionStatus: "NoMatch" }), { status: 200 }));
     let res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);
-    expect([res.status, (await res.json()).code]).toEqual([422, "no_speech"]);
+    expect(await res.json()).toMatchObject({ code: "no_speech", recognitionStatus: "NoMatch" });
+    expect(res.status).toBe(422);
 
     azure.mockResolvedValueOnce(new Response("denied", { status: 401 }));
     res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);

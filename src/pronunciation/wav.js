@@ -57,6 +57,19 @@ export function bytesToBase64(bytes) {
 
 // Decodes a MediaRecorder blob (webm/opus on Chrome, mp4/aac on Safari) into
 // 16 kHz mono 16-bit WAV bytes.
+// Silence around the clip: short words spoken right at the start or end of a
+// take are otherwise easily missed by the recognizer (and by MediaRecorder's
+// first/last frames). Costs under a second of Azure audio per attempt.
+export const PAD_START_SEC = 0.3;
+export const PAD_END_SEC = 0.5;
+
+export function padSilence(samples, rate = TARGET_RATE, startSec = PAD_START_SEC, endSec = PAD_END_SEC) {
+  const lead = Math.round(startSec * rate), tail = Math.round(endSec * rate);
+  const out = new Float32Array(lead + samples.length + tail);
+  out.set(samples, lead);
+  return out;
+}
+
 export async function blobToWav(blob) {
   const Ctx = window.AudioContext || window.webkitAudioContext;
   let ctx;
@@ -65,7 +78,7 @@ export async function blobToWav(blob) {
     const decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
     const channels = Array.from({ length: decoded.numberOfChannels }, (_, i) => decoded.getChannelData(i));
     const mono = resample(mixToMono(channels), decoded.sampleRate, TARGET_RATE);
-    return encodeWav(mono, TARGET_RATE);
+    return encodeWav(padSilence(mono), TARGET_RATE);
   } finally {
     ctx.close?.();
   }

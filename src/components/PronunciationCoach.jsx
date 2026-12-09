@@ -18,6 +18,7 @@ const readConsent = () => { try { return localStorage.getItem(CONSENT_KEY) === "
 
 const MESSAGES = {
   no_speech: "Hørte ikke noe. Prøv igjen, litt høyere.",
+  no_match: "Uttalemåleren fant ikke ordet. Vent et øyeblikk etter «Jeg hører», si det tydelig, og prøv igjen.",
   rate_limited: "For mange forsøk på kort tid. Vent et minutt.",
   audio_too_short: "Opptaket var for kort. Prøv igjen.",
   audio_too_long: "Opptaket var for langt. Prøv en kortere setning.",
@@ -159,7 +160,9 @@ export default function PronunciationCoach({ referenceText, kind = "word", phone
         if (!base) onUnavailable?.(e.code);
         return;
       }
-      setMessage(MESSAGES[e.code] || MESSAGES.bad_response);
+      // Azure got audio but could not find the words in it: a different hint than "too quiet".
+      const key = e.code === "no_speech" && e.recognitionStatus && e.recognitionStatus !== "InitialSilenceTimeout" ? "no_match" : e.code;
+      setMessage(MESSAGES[key] || MESSAGES.bad_response);
       setPhase("idle");
       return;
     }
