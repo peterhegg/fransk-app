@@ -1,5 +1,7 @@
 # Plan — Houellebecq-intervju (slutten av mai 2027)
 
+> Trolig dato: **2027-05-30** (ikke bekreftet). Nedtellingen i appen bruker dette som justerbar standard.
+
 Skrevet 2026-12-09. Mål: brukeren (A1/A2, dysleksi) skal kunne gjennomføre et intervju **helt på fransk** i slutten av mai 2027. Tid: **10–15 min/dag**. Uttale er høyeste prioritet.
 
 ## Beslutninger
