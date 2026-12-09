@@ -1,7 +1,7 @@
 import BottomNav from "../components/BottomNav.jsx";
 import { IcoArrow } from "../components/Icons.jsx";
 import { CONVERSATION_CHOICES } from "../exercises.jsx";
-import { brand } from "../content.js";
+import { brand, langCode } from "../content.js";
 
 // Snakk hub — pick a conversation mode with the tutor.
 // Top-level nav destination, so it lands on a choice rather than jumping
@@ -16,7 +16,7 @@ export default function SnakkScreen({ onStart, ...navProps }) {
       </div>
 
       <div style={{ flex: 1, overflowY: "auto", scrollbarWidth: "none", display: "flex", flexDirection: "column", gap: 14, paddingTop: 18 }}>
-        {CONVERSATION_CHOICES.map(c => (
+        {CONVERSATION_CHOICES.filter(c => !c.langs || c.langs.includes(langCode)).map(c => (
           <button key={c.id} className="choice-card" onClick={() => onStart(c.id)}>
             <span className="hub-row-icon">
               <c.Icon size={20} stroke="var(--accent)" sw={1.6} />

@@ -16,6 +16,7 @@ import {
   ORDMESTER_GOALS,
 } from "../constants.js";
 import { STATIC_VOCAB } from "../static_vocab.js";
+import { INTERVIEW_GOAL, INTERVIEW_GOAL_ID, INTERVIEW_VOCAB } from "../interview/vocab.js";
 
 // Personalised conversation system prompt. Receives an already-merged profile
 // (DEFAULT_PROFILE + user profile). Moved here from utils.buildSystemPrompt.
@@ -52,6 +53,17 @@ FRI: Svar fritt på spørsmål om fransk. Kan spille ${p.teacherName} (${teacher
 // Extracted here so each language can phrase its own generation rules.
 export function vocabGenPrompt(activeGoal, knownWords) {
   return `Generate 10 new French vocabulary words for a Norwegian A1/A2 learner with dyslexia. Current learning topic: "${activeGoal.label}" — ${activeGoal.desc}. The learner is also reading Houellebecq and a book about Paris cultural life in the 1920s. Do NOT include these already-known words: ${capKnownWords(knownWords)}. Return a JSON array only — no markdown. Use BASE FORM without article for nouns (e.g. "maison" not "la maison"). For each word include its inflected forms. Format: [{"fr":"maison","no":"huset","p":"mæzå","forms":[["la maison","n"],["les maisons","np"]]},{"fr":"parler","no":"å snakke","p":"parlæ","forms":[["je parle","pr"],["nous parlons","pr"],["ils parlent","pr"],["j'ai parlé","pc"],["je parlais","imp"],["je parlerai","f"],["parle","impv"],["parlé","pp"]]}]. Use phonetic spelling in Norwegian (e.g. bonjour → bånsjur). Adjectives: include adj-f/adj-mp/adj-fp forms. Fixed phrases or adverbs: forms:[].`;
+}
+
+// The interview goal is injected here so constants.js (whose goal order is edited on other
+// branches) stays untouched. It is matched by id, never by index: it goes right after "core2"
+// (else after "core"), and is not added twice if constants.js ever grows its own entry.
+export function goalsWithInterview(goals) {
+  if (goals.some(g => g.id === INTERVIEW_GOAL_ID)) return goals;
+  let at = goals.findIndex(g => g.id === "core2");
+  if (at === -1) at = goals.findIndex(g => g.id === "core");
+  const insertAt = at === -1 ? goals.length : at + 1;
+  return [...goals.slice(0, insertAt), INTERVIEW_GOAL, ...goals.slice(insertAt)];
 }
 
 const fr = {
@@ -97,12 +109,12 @@ const fr = {
   vocabGenPrompt,
 
   // Learning content
-  goals: VOCAB_GOALS,
+  goals: goalsWithInterview(VOCAB_GOALS),
   ordmesterGoals: ORDMESTER_GOALS,
   vocabList: VOCAB_LIST,
   vocabCatOrder: VOCAB_CAT_ORDER,
   vocabCatMap: VOCAB_CAT_MAP,
-  staticVocab: STATIC_VOCAB,
+  staticVocab: { ...STATIC_VOCAB, [INTERVIEW_GOAL_ID]: INTERVIEW_VOCAB },
   grammarTopics: GRAMMAR_TOPICS,
 };
 

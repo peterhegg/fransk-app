@@ -30,7 +30,7 @@ export default function BottomNav({ screen, showWords, onNav }) {
   const activeId = showWords ? "words"
     : screen === "home" ? "home"
     : (screen === "ovelser" || GLOSE_SCREENS.has(screen)) ? "glose"
-    : (screen === "snakk" || screen === "chat" || screen === "voice" || screen === "rollespill") ? "fri"
+    : (screen === "snakk" || screen === "chat" || screen === "voice" || screen === "rollespill" || screen === "intervju") ? "fri"
     : null;
 
   const tabs = [
