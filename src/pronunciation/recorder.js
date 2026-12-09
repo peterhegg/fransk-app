@@ -56,7 +56,10 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
         const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
         if (recorderFailed || !blob.size) throw new Error("empty");
         const wav = await blobToWav(blob);
-        resolve({ wav, durationSec: wavDurationSec(wav), heardSpeech: heardSpeech || !meterWorked });
+        resolve({
+          wav, durationSec: wavDurationSec(wav), heardSpeech: heardSpeech || !meterWorked,
+          info: { mimeType: blob.type, blobBytes: blob.size, meterWorked }, // diagnostics only
+        });
       } catch (e) { reject(e); }
     };
     if (recorder.state !== "inactive") recorder.stop(); else recorder.onstop();

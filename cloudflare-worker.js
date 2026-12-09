@@ -293,14 +293,15 @@ async function writeAzureUsage(env, usage) {
 }
 
 // Header value for the `Pronunciation-Assessment` request header (base64 JSON).
-function pronunciationHeader(referenceText) {
-  const params = {
-    ReferenceText: referenceText,
-    GradingSystem: "HundredMark",
-    Granularity: "Phoneme", // fr-FR may return word data only; the response parser tolerates both
-    Dimension: "Comprehensive",
-    EnableMiscue: true,
-  };
+const ASSESSMENT_PARAMS = {
+  GradingSystem: "HundredMark",
+  Granularity: "Phoneme", // fr-FR may return word data only; the response parser tolerates both
+  Dimension: "Comprehensive",
+  EnableMiscue: true,
+};
+
+function pronunciationHeader(referenceText, overrides) {
+  const params = { ReferenceText: referenceText, ...ASSESSMENT_PARAMS, ...overrides };
   const bytes = new TextEncoder().encode(JSON.stringify(params));
   let bin = "";
   for (const b of bytes) bin += String.fromCharCode(b);
@@ -341,19 +342,21 @@ function normalizeAssessment(data, durationSec) {
   };
 }
 
-async function callAzure(env, wavBytes, referenceText) {
+// `meta` (optional) receives the number of attempts made.
+async function callAzure(env, wavBytes, referenceText, overrides, meta = {}) {
+  meta.attempts = 0;
   const url = `https://${env.AZURE_SPEECH_REGION}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=fr-FR&format=detailed`;
-  const attempt = () => fetch(url, {
+  const attempt = () => (meta.attempts++, fetch(url, {
     method: "POST",
     headers: {
       "Ocp-Apim-Subscription-Key": env.AZURE_SPEECH_KEY,
       "Content-Type": "audio/wav; codecs=audio/pcm; samplerate=16000",
       "Accept": "application/json",
-      "Pronunciation-Assessment": pronunciationHeader(referenceText),
+      "Pronunciation-Assessment": pronunciationHeader(referenceText, overrides),
     },
     body: wavBytes,
     signal: AbortSignal.timeout(AZURE_TIMEOUT_MS),
-  });
+  }));
   try {
     const res = await attempt();
     if (res.status >= 500) { await new Promise(r => setTimeout(r, 400)); return await attempt(); }
@@ -363,8 +366,68 @@ async function callAzure(env, wavBytes, referenceText) {
   }
 }
 
+// ── Debug mode (`debug: true` in the /pronounce body) ────────────────────────
+// Adds a `debug` object to the normal reply so the in-app diagnostics panel can
+// show what Azure really returned. Only response bodies, statuses and timings
+// are included: never the key, request headers or other secrets.
+
+// Bounded copy of an arbitrary JSON value: short strings, short arrays, limited depth.
+function trimDeep(value, depth = 0) {
+  if (typeof value === "string") return value.length > 80 ? `${value.slice(0, 80)}…` : value;
+  if (value === null || typeof value !== "object") return value;
+  if (depth >= 7) return "…";
+  if (Array.isArray(value)) {
+    const out = value.slice(0, 8).map(v => trimDeep(v, depth + 1));
+    if (value.length > 8) out.push(`… +${value.length - 8} more`);
+    return out;
+  }
+  return Object.fromEntries(Object.entries(value).slice(0, 30).map(([k, v]) => [k, trimDeep(v, depth + 1)]));
+}
+
+// What the raw Azure JSON actually contains, as plain facts the panel can show.
+function inspectAzureJson(data) {
+  const best = data?.NBest?.[0];
+  const words = Array.isArray(best?.Words) ? best.Words : [];
+  const withPhonemes = words.filter(w => Array.isArray(w.Phonemes) && w.Phonemes.length);
+  const phonemes = withPhonemes.flatMap(w => w.Phonemes);
+  const errorTypes = [...new Set(words.map(w => (w.PronunciationAssessment || w).ErrorType).filter(Boolean))];
+  const keys = (o) => (o && typeof o === "object" ? Object.keys(o).slice(0, 30) : null);
+  return {
+    recognitionStatus: data?.RecognitionStatus ?? null,
+    topKeys: keys(data),
+    nbestKeys: keys(best),
+    wordKeys: keys(words[0]),
+    phonemeKeys: keys(phonemes[0]),
+    scoresAt: !best ? null : best.PronunciationAssessment ? "NBest[0].PronunciationAssessment" : typeof best.PronScore === "number" ? "NBest[0]" : "missing",
+    words: words.length,
+    wordsWithPhonemes: withPhonemes.length,
+    phonemes: phonemes.length,
+    phonemesWithName: phonemes.filter(p => typeof p.Phoneme === "string" && p.Phoneme).length,
+    phonemesWithScore: phonemes.filter(p => typeof (p.PronunciationAssessment || p).AccuracyScore === "number").length,
+    wordsWithSyllables: words.filter(w => Array.isArray(w.Syllables) && w.Syllables.length).length,
+    wordsWithOffsets: words.filter(w => typeof w.Offset === "number" && typeof w.Duration === "number").length,
+    errorTypes,
+  };
+}
+
+// Debug only: when Azure rejects the full request (400), find out which
+// parameter it objects to by retrying with simpler ones.
+const DEBUG_PROBES = [
+  { label: "without EnableMiscue", overrides: { EnableMiscue: undefined }, accepted: { phonemeGranularity: true, enableMiscue: false } },
+  { label: "Granularity Word", overrides: { Granularity: "Word" }, accepted: { phonemeGranularity: false, enableMiscue: true } },
+  { label: "Granularity Word, without EnableMiscue", overrides: { Granularity: "Word", EnableMiscue: undefined }, accepted: { phonemeGranularity: false, enableMiscue: false } },
+];
+
 async function handlePronounce(body, env, corsHeaders) {
-  const err = (status, code, msg, extra) => jsonResponse({ error: msg, code }, status, corsHeaders, extra);
+  const startedAt = Date.now();
+  const dbg = body?.debug === true
+    ? { version: 1, sent: { language: "fr-FR", region: null, ...ASSESSMENT_PARAMS }, azure: null, probes: [], audio: null }
+    : null;
+  const reply = (payload, status, extra) => {
+    if (dbg) dbg.workerMs = Date.now() - startedAt;
+    return jsonResponse(dbg ? { ...payload, debug: dbg } : payload, status, corsHeaders, extra);
+  };
+  const err = (status, code, msg, extra) => reply({ error: msg, code }, status, extra);
 
   if (!env.AZURE_SPEECH_KEY || !/^[a-z0-9]{3,30}$/.test(env.AZURE_SPEECH_REGION || "")) {
     return err(503, "azure_unconfigured", "Pronunciation scoring is not configured");
@@ -378,6 +441,10 @@ async function handlePronounce(body, env, corsHeaders) {
 
   const wav = decodeBase64(body.audio);
   const info = wav ? inspectWav(wav) : { ok: false, durationSec: 0 };
+  if (dbg) {
+    dbg.audio = { bytes: wav ? wav.length : 0, seconds: Math.round((info.durationSec || 0) * 100) / 100, validWav: info.ok };
+    dbg.sent.region = env.AZURE_SPEECH_REGION;
+  }
   if (!info.ok) return err(400, "audio_invalid", "Audio must be 16 kHz mono 16-bit WAV");
   if (info.durationSec > MAX_AUDIO_SECONDS) return err(413, "audio_too_long", `Audio longer than ${MAX_AUDIO_SECONDS} s`);
   if (info.durationSec < MIN_AUDIO_SECONDS) return err(400, "audio_too_short", "Audio too short");
@@ -391,13 +458,36 @@ async function handlePronounce(body, env, corsHeaders) {
   await writeAzureUsage(env, usage);
 
   let res;
+  const meta = {};
+  const azureStarted = Date.now();
   try {
-    res = await callAzure(env, wav, referenceText);
-  } catch {
+    res = await callAzure(env, wav, referenceText, undefined, meta);
+  } catch (e) {
+    if (dbg) dbg.azure = { status: null, ms: Date.now() - azureStarted, attempts: meta.attempts, failure: String(e?.name || "error").slice(0, 40) };
     return err(502, "azure_error", "Service unavailable");
   }
+  if (dbg) {
+    dbg.azure = { status: res.status, ms: Date.now() - azureStarted, attempts: meta.attempts };
+    // 200 on the full request = Azure took both parameters (whether it also
+    // returns phoneme data is a separate question, answered by `found`).
+    dbg.accepted = res.ok ? { phonemeGranularity: true, enableMiscue: true } : null;
+  }
+
+  if (dbg && res.status === 400) {
+    dbg.azure.errorBody = (await res.text().catch(() => "")).slice(0, 400);
+    for (const probe of DEBUG_PROBES) {
+      const t = Date.now();
+      let r = null;
+      try { r = await callAzure(env, wav, referenceText, probe.overrides); } catch {}
+      dbg.probes.push({ label: probe.label, status: r ? r.status : null, ms: Date.now() - t });
+      if (r?.ok) { res = r; dbg.usedProbe = probe.label; dbg.accepted = probe.accepted; break; }
+    }
+    usage.calls += dbg.probes.length;
+    await writeAzureUsage(env, usage);
+  }
   if (!res.ok) {
-    const errBody = await res.text().catch(() => "");
+    const errBody = dbg?.azure.errorBody ?? await res.text().catch(() => "");
+    if (dbg) dbg.azure.errorBody = errBody.slice(0, 400);
     console.error(`Azure error ${res.status}:`, errBody.slice(0, 300));
     // 401/403 = bad key/region; surface as unconfigured so the client falls back quietly.
     return res.status === 401 || res.status === 403
@@ -407,6 +497,10 @@ async function handlePronounce(body, env, corsHeaders) {
 
   let data;
   try { data = await res.json(); } catch { return err(502, "azure_error", "Invalid upstream response"); }
+  if (dbg) {
+    dbg.found = inspectAzureJson(data);
+    dbg.raw = trimDeep(data);
+  }
 
   usage.seconds += info.durationSec;
   await writeAzureUsage(env, usage);
@@ -416,7 +510,7 @@ async function handlePronounce(body, env, corsHeaders) {
   }
   const result = normalizeAssessment(data, info.durationSec);
   if (!result) return err(502, "azure_error", "Unexpected upstream response");
-  return jsonResponse({ ok: true, ...result }, 200, corsHeaders);
+  return reply({ ok: true, ...result }, 200);
 }
 
 const COACH_SYSTEM = `Du er Pierre, en vennlig uttalecoach for en norsk nybegynner (A1/A2, dysleksi) som lærer fransk.

@@ -1,10 +1,14 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, lazy, Suspense } from "react";
 import { startRecording } from "../pronunciation/recorder.js";
 import { assessPronunciation, fetchCoaching, shouldFallBack } from "../pronunciation/client.js";
 import { summarize, scoreSentence, wordLevel, LEVEL_UI } from "../pronunciation/scoring.js";
 import { logAttempt } from "../pronunciation/log.js";
 import { soundsOfWord, SOUNDS } from "../pronunciation/sounds.js";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
+import { debugEnabled, setDebugEnabled, recordDiagnostics, latestDiagnostics } from "../pronunciation/debug.js";
+
+const PronunciationDebug = lazy(() => import("./PronunciationDebug.jsx"));
+const DEBUG_PRESS_MS = 1500; // long press on the privacy line toggles the diagnostics panel
 
 const CONSENT_KEY = "fransk-pronunciation-consent";
 const readConsent = () => { try { return localStorage.getItem(CONSENT_KEY) === "1"; } catch { return false; } };
@@ -17,6 +21,7 @@ const MESSAGES = {
   audio_invalid: "Opptaket kunne ikke leses. Prøv igjen.",
   bad_response: "Noe gikk galt. Prøv igjen.",
   unavailable: "Uttalemåleren er ikke tilgjengelig nå.",
+  mic: "Mikrofonen er ikke tilgjengelig.",
 };
 
 // Built-in tips used until (or instead of) Claude's coaching. Order = what to fix first.
@@ -43,6 +48,8 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
   const [selected, setSelected] = useState(null);
   const [message, setMessage] = useState("");
   const [consent, setConsent] = useState(readConsent);
+  const [debugOn, setDebugOn] = useState(debugEnabled);
+  const [diag, setDiag] = useState(() => (debugEnabled() ? latestDiagnostics() : null));
 
   const sessionRef = useRef(null);
   const handledRef = useRef(false);
@@ -54,6 +61,8 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
   const mountedRef = useRef(true);
   const startingRef = useRef(false); // guards against a double tap opening two recordings
   const attemptRef = useRef(0);      // drops late coaching replies from an earlier attempt
+  const debugRef = useRef(debugOn);  // read inside recorder callbacks, which outlive a render
+  const pressRef = useRef(null);
 
   const stopOwnAudio = () => { try { sourceRef.current?.stop(); } catch {} sourceRef.current = null; };
 
@@ -61,6 +70,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
+      clearTimeout(pressRef.current);
       sessionRef.current?.cancel();
       abortRef.current?.abort();
       stopOwnAudio();
@@ -69,12 +79,53 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
     };
   }, []);
 
-  const handleRecorded = async ({ wav, durationSec, heardSpeech }) => {
+  const toggleDebug = () => {
+    const next = !debugRef.current;
+    debugRef.current = next;
+    setDebugEnabled(next);
+    setDebugOn(next);
+    setDiag(next ? latestDiagnostics() : null);
+  };
+  const cancelPress = () => { clearTimeout(pressRef.current); pressRef.current = null; };
+  const longPress = {
+    onPointerDown: () => { cancelPress(); pressRef.current = setTimeout(toggleDebug, DEBUG_PRESS_MS); },
+    onPointerUp: cancelPress, onPointerLeave: cancelPress, onPointerCancel: cancelPress,
+    onContextMenu: (e) => e.preventDefault(),
+  };
+  const noSelect = { userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none" };
+
+  // Diagnostics for failures that never reach the Worker (microphone, encoding).
+  const noteLocalFailure = (reason) => {
+    if (!debugRef.current) return false;
+    const d = recordDiagnostics({ at: new Date().toISOString(), referenceText, kind, recorder: null, client: { outcome: "skipped", reason }, audio: {} });
+    if (mountedRef.current) setDiag(d);
+    return true;
+  };
+  const recordingFailed = (e) => {
+    noteLocalFailure(`opptaket kunne ikke leses: ${String(e?.name || e?.message || "ukjent feil").slice(0, 60)}`);
+    if (mountedRef.current) { setMessage(MESSAGES.bad_response); setPhase("idle"); }
+  };
+
+  const handleRecorded = async ({ wav, durationSec, heardSpeech, info }) => {
     if (handledRef.current || !mountedRef.current) return;
     handledRef.current = true;
     setLevel(0);
+
+    // Diagnostics (hidden panel): one entry per attempt, also when nothing is sent.
+    const base = debugRef.current
+      ? { at: new Date().toISOString(), referenceText, kind, recorder: info ? { ...info, heardSpeech } : null }
+      : null;
+    let current = null;
+    const pushDiag = (d) => {
+      current = recordDiagnostics({ ...base, ...d });
+      if (mountedRef.current) setDiag(current);
+    };
+
     // Silence is not an attempt: don't spend an Azure call or log a score.
-    if (!heardSpeech || durationSec < 0.4) { setMessage(MESSAGES.no_speech); setPhase("idle"); return; }
+    if (!heardSpeech || durationSec < 0.4) {
+      if (base) pushDiag({ client: { outcome: "skipped", reason: heardSpeech ? "opptaket var under 0,4 s" : "hørte ingen tale lokalt" }, audio: { wavBytes: wav.length, seconds: durationSec } });
+      setMessage(MESSAGES.no_speech); setPhase("idle"); return;
+    }
 
     wavRef.current = wav;
     bufferRef.current = null;
@@ -85,14 +136,15 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
     abortRef.current = controller;
     let data;
     try {
-      data = await assessPronunciation({ wav, referenceText, signal: controller.signal });
+      data = await assessPronunciation({ wav, referenceText, signal: controller.signal, onDiagnostics: base ? pushDiag : undefined });
     } catch (e) {
       if (e?.name === "AbortError" || !mountedRef.current) return;
       if (shouldFallBack(e.code)) {
         // The parent normally swaps in the Web Speech fallback; stay usable if it doesn't.
         setMessage(MESSAGES.unavailable);
         setPhase("idle");
-        onUnavailable?.(e.code);
+        // With diagnostics on, stay here so the panel with the failure stays visible.
+        if (!base) onUnavailable?.(e.code);
         return;
       }
       setMessage(MESSAGES[e.code] || MESSAGES.bad_response);
@@ -110,7 +162,11 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
     onResult?.(s);
 
     if (s.weak.length) {
-      const tips = await fetchCoaching({ referenceText, words: data.words, signal: controller.signal });
+      const onCoachDiag = current && ((c) => {
+        current.coach = c;
+        if (mountedRef.current && attemptRef.current === attempt) setDiag({ ...current });
+      });
+      const tips = await fetchCoaching({ referenceText, words: data.words, signal: controller.signal, onDiagnostics: onCoachDiag || undefined });
       if (mountedRef.current && attemptRef.current === attempt) setCoaching(tips && tips.tips.length ? tips : false);
     }
   };
@@ -127,14 +183,17 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
         maxSeconds: kind === "word" ? 6 : 15,
         silenceMs: kind === "word" ? 1000 : 1500,
         onLevel: (l) => { if (mountedRef.current) setLevel(l); },
-        onAutoStop: (p) => p.then(handleRecorded).catch(() => { if (mountedRef.current) { setMessage(MESSAGES.bad_response); setPhase("idle"); } }),
+        onAutoStop: (p) => p.then(handleRecorded).catch(recordingFailed),
       });
       // Left the screen while the mic prompt was open: release the microphone at once.
       if (!mountedRef.current) { session.cancel(); return; }
       sessionRef.current = session;
       setPhase("recording");
     } catch (e) {
-      onUnavailable?.(e.code === "not-allowed" ? "mic-blocked" : e.code || "mic");
+      const code = e.code === "not-allowed" ? "mic-blocked" : e.code || "mic";
+      // With diagnostics on, stay here so the panel shows why nothing was recorded.
+      if (noteLocalFailure(`mikrofonfeil: ${code}`)) setMessage(MESSAGES.mic);
+      else onUnavailable?.(code);
     } finally {
       startingRef.current = false;
     }
@@ -148,7 +207,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
 
   const stop = async () => {
     try { await handleRecorded(await sessionRef.current.stop()); }
-    catch { if (mountedRef.current) { setMessage(MESSAGES.bad_response); setPhase("idle"); } }
+    catch (e) { recordingFailed(e); }
   };
 
   const hearModel = (text) => { stopOwnAudio(); ttsSpeak(text, { rate: 0.7 }); };
@@ -177,9 +236,12 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
   };
 
   const privacy = (
-    <div style={{ fontSize: 13, color: "var(--text-subtle)", textAlign: "center", lineHeight: 1.5, maxWidth: 340 }}>
+    <div {...longPress} style={{ fontSize: 13, color: "var(--text-subtle)", textAlign: "center", lineHeight: 1.5, maxWidth: 340, ...noSelect }}>
       🔒 Opptaket sendes til Microsoft Azure for å måle uttalen. Det lagres ikke i appen.
     </div>
+  );
+  const debugPanel = debugOn && (
+    <Suspense fallback={null}><PronunciationDebug diag={diag} onTurnOff={toggleDebug} /></Suspense>
   );
 
   const wrap = { display: "flex", flexDirection: "column", alignItems: "center", gap: 16, width: "100%", maxWidth: 360 };
@@ -261,6 +323,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
           ) : onNext && <button onClick={onNext} style={btn(false)}>{nextLabel}</button>}
         </div>
         {privacy}
+        {debugPanel}
       </div>
     );
   }
@@ -270,7 +333,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
     <div style={wrap}>
       {message && <div role="alert" style={{ fontSize: 15, color: "var(--text)", textAlign: "center" }}>{message}</div>}
       {!consent && (
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "14px 16px", fontSize: 15, lineHeight: 1.6, textAlign: "center" }}>
+        <div {...longPress} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "14px 16px", fontSize: 15, lineHeight: 1.6, textAlign: "center", ...noSelect }}>
           🔒 Opptaket sendes til <b>Microsoft Azure</b> for å måle uttalen. Det lagres ikke i appen.
         </div>
       )}
@@ -278,6 +341,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
         {consent ? (message ? "🎙 Prøv igjen" : "🎙 Si det") : "OK – start opptak"}
       </button>
       {consent && privacy}
+      {debugPanel}
     </div>
   );
 }

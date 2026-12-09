@@ -278,6 +278,85 @@ describe("/pronounce", () => {
   });
 });
 
+describe("/pronounce debug mode", () => {
+  let azure;
+  beforeEach(() => {
+    azure = vi.fn(async () => new Response(JSON.stringify(AZURE_OK), { status: 200 }));
+    vi.stubGlobal("fetch", vi.fn((url, init) => (isAzure(url) ? azure(url, init) : upstream(url, init))));
+  });
+  const sentParams = (call) => JSON.parse(atob(call[1].headers["Pronunciation-Assessment"]));
+
+  it("adds nothing unless asked", async () => {
+    const res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);
+    expect((await res.json()).debug).toBeUndefined();
+  });
+
+  it("returns the trimmed raw Azure reply, what it contained and timings, never the key", async () => {
+    const res = await worker.fetch(post("/pronounce", pronBody({ debug: true })), azureEnv(), ctx);
+    const text = await res.text();
+    expect(text).not.toContain("azkey");
+    expect(text).not.toContain("Ocp-Apim");
+    const data = JSON.parse(text);
+    expect(data.ok).toBe(true);
+    expect(data.words[0].word).toBe("bonjour");
+    const d = data.debug;
+    expect(d.azure).toMatchObject({ status: 200, attempts: 1 });
+    expect(typeof d.azure.ms).toBe("number");
+    expect(typeof d.workerMs).toBe("number");
+    expect(d.accepted).toEqual({ phonemeGranularity: true, enableMiscue: true });
+    expect(d.sent).toMatchObject({ Granularity: "Phoneme", EnableMiscue: true, language: "fr-FR", region: "westeurope" });
+    expect(d.audio).toMatchObject({ seconds: 1.5, validWav: true });
+    expect(d.found).toMatchObject({ recognitionStatus: "Success", scoresAt: "NBest[0]", words: 1, wordsWithPhonemes: 1, phonemes: 1, phonemesWithName: 0, phonemesWithScore: 1, errorTypes: ["None"] });
+    expect(d.found.wordKeys).toContain("Phonemes");
+    expect(d.raw.NBest[0].Words[0].Word).toBe("bonjour");
+    expect(d.probes).toEqual([]);
+  });
+
+  it("bounds the raw reply", async () => {
+    const many = { ...AZURE_OK, NBest: [{ ...AZURE_OK.NBest[0], Display: "x".repeat(500), Words: Array.from({ length: 40 }, (_, i) => ({ Word: `w${i}`, AccuracyScore: 50 })) }] };
+    azure.mockResolvedValueOnce(new Response(JSON.stringify(many), { status: 200 }));
+    const { debug } = await (await worker.fetch(post("/pronounce", pronBody({ debug: true })), azureEnv(), ctx)).json();
+    expect(debug.raw.NBest[0].Words).toHaveLength(9); // 8 + "… +32 more"
+    expect(debug.raw.NBest[0].Display.length).toBeLessThan(90);
+    expect(debug.found.words).toBe(40);
+  });
+
+  it("probes simpler parameters when Azure rejects the request, and reports which one worked", async () => {
+    azure.mockResolvedValueOnce(new Response("Invalid Pronunciation-Assessment header", { status: 400 }));
+    azure.mockResolvedValueOnce(new Response("still bad", { status: 400 }));
+    const res = await worker.fetch(post("/pronounce", pronBody({ debug: true })), azureEnv(), ctx);
+    const data = await res.json();
+    expect(data.ok).toBe(true);
+    expect(data.debug.azure).toMatchObject({ status: 400, errorBody: "Invalid Pronunciation-Assessment header" });
+    expect(data.debug.probes.map(p => [p.label, p.status])).toEqual([["without EnableMiscue", 400], ["Granularity Word", 200]]);
+    expect(data.debug.usedProbe).toBe("Granularity Word");
+    expect(data.debug.accepted).toEqual({ phonemeGranularity: false, enableMiscue: true });
+    expect(sentParams(azure.mock.calls[1]).EnableMiscue).toBeUndefined();
+    expect(sentParams(azure.mock.calls[2])).toMatchObject({ Granularity: "Word", EnableMiscue: true });
+  });
+
+  it("does not probe outside debug mode", async () => {
+    azure.mockResolvedValue(new Response("bad", { status: 400 }));
+    const res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);
+    expect(res.status).toBe(502);
+    expect(azure).toHaveBeenCalledTimes(1);
+  });
+
+  it("includes debug on error replies too", async () => {
+    azure.mockResolvedValue(new Response("Access denied", { status: 401 }));
+    const res = await worker.fetch(post("/pronounce", pronBody({ debug: true })), azureEnv(), ctx);
+    const data = await res.json();
+    expect([res.status, data.code]).toEqual([503, "azure_unconfigured"]);
+    expect(data.debug.azure).toMatchObject({ status: 401, errorBody: "Access denied" });
+    expect(data.debug.accepted).toBeNull();
+
+    const bad = await (await worker.fetch(post("/pronounce", pronBody({ debug: true, audio: "AAAA" })), azureEnv(), ctx)).json();
+    expect(bad.code).toBe("audio_invalid");
+    expect(bad.debug.azure).toBeNull();
+    expect(bad.debug.audio.validWav).toBe(false);
+  });
+});
+
 describe("/pronounce/coach", () => {
   const coachBody = { referenceText: "la rue", words: [{ word: "rue", accuracy: 42, error: "Mispronunciation" }, { word: "la", accuracy: 95, error: "None" }] };
   const coachReply = { summary: "Nesten!", tips: [{ focus: "rue", tip: "Rund leppene som for ou, men si i." }] };

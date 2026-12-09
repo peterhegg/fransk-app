@@ -120,4 +120,92 @@ describe("PronunciationCoach", () => {
     await click("Si det");
     expect(onUnavailable).toHaveBeenCalledWith("mic-blocked");
   });
+
+  describe("hidden diagnostics panel", () => {
+    const DIAG = {
+      client: { outcome: "ok", httpStatus: 200, code: null, ms: 900 },
+      audio: { wavBytes: 32044, seconds: 1, base64Chars: 42728 },
+      worker: { workerMs: 600, azure: { status: 200, ms: 550, attempts: 1 }, probes: [], accepted: { phonemeGranularity: true, enableMiscue: true },
+        found: { recognitionStatus: "Success", scoresAt: "NBest[0]", words: 2, wordsWithPhonemes: 0, phonemes: 0, phonemesWithName: 0, phonemesWithScore: 0, wordsWithSyllables: 0, wordsWithOffsets: 2, errorTypes: ["None"] },
+        raw: { RecognitionStatus: "Success" } },
+      result: { scores: { pron: 62 }, words: 2, hasPhonemes: false },
+    };
+    const settle = async () => { for (let i = 0; i < 4; i++) await flush(); };
+    // The panel is a lazy chunk: wait for it instead of guessing how long the import takes.
+    const waitForText = async (text) => {
+      for (let i = 0; i < 200 && !container.textContent.includes(text); i++) await act(async () => { await new Promise(r => setTimeout(r, 5)); });
+      expect(container.textContent).toContain(text);
+    };
+    beforeEach(async () => {
+      (await import("../pronunciation/debug.js")).clearDiagnostics();
+      localStorage.setItem("fransk-pronunciation-consent", "1");
+    });
+
+    it("stays hidden and sends no debug callback by default", async () => {
+      await mount();
+      await click("Si det");
+      await click("Stopp");
+      await settle();
+      expect(api.assess.mock.calls[0][0].onDiagnostics).toBeUndefined();
+      expect(container.textContent).not.toContain("Diagnostikk");
+    });
+
+    it("shows what the Worker and Azure answered and copies it", async () => {
+      localStorage.setItem("fransk-debug-pronunciation", "1");
+      const writeText = vi.fn(async () => {});
+      vi.stubGlobal("navigator", { ...navigator, userAgent: "test", clipboard: { writeText } });
+      api.assess.mockImplementationOnce(async ({ onDiagnostics }) => { onDiagnostics(DIAG); return RESULT; });
+      api.coach.mockImplementationOnce(async ({ onDiagnostics }) => { onDiagnostics({ httpStatus: 200, ms: 1100, tips: 1 }); return { summary: "Nesten!", tips: [{ focus: "rue", tip: "Rund leppene." }] }; });
+      await mount();
+      await waitForText("Ta opp et ord");
+      await click("Si det");
+      await click("Stopp");
+      await waitForText("Coach (Claude)");
+      const text = container.textContent;
+      expect(text).toContain("Azure HTTP");
+      expect(text).toContain("200 · 1 forsøk");
+      expect(text).toContain("tomt · 2 ord");
+      expect(text).toContain("klient 900 ms · Worker 600 ms · Azure 550 ms");
+      expect(text).toContain("200 · 1100 ms · 1 tips");
+      await click("Kopier diagnostikk");
+      await waitForText("Kopiert");
+      const copied = JSON.parse(writeText.mock.calls[0][0]);
+      expect(copied.attempts[0]).toMatchObject({ referenceText: "la rue", kind: "sentence", coach: { tips: 1 } });
+      expect(copied.attempts[0].worker.raw.RecognitionStatus).toBe("Success");
+      expect(container.textContent).toContain("Kopiert");
+      vi.unstubAllGlobals();
+    });
+
+    it("keeps the failure on screen instead of handing over to the fallback", async () => {
+      localStorage.setItem("fransk-debug-pronunciation", "1");
+      const onUnavailable = vi.fn();
+      api.assess.mockImplementationOnce(async ({ onDiagnostics }) => {
+        onDiagnostics({ client: { outcome: "error", httpStatus: 502, code: "azure_error", ms: 300 }, audio: { wavBytes: 32044, seconds: 1 }, worker: null, result: null });
+        throw new PronounceError("azure_error", 502);
+      });
+      await mount({ onUnavailable });
+      await click("Si det");
+      await click("Stopp");
+      await waitForText("502 · azure_error");
+      expect(onUnavailable).not.toHaveBeenCalled();
+      expect(container.textContent).toContain("Workeren må deployes på nytt");
+    });
+
+    it("is switched on by a long press on the privacy line and off from the panel", async () => {
+      await mount();
+      const line = [...container.querySelectorAll("div")].find(d => d.children.length === 0 && d.textContent.includes("Opptaket sendes til Microsoft Azure"));
+      vi.useFakeTimers();
+      await act(async () => { line.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })); });
+      await act(async () => { vi.advanceTimersByTime(500); line.dispatchEvent(new MouseEvent("pointerup", { bubbles: true })); vi.advanceTimersByTime(2000); });
+      expect(localStorage.getItem("fransk-debug-pronunciation")).toBeNull(); // short press does nothing
+      await act(async () => { line.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })); });
+      await act(async () => { vi.advanceTimersByTime(1600); });
+      vi.useRealTimers();
+      expect(localStorage.getItem("fransk-debug-pronunciation")).toBe("1");
+      await waitForText("Diagnostikk");
+      await click("Slå av");
+      expect(localStorage.getItem("fransk-debug-pronunciation")).toBeNull();
+      expect(container.textContent).not.toContain("Diagnostikk");
+    });
+  });
 });
