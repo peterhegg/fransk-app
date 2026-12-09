@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { diagnosticRows, diagnosticsJson, copyText } from "../pronunciation/debug.js";
+import AzureUsageMeter from "./AzureUsageMeter.jsx";
 
 const STATE_ICON = { ok: "✓", bad: "✗", info: "·" };
 const STATE_COLOR = { ok: "var(--color-success)", bad: "var(--color-error)", info: "var(--text-subtle)" };
@@ -50,6 +51,7 @@ export default function PronunciationDebug({ diag, onTurnOff }) {
           )}
         </>
       )}
+      <AzureUsageMeter style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border)" }} />
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
         {diag && <button onClick={copy} style={{ ...smallBtn, flex: 1 }}>📋 Kopier diagnostikk</button>}
         <button onClick={onTurnOff} style={smallBtn}>Slå av</button>

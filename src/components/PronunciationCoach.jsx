@@ -1,11 +1,14 @@
 import { useState, useRef, useEffect, lazy, Suspense } from "react";
 import { startRecording } from "../pronunciation/recorder.js";
 import { assessPronunciation, fetchCoaching, shouldFallBack } from "../pronunciation/client.js";
-import { summarize, scoreSentence, wordLevel, LEVEL_UI } from "../pronunciation/scoring.js";
-import { logAttempt } from "../pronunciation/log.js";
-import { soundsOfWord, SOUNDS } from "../pronunciation/sounds.js";
+import { summarize, wordLevel, LEVEL_UI } from "../pronunciation/scoring.js";
+import { logAttempt, loadLog } from "../pronunciation/log.js";
+import { buildFeedback, headline, praiseFor, weakestWord, evidenceFor } from "../pronunciation/feedback.js";
+import { loadUserProfile } from "../utils.jsx";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
 import { debugEnabled, setDebugEnabled, recordDiagnostics, latestDiagnostics } from "../pronunciation/debug.js";
+import { noteAzureAttempt, invalidateAzureUsage } from "../pronunciation/usage.js";
+import AzureUsageMeter from "./AzureUsageMeter.jsx";
 
 const PronunciationDebug = lazy(() => import("./PronunciationDebug.jsx"));
 const DEBUG_PRESS_MS = 1500; // long press on the privacy line toggles the diagnostics panel
@@ -15,20 +18,25 @@ const readConsent = () => { try { return localStorage.getItem(CONSENT_KEY) === "
 
 const MESSAGES = {
   no_speech: "Hørte ikke noe. Prøv igjen, litt høyere.",
+  no_match: "Uttalemåleren fant ikke ordet. Vent et øyeblikk etter «Jeg hører», si det tydelig, og prøv igjen.",
   rate_limited: "For mange forsøk på kort tid. Vent et minutt.",
   audio_too_short: "Opptaket var for kort. Prøv igjen.",
   audio_too_long: "Opptaket var for langt. Prøv en kortere setning.",
   audio_invalid: "Opptaket kunne ikke leses. Prøv igjen.",
   bad_response: "Noe gikk galt. Prøv igjen.",
   unavailable: "Uttalemåleren er ikke tilgjengelig nå.",
+  azure_daily_limit: "Dagens grense for uttalemåling er nådd. Prøv igjen i morgen.",
+  azure_monthly_limit: "Azure-kvoten for måneden er brukt. Uttalescore er tilbake neste måned.",
   mic: "Mikrofonen er ikke tilgjengelig.",
 };
 
-// Built-in tips used until (or instead of) Claude's coaching. Order = what to fix first.
-const TIP_PRIORITY = ["nasal", "u", "ou", "eu", "oi", "gn", "zhsh", "liaison", "silent", "r"];
-function builtInTips(weakWords) {
-  const present = new Set(weakWords.flatMap(w => soundsOfWord(w.word)));
-  return TIP_PRIORITY.filter(id => present.has(id)).slice(0, 2).map(id => ({ focus: SOUNDS[id].label, tip: SOUNDS[id].tip }));
+// Score of the most recent logged attempt at the same text (before this one).
+function lastLoggedPron(referenceText) {
+  try {
+    const ref = referenceText.slice(0, 80);
+    const hit = [...loadLog().attempts].reverse().find(a => a.ref === ref && typeof a.pron === "number");
+    return hit ? hit.pron : null;
+  } catch { return null; }
 }
 
 const btn = (primary) => ({
@@ -39,8 +47,12 @@ const btn = (primary) => ({
     : { background: "var(--bg)", color: "var(--text)", border: "1.5px solid var(--border)" }),
 });
 
-export default function PronunciationCoach({ referenceText, kind = "word", onResult, onUnavailable, onNext, nextLabel = "Neste →" }) {
+export default function PronunciationCoach({ referenceText, kind = "word", phonetic, onResult, onUnavailable, onNext, nextLabel = "Neste →" }) {
   const [phase, setPhase] = useState("idle"); // idle | recording | scoring | result
+  const [profile] = useState(loadUserProfile); // level + readingMode drive how much feedback is shown
+  const [previousPron, setPreviousPron] = useState(null);
+  const [attemptsHere, setAttemptsHere] = useState(0);
+  const [showMore, setShowMore] = useState(false);
   const [level, setLevel] = useState(0);
   const [result, setResult] = useState(null);
   const [summary, setSummary] = useState(null);
@@ -140,33 +152,44 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
     } catch (e) {
       if (e?.name === "AbortError" || !mountedRef.current) return;
       if (shouldFallBack(e.code)) {
+        if (e.code === "azure_daily_limit" || e.code === "azure_monthly_limit") invalidateAzureUsage();
         // The parent normally swaps in the Web Speech fallback; stay usable if it doesn't.
-        setMessage(MESSAGES.unavailable);
+        setMessage(MESSAGES[e.code] || MESSAGES.unavailable);
         setPhase("idle");
         // With diagnostics on, stay here so the panel with the failure stays visible.
         if (!base) onUnavailable?.(e.code);
         return;
       }
-      setMessage(MESSAGES[e.code] || MESSAGES.bad_response);
+      // Azure got audio but could not find the words in it: a different hint than "too quiet".
+      const key = e.code === "no_speech" && e.recognitionStatus && e.recognitionStatus !== "InitialSilenceTimeout" ? "no_match" : e.code;
+      setMessage(MESSAGES[key] || MESSAGES.bad_response);
       setPhase("idle");
       return;
     }
+    noteAzureAttempt(durationSec);
     if (!mountedRef.current) return;
     const s = summarize(data);
+    setPreviousPron(lastLoggedPron(referenceText));
     logAttempt({ referenceText, kind, result: data });
+    setAttemptsHere(n => n + 1);
     setResult(data);
     setSummary(s);
     setSelected(null);
-    setCoaching(s.weak.length ? null : false);
+    setShowMore(false);
+    // Claude is asked only when Azure measured sounds in the weakest word; with
+    // word scores only, the honest tip is "listen slowly and repeat" (built locally).
+    const ev = evidenceFor(weakestWord(data));
+    const askCoach = s.level !== "good" && (ev.kind === "sound" || ev.kind === "phoneme");
+    setCoaching(askCoach ? null : false);
     setPhase("result");
     onResult?.(s);
 
-    if (s.weak.length) {
+    if (askCoach) {
       const onCoachDiag = current && ((c) => {
         current.coach = c;
         if (mountedRef.current && attemptRef.current === attempt) setDiag({ ...current });
       });
-      const tips = await fetchCoaching({ referenceText, words: data.words, signal: controller.signal, onDiagnostics: onCoachDiag || undefined });
+      const tips = await fetchCoaching({ referenceText, words: data.words, level: profile.level, signal: controller.signal, onDiagnostics: onCoachDiag || undefined });
       if (mountedRef.current && attemptRef.current === attempt) setCoaching(tips && tips.tips.length ? tips : false);
     }
   };
@@ -210,7 +233,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
     catch (e) { recordingFailed(e); }
   };
 
-  const hearModel = (text) => { stopOwnAudio(); ttsSpeak(text, { rate: 0.7 }); };
+  const hearModel = (text, rate = 0.7) => { stopOwnAudio(); ttsSpeak(text, { rate }); };
   // Replays the user's own recording (one word when Azure gave its offsets).
   // Web Audio instead of <audio src=blob:> so the page CSP needs no media-src.
   const hearOwn = async (w) => {
@@ -263,64 +286,84 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
   }
 
   if (phase === "result" && result && summary) {
+    const head = headline(summary);
     const ui = LEVEL_UI[summary.level];
-    const tips = coaching ? coaching.tips : builtInTips(summary.weak);
+    const fb = buildFeedback({ result, summary, level: profile.level, kind, phonetic, coach: coaching || null, previousPron });
+    const weak = weakestWord(result);
     const sel = selected !== null ? result.words[selected] : null;
+    const easy = !!profile.readingMode;
+    const text = { fontSize: easy ? 18 : 17, lineHeight: easy ? 1.8 : 1.6, maxWidth: easy ? "28ch" : "34ch", fontStyle: "normal" };
+    const small = { ...btn(false), minHeight: 48, fontSize: 15, padding: "0 14px", flex: 1 };
+    const retryPrimary = fb.retryFirst && (attemptsHere <= 1 || !summary.passed);
+    const primary = retryPrimary || !onNext ? { label: "🎙 Prøv igjen", act: start } : { label: nextLabel, act: onNext };
+    const secondary = retryPrimary ? (onNext ? { label: nextLabel, act: onNext } : null) : { label: "🎙 Prøv igjen", act: start };
+
     return (
       <div style={wrap}>
-        <div style={{ textAlign: "center", color: ui.color, fontWeight: 700, fontSize: 22 }}>{scoreSentence(summary)}</div>
-
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
-          {result.words.map((w, i) => {
-            const lv = LEVEL_UI[wordLevel(w)];
-            const active = selected === i;
-            return (
-              <button key={i} onClick={() => setSelected(active ? null : i)} aria-pressed={active}
-                aria-label={`${w.word}, ${Math.round(w.accuracy ?? 0)} av 100, ${lv.label}`}
-                style={{ minHeight: 56, minWidth: 56, padding: "8px 14px", borderRadius: 12, cursor: "pointer", fontFamily: "var(--font-body)", background: lv.bg, color: "var(--text)", border: `${active ? 3 : 1.5}px solid ${lv.border}`, display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
-                <span style={{ fontSize: 20, fontWeight: 600 }}>{w.word}</span>
-                <span style={{ fontSize: 13, color: lv.color, fontWeight: 700 }}>{lv.icon} {Math.round(w.accuracy ?? 0)}</span>
-              </button>
-            );
-          })}
+        <div style={{ textAlign: "center" }}>
+          <div style={{ color: ui.color, fontWeight: 700, fontSize: 24 }}>{head.title}</div>
+          {head.score && <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 2 }}>{head.score}</div>}
+          {fb.improvement && <div style={{ fontSize: 16, fontWeight: 600, marginTop: 6 }}>🎉 {fb.improvement.text}</div>}
         </div>
 
-        {sel ? (
-          <div style={{ display: "flex", gap: 10, width: "100%" }}>
-            <button onClick={() => hearModel(sel.word)} style={{ ...btn(false), flex: 1 }}>🔊 Fasit</button>
-            <button onClick={() => hearOwn(sel)} style={{ ...btn(false), flex: 1 }}>▶ Deg</button>
-          </div>
+        {fb.tone === "good" ? (
+          <div style={{ ...text, textAlign: "center" }}>{praiseFor(summary.pron)}</div>
         ) : (
-          <div style={{ fontSize: 13, color: "var(--text-subtle)" }}>Trykk på et ord for å høre det.</div>
-        )}
-        {!sel && kind === "sentence" && (
-          <button onClick={() => hearOwn(null)} style={{ ...btn(false), width: "100%" }}>▶ Hør opptaket ditt</button>
-        )}
-
-        {summary.weak.length > 0 && (
-          <div style={{ width: "100%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "14px 16px", boxSizing: "border-box" }}>
+          <div style={{ width: "100%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "14px 16px", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }}>
             {coaching === null ? (
-              <div style={{ fontSize: 14, color: "var(--text-subtle)" }}>Pierre tenker …</div>
-            ) : (
+              <div style={{ ...text, color: "var(--text-subtle)" }}>Pierre lytter …</div>
+            ) : fb.main && (
+              <div style={{ ...text, textAlign: "center" }}>{fb.main}</div>
+            )}
+            {weak && (
+              <div style={{ display: "flex", gap: 8, width: "100%" }}>
+                <button onClick={() => hearModel(weak.word)} aria-label={`Hør ${weak.word}`} style={small}>🔊 Hør</button>
+                <button onClick={() => hearModel(weak.word, 0.4)} aria-label={`Hør ${weak.word} sakte`} style={small}>🐢 Sakte</button>
+                <button onClick={() => hearOwn(weak)} aria-label={`Hør deg selv si ${weak.word}`} style={small}>▶ Deg</button>
+              </div>
+            )}
+            {fb.listenAgain && <div style={{ ...text, fontSize: 15, color: "var(--text-subtle)", textAlign: "center" }}>Hør sakte, og prøv igjen.</div>}
+            {fb.more.length > 0 && (
               <>
-                {coaching?.summary && <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>{coaching.summary}</div>}
-                {tips.map((t, i) => (
-                  <div key={i} style={{ fontSize: 15, lineHeight: 1.6, marginTop: i ? 8 : 0 }}>
-                    <b>{t.focus}:</b> {t.tip}
-                  </div>
-                ))}
+                <button onClick={() => setShowMore(v => !v)} aria-expanded={showMore}
+                  style={{ background: "none", border: "none", color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 15, cursor: "pointer", minHeight: 44, textDecoration: "underline" }}>
+                  {showMore ? "Vis mindre" : "Vis mer"}
+                </button>
+                {showMore && fb.more.map((t, i) => <div key={i} style={{ ...text, fontSize: 15, textAlign: "center" }}>{t}</div>)}
               </>
             )}
           </div>
         )}
 
+        {kind === "sentence" && (
+          <>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+              {result.words.map((w, i) => {
+                const lv = LEVEL_UI[wordLevel(w)];
+                const active = selected === i;
+                return (
+                  <button key={i} onClick={() => setSelected(active ? null : i)} aria-pressed={active}
+                    aria-label={`${w.word}, ${lv.label}`}
+                    style={{ minHeight: 48, minWidth: 48, padding: "6px 12px", borderRadius: 12, cursor: "pointer", fontFamily: "var(--font-body)", background: lv.bg, color: "var(--text)", border: `${active ? 3 : 1.5}px solid ${lv.border}`, fontSize: 18, fontWeight: 600 }}>
+                    <span aria-hidden="true" style={{ color: lv.color, marginRight: 4 }}>{lv.icon}</span>{w.word}
+                  </button>
+                );
+              })}
+            </div>
+            {sel ? (
+              <div style={{ display: "flex", gap: 8, width: "100%" }}>
+                <button onClick={() => hearModel(sel.word)} style={small}>🔊 Fasit</button>
+                <button onClick={() => hearOwn(sel)} style={small}>▶ Deg</button>
+              </div>
+            ) : (
+              <button onClick={() => hearOwn(null)} style={{ ...small, flex: "none", width: "100%" }}>▶ Hør hele opptaket ditt</button>
+            )}
+          </>
+        )}
+
         <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%" }}>
-          <button onClick={summary.passed && onNext ? onNext : start} style={btn(true)}>
-            {summary.passed && onNext ? nextLabel : "🎙 Prøv igjen"}
-          </button>
-          {summary.passed ? (
-            <button onClick={start} style={btn(false)}>🎙 Prøv igjen</button>
-          ) : onNext && <button onClick={onNext} style={btn(false)}>{nextLabel}</button>}
+          <button onClick={primary.act} style={btn(true)}>{primary.label}</button>
+          {secondary && <button onClick={secondary.act} style={btn(false)}>{secondary.label}</button>}
         </div>
         {privacy}
         {debugPanel}
@@ -341,6 +384,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
         {consent ? (message ? "🎙 Prøv igjen" : "🎙 Si det") : "OK – start opptak"}
       </button>
       {consent && privacy}
+      {consent && <AzureUsageMeter onlyWhenLow style={{ maxWidth: 340 }} />}
       {debugPanel}
     </div>
   );

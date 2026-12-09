@@ -5,6 +5,7 @@ import { speak as ttsSpeak } from "../tts.js";
 import { LEVEL_UI, levelOf } from "../pronunciation/scoring.js";
 import { recordingSupported } from "../pronunciation/support.js";
 import BottomNav from "./BottomNav.jsx";
+import AzureUsageMeter from "./AzureUsageMeter.jsx";
 
 const PronunciationCoach = lazy(() => import("./PronunciationCoach.jsx"));
 
@@ -88,6 +89,7 @@ export default function WeakSoundsPanel({ onClose, screen, showWords, onNav }) {
             )}
           </>
         )}
+        {!practice && <AzureUsageMeter style={card} />}
       </div>
       <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
     </div>

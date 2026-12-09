@@ -7,7 +7,7 @@ export class PronounceError extends Error {
 }
 
 // Errors that mean "scoring is not available right now" → use the old Web Speech flow.
-const FALLBACK_CODES = new Set(["azure_unconfigured", "azure_daily_limit", "azure_error", "network", "too_large"]);
+const FALLBACK_CODES = new Set(["azure_unconfigured", "azure_daily_limit", "azure_monthly_limit", "azure_error", "network", "too_large"]);
 export const shouldFallBack = (code) => FALLBACK_CODES.has(code);
 
 // `onDiagnostics` (optional) switches on the Worker's debug mode and receives one
@@ -47,22 +47,25 @@ export async function assessPronunciation({ wav, referenceText, signal, onDiagno
     // Worker has not been redeployed yet) → treat as unavailable so the UI falls back.
     const code = data?.code || (res.status === 429 ? "azure_daily_limit" : "azure_error");
     report(res.status, code, data);
-    throw new PronounceError(code, res.status);
+    const err = new PronounceError(code, res.status);
+    if (typeof data?.recognitionStatus === "string") err.recognitionStatus = data.recognitionStatus;
+    throw err;
   }
   report(res.status, null, data);
   if (data.debug) delete data.debug; // diagnostics only; keep the result shape unchanged
   return data;
 }
 
-// Best-effort: returns { summary, tips } or null (the UI then shows built-in tips).
-export async function fetchCoaching({ referenceText, words, signal, onDiagnostics }) {
+// Best-effort: returns { tips: [{ word, tip }] } or null (the UI then uses its own line).
+export async function fetchCoaching({ referenceText, words, level, signal, onDiagnostics }) {
   const startedAt = Date.now();
   const report = (httpStatus, tips) => {
     if (signal?.aborted) return;
     try { onDiagnostics?.({ httpStatus, ms: Date.now() - startedAt, tips }); } catch {}
   };
   try {
-    const res = await proxyFetch({ referenceText, words }, { path: "/pronounce/coach", signal, timeoutMs: 20000 });
+    // Only the level goes along: no name or other profile data.
+    const res = await proxyFetch({ referenceText, words, level: typeof level === "string" ? level : undefined }, { path: "/pronounce/coach", signal, timeoutMs: 20000 });
     if (!res.ok) { report(res.status, 0); return null; }
     const data = await res.json();
     const ok = Array.isArray(data?.tips);

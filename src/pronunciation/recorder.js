@@ -1,7 +1,8 @@
 // Microphone capture with simple silence auto-stop. Returns 16 kHz mono WAV.
 import { blobToWav, wavDurationSec } from "./wav.js";
 
-const SPEECH_RMS = 0.02;   // above this counts as speech
+const SPEECH_RMS = 0.012;  // above this counts as speech (iOS noise suppression keeps levels low)
+const MAYBE_SPEECH_RMS = 0.005; // below this the take is treated as silence and not sent
 const POLL_MS = 80;
 
 // Rejects with an Error whose `code` is "not-allowed" | "audio-capture" | "unsupported".
@@ -36,6 +37,7 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
   let meterWorked = false;
 
   let heardSpeech = false;
+  let peakRms = 0;
   let lastSpeechAt = Date.now();
   let finished = false;
   const startedAt = Date.now();
@@ -57,8 +59,10 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
         if (recorderFailed || !blob.size) throw new Error("empty");
         const wav = await blobToWav(blob);
         resolve({
-          wav, durationSec: wavDurationSec(wav), heardSpeech: heardSpeech || !meterWorked,
-          info: { mimeType: blob.type, blobBytes: blob.size, meterWorked }, // diagnostics only
+          // A short or soft word may never cross SPEECH_RMS between two polls:
+          // anything above MAYBE_SPEECH_RMS is still sent and left to Azure.
+          wav, durationSec: wavDurationSec(wav), heardSpeech: heardSpeech || peakRms >= MAYBE_SPEECH_RMS || !meterWorked,
+          info: { mimeType: blob.type, blobBytes: blob.size, meterWorked, peakRms: Math.round(peakRms * 1000) / 1000 }, // diagnostics only
         });
       } catch (e) { reject(e); }
     };
@@ -80,6 +84,7 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
     let sum = 0;
     for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
     const rms = Math.sqrt(sum / buf.length);
+    if (rms > peakRms) peakRms = rms;
     onLevel?.(Math.min(1, rms * 6));
     if (rms > SPEECH_RMS) { heardSpeech = true; lastSpeechAt = Date.now(); }
     else if (heardSpeech && Date.now() - lastSpeechAt >= silenceMs) autoStop();

@@ -58,7 +58,8 @@ Microsoft Q&A threads (e.g. "Phonemes are not available for pronunciation recogn
 ## Audio limits
 
 - Short-audio REST: ≤ 60 s for recognition, **≤ 30 s for pronunciation assessment** (Microsoft docs). Worker caps at **20 s** (`MAX_AUDIO_SECONDS`) and **≥ 0.3 s**; 16 kHz mono 16-bit = 32 KB/s → ≤ 640 KB, ≈ 854 KB as base64 inside the JSON body (body cap 1.1 MB for all POST routes, read with a streaming cap).
-- Client recording: words auto-stop after 1.2 s of silence / 6 s max; sentences / 15 s max.
+- Client recording: words auto-stop after 1 s of silence / 6 s max; sentences after 1.5 s / 15 s max.
+- Short words: the client pads every clip with 0.3 s silence before and 0.5 s after, and sends any take whose peak level passed 0.005 (speech threshold 0.012), so a quick, soft word like «train» is left to Azure instead of being dropped as silence. `no_speech` replies carry Azure's `recognitionStatus`; `NoMatch` gets its own message («fant ikke ordet») instead of «hørte ikke noe».
 
 ## Latency ⚠ (not measured)
 
@@ -70,7 +71,28 @@ Azure bills audio duration. Community figure ≈ US$1 per audio hour for pronunc
 
 ## Safeguards in the Worker
 
-Same origin + `X-App-Token` as other routes; own per-minute IP bucket (30/min, separate from the Claude bucket); Azure timeout 12 s with one retry; **own daily cap** (1800 s of audio and 400 calls per Oslo day, KV key `azure:<date>`) independent of the US$1 Claude budget; `/pronounce/coach` (Claude Haiku) goes through the normal Claude budget + daily IP limit.
+Same origin + `X-App-Token` as other routes; own per-minute IP bucket (30/min, separate from the Claude bucket); Azure timeout 12 s with one retry; **own daily cap** (1800 s of audio and 400 calls per Oslo day, KV key `azure:<date>`) and **monthly cap** (4.5 h, KV key `azure-month:<YYYY-MM>`), both independent of the US$1 Claude budget; `/pronounce/coach` (Claude Haiku) goes through the normal Claude budget + daily IP limit.
+
+## Feedback rules (coach result view)
+
+`src/pronunciation/feedback.js` decides what is shown; the Worker enforces the same limits for Claude's text.
+
+- Three steps, words first, score small: **✓ Bra!** (≥ 85), **Nesten!** (60–84), **✗ Øv mer** (< 60), then "80 av 100". No per-word numbers on the chips (they were word accuracy, which differs from the overall PronScore and confused).
+- ≥ 85: short praise, no tips, "Neste" is the main button.
+- 60–84: ONE line about the word that pulled the score down most, max 12 words. < 60: the same plus "Hør sakte, og prøv igjen."
+- Under 85 on the first try "Prøv igjen" is the main button. A better score on the same text shows "Bedre enn sist: 66 → 80".
+- Hør / Sakte / ▶ Deg buttons sit right under the tip for that word.
+- Only measured data drives the tip. Word score only (expected for fr-FR): "Hør «porter» sakte, og si det etter. Si: portæ." (app phonetic). Claude is called only when Azure returned named phonemes for the weak word, and gets only the weak words, their phoneme scores and the profile level.
+- Profile level sets the number of tips: A1 and A1/A2 → 1, A2 → 2, higher → 3. Extra lines (more Claude tips, or a general "Vanlig for nordmenn" hint from spelling) sit behind a closed "Vis mer".
+- Never word-stress advice: filtered by regex in both Worker and app. Never more than 12 words per tip: clamped in both.
+
+## Azure usage meter
+
+- **Counters (KV, Oslo time, value `calls,seconds`):** `azure:<YYYY-MM-DD>` per day (TTL ~25 h) and `azure-month:<YYYY-MM>` per month (TTL ~35 days). Every Azure call counts as a call, also failed ones and debug probes; audio seconds are added when Azure answers 200.
+- **Limits:** per day 1800 s and 400 calls (`AZURE_DAILY_SECONDS`, `AZURE_DAILY_CALLS`) → code `azure_daily_limit`. Per month `AZURE_MONTHLY_SECONDS` = 4.5 h (16200 s) → code `azure_monthly_limit`. The monthly value is a margin under the F0 free tier's assumed 5 audio hours/month and has not been checked against the Azure portal; it is one constant at the top of `cloudflare-worker.js`. Both codes are HTTP 429 and make the app fall back to "Ikke uttalescore".
+- **Route:** `POST /pronounce/usage` (same token and origin checks, own rate bucket 20/min, not behind the Claude budget) → `{ today: { calls, seconds, callsLimit, secondsLimit }, month: { calls, seconds, secondsLimit } }`.
+- **In the app:** "📊 Svake lyder" (from Si ordet / Si setningen) shows "Azure denne måneden: 1,2 av 4,5 t" and "I dag: 3 av 30 min". The same meter is in the diagnostics box. Under the record button it appears only when a limit is at 80 % or more. Against a Worker without the route it stays hidden.
+- **The numbers are the Worker's own count**, not Azure's billing meter. They can differ from the Azure portal: other use of the same key is not seen, KV counters are not atomic, Azure may round or bill differently, and the month counter started when this was deployed (seeded with that day's count).
 
 ## Spike steps
 

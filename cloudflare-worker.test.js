@@ -262,7 +262,8 @@ describe("/pronounce", () => {
   it("maps no-speech, auth failures and upstream errors to JSON codes", async () => {
     azure.mockResolvedValueOnce(new Response(JSON.stringify({ RecognitionStatus: "NoMatch" }), { status: 200 }));
     let res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);
-    expect([res.status, (await res.json()).code]).toEqual([422, "no_speech"]);
+    expect(await res.json()).toMatchObject({ code: "no_speech", recognitionStatus: "NoMatch" });
+    expect(res.status).toBe(422);
 
     azure.mockResolvedValueOnce(new Response("denied", { status: 401 }));
     res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);
@@ -275,6 +276,103 @@ describe("/pronounce", () => {
     azure.mockRejectedValue(new Error("network"));
     res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);
     expect([res.status, (await res.json()).code]).toEqual([502, "azure_error"]);
+  });
+});
+
+describe("Azure usage: monthly counter and /pronounce/usage", () => {
+  let azure;
+  beforeEach(() => {
+    azure = vi.fn(async () => new Response(JSON.stringify(AZURE_OK), { status: 200 }));
+    vi.stubGlobal("fetch", vi.fn((url, init) => (isAzure(url) ? azure(url, init) : upstream(url, init))));
+  });
+  const keyOf = (kv, prefix) => [...kv._m.keys()].find(k => k.startsWith(prefix));
+  const usageOf = async (env) => (await worker.fetch(post("/pronounce/usage", {}), env, ctx)).json();
+
+  it("counts calls and audio seconds per day and per month (Oslo time)", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    await worker.fetch(post("/pronounce", pronBody()), env, ctx);
+    await worker.fetch(post("/pronounce", pronBody({ audio: makeWavB64(2) })), env, ctx);
+    const oslo = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
+    expect(kv._m.get(`azure:${oslo}`)).toBe("2,3.50");
+    expect(kv._m.get(`azure-month:${oslo.slice(0, 7)}`)).toBe("2,3.50");
+  });
+
+  it("starts the month counter from today's count when it does not exist yet", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    const oslo = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
+    kv._m.set(`azure:${oslo}`, "10,120.00"); // counted before the month counter existed
+    expect((await usageOf(env)).month).toMatchObject({ calls: 10, seconds: 120 });
+    await worker.fetch(post("/pronounce", pronBody()), env, ctx);
+    expect(kv._m.get(`azure-month:${oslo.slice(0, 7)}`)).toBe("11,121.50");
+  });
+
+  it("counts failed calls but not their seconds, and debug probes as calls", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    azure.mockResolvedValueOnce(new Response("bad", { status: 400 }));
+    await worker.fetch(post("/pronounce", pronBody()), env, ctx);
+    expect(kv._m.get(keyOf(kv, "azure-month:"))).toBe("1,0.00");
+    azure.mockResolvedValueOnce(new Response("bad", { status: 400 }));
+    azure.mockResolvedValueOnce(new Response("bad", { status: 400 }));
+    await worker.fetch(post("/pronounce", pronBody({ debug: true })), env, ctx); // 1 call + 2 probes, the second one works
+    expect(kv._m.get(keyOf(kv, "azure-month:"))).toBe("4,1.50");
+    expect(kv._m.get(keyOf(kv, "azure:"))).toBe("4,1.50");
+  });
+
+  it("stops at the monthly limit with its own code, before calling Azure", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    await worker.fetch(post("/pronounce", pronBody()), env, ctx);
+    kv._m.set(keyOf(kv, "azure-month:"), "900,16199.00"); // 4.5 h = 16200 s
+    azure.mockClear();
+    const res = await worker.fetch(post("/pronounce", pronBody()), env, ctx);
+    expect(res.status).toBe(429);
+    expect((await res.json()).code).toBe("azure_monthly_limit");
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
+    expect(azure).not.toHaveBeenCalled();
+    expect(kv._m.get(keyOf(kv, "azure-month:"))).toBe("900,16199.00"); // a blocked call is not counted
+    // A clip that still fits is let through.
+    const short = await worker.fetch(post("/pronounce", pronBody({ audio: makeWavB64(0.5) })), env, ctx);
+    expect(short.status).toBe(200);
+  });
+
+  it("reports today's and this month's usage with the limits, and nothing else", async () => {
+    const env = azureEnv();
+    expect(await usageOf(env)).toEqual({
+      today: { calls: 0, seconds: 0, callsLimit: 400, secondsLimit: 1800 },
+      month: { calls: 0, seconds: 0, secondsLimit: 16200 },
+    });
+    await worker.fetch(post("/pronounce", pronBody()), env, ctx);
+    const res = await worker.fetch(post("/pronounce/usage", {}), env, ctx);
+    const text = await res.text();
+    expect(text).not.toContain("azkey");
+    expect(JSON.parse(text)).toEqual({
+      today: { calls: 1, seconds: 1.5, callsLimit: 400, secondsLimit: 1800 },
+      month: { calls: 1, seconds: 1.5, secondsLimit: 16200 },
+    });
+    expect(upstream).not.toHaveBeenCalled(); // never reaches the Claude proxy
+  });
+
+  it("needs the token and origin, is rate limited, and ignores the Claude budget", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    const noToken = new Request("https://w.example/pronounce/usage", { method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/json" }, body: "{}" });
+    expect((await worker.fetch(noToken, env, ctx)).status).toBe(403);
+    const badOrigin = await worker.fetch(post("/pronounce/usage", {}, { Origin: "https://evil.example" }), env, ctx);
+    expect(badOrigin.status).toBe(403);
+
+    const oslo = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
+    kv._m.set(`budget:${oslo}`, "999"); // Claude budget spent
+    const from = { "CF-Connecting-IP": "7.7.7.7" };
+    let last;
+    for (let i = 0; i < 20; i++) last = await worker.fetch(post("/pronounce/usage", {}, from), env, ctx);
+    expect(last.status).toBe(200);
+    last = await worker.fetch(post("/pronounce/usage", {}, from), env, ctx);
+    expect([last.status, (await last.json()).code]).toEqual([429, "rate_limited"]);
+    // Own bucket: scoring from the same address still works.
+    expect((await worker.fetch(post("/pronounce", pronBody(), from), env, ctx)).status).toBe(200);
   });
 });
 
@@ -358,24 +456,50 @@ describe("/pronounce debug mode", () => {
 });
 
 describe("/pronounce/coach", () => {
-  const coachBody = { referenceText: "la rue", words: [{ word: "rue", accuracy: 42, error: "Mispronunciation" }, { word: "la", accuracy: 95, error: "None" }] };
-  const coachReply = { summary: "Nesten!", tips: [{ focus: "rue", tip: "Rund leppene som for ou, men si i." }] };
+  const phon = [{ ph: "p", accuracy: 95 }, { ph: "ɔ", accuracy: 90 }, { ph: "ʁ", accuracy: 38 }, { ph: "t", accuracy: 92 }, { ph: "e", accuracy: 80 }];
+  const coachBody = { referenceText: "la rue", level: "A1/A2", words: [{ word: "rue", accuracy: 42, error: "Mispronunciation", phonemes: [{ ph: "ʁ", accuracy: 30 }, { ph: "y", accuracy: 55 }] }, { word: "la", accuracy: 95, error: "None" }] };
+  const reply = (tips, usage = { input_tokens: 200, output_tokens: 40 }) => new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify({ tips }) }], usage }));
 
-  it("asks Haiku for Norwegian coaching and returns parsed tips", async () => {
-    upstream.mockResolvedValueOnce(new Response(JSON.stringify({
-      content: [{ type: "text", text: JSON.stringify(coachReply) }],
-      usage: { input_tokens: 200, output_tokens: 80 },
-    })));
+  it("sends only weak words with their measured sounds and the level, and returns one short tip", async () => {
+    upstream.mockResolvedValueOnce(reply([{ word: "rue", tip: "Si r-en bak i halsen, som en lett gurgling." }]));
     const kv = makeKV();
     const res = await worker.fetch(post("/pronounce/coach", coachBody), makeEnv(kv), ctx);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(coachReply);
+    expect(await res.json()).toEqual({ summary: "", tips: [{ word: "rue", focus: "rue", tip: "Si r-en bak i halsen, som en lett gurgling." }] });
     const sent = JSON.parse(upstream.mock.calls[0][1].body);
     expect(sent.model).toBe("claude-haiku-4-5-20251001");
     expect(sent.output_config.format.type).toBe("json_schema");
-    expect(sent.system).toContain("norsk");
-    expect(sent.messages[0].content).toContain("rue: 42 (Mispronunciation)");
+    expect(sent.output_config.format.schema.properties.tips.items.required).toEqual(["word", "tip"]);
+    expect(sent.system).toContain("Aldri råd om trykk");
+    expect(sent.messages[0].content).toContain("Nivå: A1/A2. Maks 1 råd.");
+    expect(sent.messages[0].content).toContain("rue: 42 lyder [ʁ:30 y:55]");
+    expect(sent.messages[0].content).not.toContain("la:");
     expect([...kv._m.keys()].some(k => k.startsWith("budget:"))).toBe(true);
+  });
+
+  it("enforces the tip count per level, the 12-word limit and no stress advice, whatever the model says", async () => {
+    const body = { referenceText: "porter le livre", level: "A1", words: [{ word: "porter", accuracy: 66, phonemes: phon }, { word: "livre", accuracy: 70, phonemes: phon }] };
+    const long = "Legg tungen langt bak og la r-en skrape lett i halsen mens du holder leppene helt avslappet og stille";
+    upstream.mockImplementation(async () => reply([{ word: "porter", tip: long }, { word: "porter", tip: "Legg trykk på siste stavelse: por-TÉ." }, { word: "livre", tip: "Ok." }]));
+    const a1 = await (await worker.fetch(post("/pronounce/coach", body), makeEnv(), ctx)).json();
+    expect(a1.tips).toHaveLength(1);
+    expect(a1.tips[0].tip.split(" ").filter(w => w !== "…").length).toBeLessThanOrEqual(12);
+    expect(a1.tips[0].tip.endsWith("…")).toBe(true);
+
+    const b1 = await (await worker.fetch(post("/pronounce/coach", { ...body, level: "B1" }), makeEnv(), ctx)).json();
+    expect(b1.tips.map(t => t.tip)).not.toContain("Legg trykk på siste stavelse: por-TÉ.");
+    expect(b1.tips.length).toBeLessThanOrEqual(3);
+    expect(JSON.parse(upstream.mock.calls[1][1].body).messages[0].content).toContain("Maks 3 råd");
+
+    // Unknown level strings fall back to the beginner default.
+    await worker.fetch(post("/pronounce/coach", { ...body, level: "<script>" }), makeEnv(), ctx);
+    expect(JSON.parse(upstream.mock.calls[2][1].body).messages[0].content).toContain("Nivå: A1/A2. Maks 1 råd.");
+  });
+
+  it("does not call the model when no word is weak", async () => {
+    const res = await worker.fetch(post("/pronounce/coach", { referenceText: "la", words: [{ word: "la", accuracy: 92 }] }), makeEnv(), ctx);
+    expect(await res.json()).toEqual({ summary: "", tips: [] });
+    expect(upstream).not.toHaveBeenCalled();
   });
 
   it("is gated by the Claude budget and rejects empty input", async () => {
@@ -390,10 +514,12 @@ describe("/pronounce/coach", () => {
 
   it("retries without structured outputs if the API rejects the parameter", async () => {
     upstream.mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "output_config" } }), { status: 400 }));
-    upstream.mockResolvedValueOnce(new Response(JSON.stringify({ content: [{ type: "thinking", thinking: "" }, { type: "text", text: JSON.stringify(coachReply) }] })));
+    upstream.mockResolvedValueOnce(new Response(JSON.stringify({ content: [{ type: "thinking", thinking: "" }, { type: "text", text: JSON.stringify({ tips: [{ word: "rue", tip: "Si y med runde lepper." }] }) }] })));
     const res = await worker.fetch(post("/pronounce/coach", coachBody), makeEnv(), ctx);
-    expect(await res.json()).toEqual(coachReply);
-    expect(JSON.parse(upstream.mock.calls[1][1].body).output_config).toBeUndefined();
+    expect((await res.json()).tips[0].tip).toBe("Si y med runde lepper.");
+    const second = JSON.parse(upstream.mock.calls[1][1].body);
+    expect(second.output_config).toBeUndefined();
+    expect(second.system).toContain("Svar KUN med JSON");
   });
 
   it("returns empty tips instead of failing when the model output is not JSON", async () => {
