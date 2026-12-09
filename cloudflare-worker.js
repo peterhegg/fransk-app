@@ -802,7 +802,7 @@ export async function handlePushTest(body, env, corsHeaders) {
   if (!body?.endpoint || !isPushEndpoint(body.endpoint)) return json({ ok: false, code: "bad_request" }, 400);
   if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return json({ ok: false, code: "no_vapid" });
   const key = `push:sub:${b64urlEncode(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.endpoint))))}`;
-  let sub = null;
+  let sub;
   try { const raw = await env.RATE_LIMIT_KV.get(key); sub = raw ? JSON.parse(raw) : null; } catch { return json({ ok: false, code: "storage" }, 503); }
   if (!sub) return json({ ok: false, code: "not_subscribed" });
   try {
