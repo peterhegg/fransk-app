@@ -998,7 +998,6 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
   }, [todayAnswers]);
   const bestStreak = loadBestStreak();
   const streakData = loadStreak();
-  const fmtDate = d => { if (!d) return ""; const dt = new Date(d + "T12:00:00"); return `${dt.getDate()}. ${["jan","feb","mar","apr","mai","jun","jul","aug","sep","okt","nov","des"][dt.getMonth()]}`; };
   const dueCount = getDue(words, answerCount).length;
   const masteredCount = getMasteredCount(words) + (grammarWords || []).filter(w => (w.points || 0) >= MASTERY_POINTS).length;
 
@@ -1126,16 +1125,16 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
 
       {offlineBanner}
 
-      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", paddingBottom: 84, scrollbarWidth: "none" }}>
+      <div ref={scrollRef} style={{ flex: 1, overflowY: "auto", overflowX: "hidden", paddingBottom: "calc(84px + env(safe-area-inset-bottom, 0px))", scrollbarWidth: "none" }}>
 
         {/* Header */}
-        <div style={{ padding: "52px 22px 12px", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <div style={{ padding: "calc(env(safe-area-inset-top, 0px) + 32px) var(--space-5) var(--space-3)", display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
           <div>
-            <div style={{ fontFamily: "var(--font-body)", fontSize: 10, letterSpacing: 3.4, textTransform: "uppercase", color: "var(--cream-deep)", marginBottom: 6, fontWeight: 400, opacity: 0.85 }}>{brand}</div>
-            <h1 style={{ margin: 0, fontFamily: "var(--font-display)", fontWeight: 500, fontSize: 34, letterSpacing: "-0.7px", color: "var(--text)", lineHeight: 1.05 }}>
+            <div style={{ fontFamily: "var(--font-body)", fontSize: "var(--font-size-sm)", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--text-subtle)", marginBottom: 6, fontWeight: 500 }}>{brand}</div>
+            <h1 style={{ margin: 0, fontFamily: "var(--font-display)", fontWeight: 500, fontSize: "var(--font-size-3xl)", letterSpacing: "-0.5px", color: "var(--text)", lineHeight: 1.15 }}>
               {frenchGreeting()}, {profile.name}
             </h1>
-            <div style={{ marginTop: 4, fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 13, color: "var(--text-subtle)" }}>
+            <div style={{ marginTop: 4, fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: "var(--font-size-base)", color: "var(--text-subtle)" }}>
               {new Date().toLocaleDateString(dateLocale, { weekday: "long", day: "numeric", month: "long" })}
             </div>
           </div>
@@ -1153,13 +1152,29 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
           </>
         )}
 
+        {/* Stats row */}
+        <div style={{ display: "flex", gap: 8, padding: "0 var(--space-5) var(--space-3)" }}>
+          <button className="home-stat press" onClick={onShowWords}>
+            <b style={{ color: "var(--text)" }}>{words.length}</b>
+            <span>Ord lært</span>
+          </button>
+          <button className="home-stat press" onClick={() => setActivityOpen(true)} aria-label={`Streak ${streak} dager`}>
+            <b style={{ color: "var(--text)" }}>{streak}</b>
+            <span>Streak{streakData.startDate && streak > 0 && bestStreak.days > streak ? ` · rekord ${bestStreak.days}` : ""}</span>
+          </button>
+          <button className="home-stat press" onClick={() => setSvarOpen(true)}>
+            <b style={{ color: "var(--text)" }}>{todayAnswers}<small style={{ fontSize: "var(--font-size-md)", color: "var(--text-subtle)" }}>/{dailyGoal}{todayAnswers >= dailyGoal ? " ✓" : ""}</small></b>
+            <span>Svar i dag</span>
+          </button>
+        </div>
+
         {/* Tutor greeting */}
-        <div style={{ padding: "0 22px 14px" }}>
+        <div style={{ padding: "0 var(--space-5) var(--space-3)" }}>
           <button
             onClick={() => onStart(pierreRecommend.id)}
             style={{
               width: "100%", background: "var(--surface)", border: "1px solid var(--border)",
-              borderRadius: 16, padding: "14px 16px",
+              borderRadius: "var(--radius-card)", padding: "var(--space-3) var(--space-4)", minHeight: 72,
               display: "flex", alignItems: "center", gap: 14,
               cursor: "pointer", textAlign: "left",
             }}>
@@ -1170,7 +1185,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
                   emotion={hour >= 22 ? "sleeping" : "encouraging"}
                   accessory="espresso"
                   crop="bust"
-                  size={72}
+                  size={56}
                   title={tp.tutorName}
                   nodOnMount
                 />
@@ -1181,10 +1196,10 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
               </div>
             )}
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 9, letterSpacing: 2.2, textTransform: "uppercase", color: "var(--cream-deep)", marginBottom: 3 }}>
+              <div style={{ fontSize: "var(--font-size-sm)", letterSpacing: "0.04em", color: "var(--text-subtle)", marginBottom: 3 }}>
                 {tp.tutorName} · læreren din
               </div>
-              <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 14, color: "var(--text)", lineHeight: 1.4 }}>
+              <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: "var(--font-size-base)", color: "var(--text)", lineHeight: 1.5 }}>
                 «{frenchGreeting()}, {profile.name} — {pierreRecommend.msg}»
               </div>
             </div>
@@ -1194,10 +1209,10 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
 
         {/* Placement 08 — long absence banner */}
         {showAbsenceBanner && (
-          <div style={{ padding: "0 22px 14px" }}>
+          <div style={{ padding: "0 var(--space-5) var(--space-3)" }}>
             <div style={{
               background: "rgba(90,154,240,0.08)", border: "1px solid rgba(90,154,240,0.25)",
-              borderRadius: 18, padding: 16,
+              borderRadius: "var(--radius-card)", padding: 16,
               display: "flex", alignItems: "flex-start", gap: 14,
             }}>
               <div style={{ color: "var(--accent, #5a9af0)", flexShrink: 0 }}>
@@ -1207,7 +1222,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
                 <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 17, lineHeight: 1.3, color: "var(--text)", marginBottom: 4 }}>
                   Bonsoir, igjen.
                 </div>
-                <div style={{ fontSize: 12, color: "var(--text-subtle)", lineHeight: 1.5 }}>
+                <div style={{ fontSize: "var(--font-size-base)", color: "var(--text-subtle)", lineHeight: 1.5 }}>
                   Det er {absenceDays} dager siden sist. Vi tar en mild start.
                 </div>
               </div>
@@ -1216,8 +1231,8 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
         )}
 
         {/* Search + profile */}
-        <div style={{ padding: "0 22px 14px", display: "flex", gap: 10, position: "relative" }}>
-          <div style={{ flex: 1, height: 46, borderRadius: 14, background: "var(--surface)", border: `1px solid ${searchOpen ? "var(--cream)" : "var(--border)"}`, display: "flex", alignItems: "center", padding: "0 14px", gap: 10, transition: "border-color 0.2s" }}>
+        <div style={{ padding: "0 var(--space-5) var(--space-4)", display: "flex", gap: 10, position: "relative" }}>
+          <div style={{ flex: 1, minHeight: 48, borderRadius: "var(--radius-control)", background: "var(--surface)", border: `1px solid ${searchOpen ? "var(--cream)" : "var(--border)"}`, display: "flex", alignItems: "center", padding: "0 14px", gap: 10, transition: "border-color 0.2s" }}>
             <IcoSearch size={16} stroke="var(--text-muted)" sw={1.5} />
             <input
               ref={searchRef}
@@ -1225,14 +1240,14 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
               onChange={e => setSearchQuery(e.target.value)}
               onFocus={() => setSearchOpen(true)}
               placeholder="Søk på ord eller tema…"
-              style={{ flex: 1, background: "none", border: "none", outline: "none", fontSize: 14, color: "var(--text)", fontFamily: "var(--font-body)" }}
+              style={{ flex: 1, background: "none", border: "none", outline: "none", fontSize: "var(--font-size-md)", color: "var(--text)", fontFamily: "var(--font-body)", minHeight: 44 }}
             />
             {searchQuery && (
-              <button onClick={() => { setSearchQuery(""); setSearchOpen(false); }} style={{ background: "none", border: "none", color: "var(--text-subtle)", cursor: "pointer", fontSize: 16, padding: 0, flexShrink: 0 }}>✕</button>
+              <button aria-label="Tøm søk" onClick={() => { setSearchQuery(""); setSearchOpen(false); }} style={{ background: "none", border: "none", color: "var(--text-subtle)", cursor: "pointer", fontSize: 16, minWidth: 44, minHeight: 44, flexShrink: 0 }}>✕</button>
             )}
           </div>
-          <button onClick={() => setProfileOpen(true)} style={{ width: 46, height: 46, borderRadius: 14, background: "var(--surface)", border: "1px solid var(--border)", display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0 }}>
-            <IcoUser size={18} stroke="var(--cream)" sw={1.5} />
+          <button aria-label="Profil" onClick={() => setProfileOpen(true)} style={{ width: 46, minHeight: 48, borderRadius: "var(--radius-control)", background: "var(--surface)", border: "1px solid var(--border)", display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0 }}>
+            <IcoUser size={18} stroke="var(--text-subtle)" sw={1.5} />
           </button>
         </div>
 
@@ -1266,54 +1281,21 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
           <div style={{ position: "fixed", inset: 0, zIndex: 10 }} onClick={() => setSearchOpen(false)} />
         )}
 
-        {/* Stats row */}
-        <div style={{ display: "flex", gap: 8, padding: "0 22px 22px" }}>
-          <button onClick={onShowWords} style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "14px 14px", minHeight: 100, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", fontFamily: "var(--font-body)", textAlign: "left" }}>
-            <div>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 32, fontWeight: 500, color: "var(--cream)", lineHeight: 1, letterSpacing: "-0.5px" }}>{words.length}</div>
-              <div style={{ fontSize: 11, color: "var(--text-subtle)", marginTop: 4 }}>Ord lært</div>
-            </div>
-          </button>
-
-          <button onClick={() => setActivityOpen(true)} style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "14px 14px", minHeight: 100, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", fontFamily: "var(--font-body)", textAlign: "left" }}>
-            <div>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 32, fontWeight: 500, color: "var(--amber)", lineHeight: 1, letterSpacing: "-0.5px" }}>{streak}</div>
-              <div style={{ fontSize: 11, color: "var(--text-subtle)", marginTop: 4 }}>Streak</div>
-            </div>
-            {streakData.startDate && streak > 0 && (
-              <div style={{ fontSize: 10, color: "var(--text-muted)", lineHeight: 1.4 }}>fra {fmtDate(streakData.startDate)}{bestStreak.days > streak ? <><br /><span style={{ color: "var(--cream-deep)" }}>Rekord: {bestStreak.days}d</span></> : null}</div>
-            )}
-          </button>
-
-          <button onClick={() => setSvarOpen(true)} style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "14px 14px", minHeight: 100, display: "flex", flexDirection: "column", justifyContent: "space-between", cursor: "pointer", fontFamily: "var(--font-body)", textAlign: "left" }}>
-            <div>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 32, fontWeight: 500, color: "var(--sage)", lineHeight: 1, letterSpacing: "-0.5px" }}>{todayAnswers}</div>
-              <div style={{ fontSize: 11, color: "var(--text-subtle)", marginTop: 4 }}>Svar i dag</div>
-            </div>
-            <div>
-              <div style={{ height: 3, background: "var(--border)", borderRadius: 2, overflow: "hidden", marginTop: 6 }}>
-                <div style={{ height: "100%", width: `${Math.min(100, (todayAnswers / dailyGoal) * 100)}%`, background: todayAnswers >= dailyGoal ? "var(--cream)" : "var(--sage)", borderRadius: 2, transition: "width 0.3s ease" }} />
-              </div>
-              <div style={{ fontSize: 10, color: todayAnswers >= dailyGoal ? "var(--cream)" : "var(--text-muted)", marginTop: 2 }}>{todayAnswers}/{dailyGoal}{todayAnswers >= dailyGoal ? " ✓" : ""}</div>
-            </div>
-          </button>
-        </div>
-
         {/* Dagens øvelse — horisontal scroll */}
-        <div style={{ padding: "0 0 28px" }}>
-          <div style={{ padding: "4px 22px 10px", display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
-            <h2 style={{ margin: 0, fontFamily: "var(--font-display)", fontWeight: 500, fontSize: 22, letterSpacing: "-0.4px", color: "var(--text)" }}>Dagens øvelse</h2>
-            {dagensOvelse.filter(c => !c.disabled).every(c => c.done) && dagensOvelse.some(c => !c.disabled) && <span style={{ fontSize: 11, color: "var(--sage)", fontFamily: "var(--font-body)" }}>{dagensOvelse.filter(c => !c.disabled).length} av {dagensOvelse.filter(c => !c.disabled).length} ✓</span>}
+        <div style={{ padding: "0 0 var(--space-6)" }}>
+          <div style={{ padding: "4px var(--space-5) 10px", display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
+            <h2 className="home-section-title">Dagens øvelse</h2>
+            {dagensOvelse.filter(c => !c.disabled).every(c => c.done) && dagensOvelse.some(c => !c.disabled) && <span style={{ fontSize: "var(--font-size-sm)", color: "var(--sage)", fontFamily: "var(--font-body)" }}>{dagensOvelse.filter(c => !c.disabled).length} av {dagensOvelse.filter(c => !c.disabled).length} ✓</span>}
           </div>
-          <div style={{ display: "flex", gap: 12, padding: "0 22px 4px", overflowX: "auto", scrollbarWidth: "none" }}>
+          <div style={{ display: "flex", gap: 12, padding: "0 var(--space-5) 4px", overflowX: "auto", scrollbarWidth: "none" }}>
             {dagensOvelse.map(card => {
               const isLoading = card.id === "dagens-glose" && dagensLoading;
               return (
                 <button key={card.id}
                   onClick={() => !card.done && !card.disabled && !isLoading && onStart(card.id)}
                   style={{
-                    flexShrink: 0, width: "calc(80vw)", maxWidth: 320, height: 200,
-                    borderRadius: 20, overflow: "hidden", position: "relative",
+                    flexShrink: 0, width: "calc(80vw)", maxWidth: 320, height: 168,
+                    borderRadius: "var(--radius-lg)", overflow: "hidden", position: "relative",
                     border: "none", padding: 0,
                     cursor: card.done || card.disabled || isLoading ? "default" : "pointer",
                     opacity: card.disabled || isLoading ? 0.5 : 1,
@@ -1332,16 +1314,18 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
                     <div style={{ position: "absolute", top: 14, right: 14, width: 30, height: 30, borderRadius: "50%", background: "var(--cream)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 15, fontWeight: 700, color: "var(--bg)", boxShadow: "0 2px 8px rgba(0,0,0,0.3)" }}>✓</div>
                   )}
                   <div style={{ position: "absolute", bottom: 0, left: 0, right: 0, padding: "16px 18px 18px", textAlign: "left" }}>
-                    <div style={{ fontSize: 18, fontWeight: 700, color: "white", marginBottom: 4, letterSpacing: "-0.2px" }}>
+                    <div style={{ fontSize: 18, fontWeight: 700, color: "var(--text-on-photo)", marginBottom: 4, letterSpacing: "-0.2px" }}>
                       {isLoading ? "Henter øvelse…" : card.title}
                     </div>
-                    <div style={{ fontSize: 12, color: "rgba(255,255,255,0.72)" }}>{card.sub}</div>
+                    <div style={{ fontSize: "var(--font-size-base)", color: "var(--text-on-photo-subtle)" }}>{card.sub}</div>
                   </div>
                 </button>
               );
             })}
           </div>
         </div>
+
+        <div className="home-pad" style={{ padding: "4px var(--space-5) var(--space-3)" }}><h2 className="home-section-title">Fremgang</h2></div>
 
         {/* Siste 7 dager */}
         {(() => {
@@ -1350,17 +1334,17 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
           const todayAns = last7Days[6]?.answers || 0;
           const max = Math.max(...last7Days.map(d => d.answers), 1);
           return (
-            <div style={{ margin: "0 22px 28px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18, padding: "16px 18px" }}>
+            <div style={{ margin: "0 var(--space-5) var(--space-4)", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-card)", padding: "var(--space-4)" }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", marginBottom: 14 }}>
                 <div>
-                  <div style={{ fontSize: 9, letterSpacing: 2.4, textTransform: "uppercase", color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginBottom: 4 }}>Siste 7 dager</div>
+                  <div style={{ fontSize: "var(--font-size-sm)", letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginBottom: 4 }}>Siste 7 dager</div>
                   <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 22, fontWeight: 500, color: "var(--text)", letterSpacing: "-0.3px", lineHeight: 1 }}>{weekTotal.toLocaleString("nb")} svar</div>
                 </div>
-                <button onClick={() => setActivityOpen(true)} style={{ background: "transparent", border: "none", color: "var(--cream)", fontFamily: "var(--font-body)", fontSize: 11, display: "flex", alignItems: "center", gap: 5, cursor: "pointer", padding: 0 }}>
+                <button onClick={() => setActivityOpen(true)} style={{ background: "transparent", border: "none", color: "var(--accent)", fontFamily: "var(--font-body)", fontSize: "var(--font-size-sm)", display: "flex", alignItems: "center", gap: 5, cursor: "pointer", padding: "0 0 0 8px", minHeight: 48 }}>
                   Se historikk <IcoArrow size={12} stroke="var(--cream)" sw={1.5} />
                 </button>
               </div>
-              <div style={{ height: 80, display: "flex", alignItems: "flex-end", gap: 5 }}>
+              <div style={{ height: 72, display: "flex", alignItems: "flex-end", gap: 5 }}>
                 {last7Days.map((d, i) => {
                   const isToday = i === 6;
                   const hPct = d.answers === 0 ? 3 : Math.max(8, (d.answers / max) * 100);
@@ -1369,41 +1353,41 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
                   return (
                     <div key={d.date} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4, height: "100%" }}>
                       <div style={{ flex: 1, width: "100%", display: "flex", alignItems: "flex-end" }}>
-                        <div style={{ width: "100%", height: `${hPct}%`, borderRadius: 4, background: isToday ? "var(--cream)" : d.answers > 0 ? "var(--cream-deep)" : "rgba(255,255,255,0.06)", transition: "height 0.4s ease" }} />
+                        <div style={{ width: "100%", height: `${hPct}%`, borderRadius: 4, background: isToday ? "var(--cream)" : d.answers > 0 ? "var(--cream-deep)" : "var(--track)", transition: "height 0.4s ease" }} />
                       </div>
-                      <div style={{ fontSize: 9, color: isToday ? "var(--cream)" : "var(--text-muted)", fontWeight: isToday ? 600 : 400, textAlign: "center" }}>{lbl}</div>
+                      <div style={{ fontSize: "var(--font-size-sm)", color: isToday ? "var(--cream)" : "var(--text-muted)", fontWeight: isToday ? 600 : 400, textAlign: "center" }}>{lbl}</div>
                     </div>
                   );
                 })}
               </div>
               <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--border)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                {todayAns > 0 && <span style={{ fontSize: 11, color: "var(--cream)", fontFamily: "var(--font-body)", fontWeight: 600 }}>+{todayAns} i dag</span>}
-                {bestDay.answers > 0 && <span style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 11, color: "var(--text-subtle)" }}>beste dag: {bestDay.answers}</span>}
+                {todayAns > 0 && <span style={{ fontSize: "var(--font-size-sm)", color: "var(--cream)", fontFamily: "var(--font-body)", fontWeight: 600 }}>+{todayAns} i dag</span>}
+                {bestDay.answers > 0 && <span style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: "var(--font-size-sm)", color: "var(--text-subtle)" }}>beste dag: {bestDay.answers}</span>}
               </div>
             </div>
           );
         })()}
 
         {/* Læringsmål */}
-        <div onClick={() => setGoalOrderOpen(true)} style={{ margin: "0 22px 16px", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18, padding: "16px 18px", cursor: "pointer" }}>
+        <div onClick={() => setGoalOrderOpen(true)} style={{ margin: "0 var(--space-5) var(--space-4)", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-card)", padding: "var(--space-4)", cursor: "pointer" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-            <div style={{ fontSize: 9, letterSpacing: 2.4, textTransform: "uppercase", color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>Læringsmål</div>
-            <div style={{ fontSize: 11, color: "var(--cream)", fontFamily: "var(--font-body)", display: "flex", alignItems: "center", gap: 4 }}>
+            <div style={{ fontSize: "var(--font-size-sm)", letterSpacing: "0.06em", textTransform: "uppercase", color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>Læringsmål</div>
+            <div style={{ fontSize: "var(--font-size-sm)", color: "var(--cream)", fontFamily: "var(--font-body)", display: "flex", alignItems: "center", gap: 4 }}>
               Bolk {idx + 1} av {orderedGoals.length} <IcoArrow size={12} stroke="var(--cream)" sw={1.5} />
             </div>
           </div>
           <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 22, fontWeight: 500, color: "var(--text)", marginTop: 4, letterSpacing: "-0.3px" }}>{activeGoal.label}</div>
-          <div style={{ marginTop: 12, display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 11, color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>
+          <div style={{ marginTop: 12, display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "var(--font-size-sm)", color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>
             <span>{activeWordCount} / {activeGoal.target} ord i bolken</span>
             <span style={{ color: "var(--cream)", fontWeight: 600 }}>{Math.round(pct)} %</span>
           </div>
-          <div style={{ height: 4, background: "rgba(255,255,255,0.08)", borderRadius: 2, overflow: "hidden", marginTop: 6 }}>
+          <div style={{ height: 4, background: "var(--track)", borderRadius: 2, overflow: "hidden", marginTop: 6 }}>
             <div style={{ width: `${pct}%`, height: "100%", background: "var(--cream)", borderRadius: 2, transition: "width 0.8s ease" }} />
           </div>
         </div>
 
         {/* Ordmestertelleren */}
-        <div style={{ margin: "0 22px 0", background: "var(--surface)", borderRadius: 18, padding: "16px 18px", border: "1px solid var(--border)" }}>
+        <div style={{ margin: "0 var(--space-5)", background: "var(--surface)", borderRadius: "var(--radius-card)", padding: "var(--space-4)", border: "1px solid var(--border)" }}>
           <OrdmesterTeller key={ordmesterVersion} masteredCount={masteredCount} onEdit={() => setOrdmesterEditOpen(true)} />
         </div>
 

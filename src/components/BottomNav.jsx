@@ -43,9 +43,9 @@ export default function BottomNav({ screen, showWords, onNav }) {
   return (
     <div style={{
       position: "fixed", bottom: 0, left: 0, right: 0,
-      height: 84, background: "var(--nav-bg)", backdropFilter: "blur(24px)",
+      height: "calc(84px + env(safe-area-inset-bottom, 0px))", background: "var(--nav-bg)", backdropFilter: "blur(24px)",
       boxShadow: "0 -1px 0 var(--border)", display: "flex",
-      alignItems: "center", padding: "0 10px 16px", gap: 6, zIndex: 200,
+      alignItems: "center", padding: "0 10px calc(16px + env(safe-area-inset-bottom, 0px))", gap: 6, zIndex: 200,
     }}>
       {tabs.map(({ id, label, Ico }) => {
         const active = activeId === id;
@@ -63,14 +63,14 @@ export default function BottomNav({ screen, showWords, onNav }) {
             gap: active ? 7 : 0,
             fontFamily: "var(--font-body)",
             fontWeight: 600,
-            color: active ? "var(--bg)" : "var(--text-subtle)",
+            color: active ? "var(--on-accent)" : "var(--text-subtle)",
             transition: "all 0.22s ease",
             flexDirection: active ? "row" : "column",
           }}>
-            <Ico size={active ? 18 : 20} stroke={active ? "var(--bg)" : "var(--text-subtle)"} sw={1.6} />
+            <Ico size={active ? 18 : 20} stroke={active ? "var(--on-accent)" : "var(--text-subtle)"} sw={1.6} />
             {active
               ? <span style={{ fontSize: 14, fontWeight: 600 }}>{label}</span>
-              : <span style={{ fontSize: 10, fontWeight: 500, letterSpacing: "0.3px", marginTop: 2 }}>{label}</span>
+              : <span style={{ fontSize: 12, fontWeight: 500, letterSpacing: "0.2px", marginTop: 2 }}>{label}</span>
             }
           </button>
         );
