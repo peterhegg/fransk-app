@@ -4,6 +4,7 @@ import { soundsOfWord, hasLiaison, soundOfPhoneme, collectSoundSamples } from ".
 import { levelOf, wordLevel, summarize } from "./scoring.js";
 import { applyAttempt, weakSounds, weakWords, loadLog, logAttempt, LOG_KEY } from "./log.js";
 import { shouldFallBack, assessPronunciation } from "./client.js";
+import { parseUsage, usageView, fetchAzureUsage, noteAzureAttempt, invalidateAzureUsage, resetAzureUsageForTests, STATE_LABEL } from "./usage.js";
 import { DEBUG_KEY, debugEnabled, setDebugEnabled, recordDiagnostics, latestDiagnostics, clearDiagnostics, diagnosticRows, diagnosticsJson, copyText } from "./debug.js";
 
 describe("wav", () => {
@@ -256,6 +257,85 @@ describe("diagnostics (hidden debug mode)", () => {
     expect(await copyText("abc")).toBe(false);
     document.execCommand = vi.fn(() => true);
     expect(await copyText("abc")).toBe(true);
+  });
+});
+
+describe("Azure usage meter", () => {
+  const reply = (today, month) => new Response(JSON.stringify({
+    today: { calls: 3, seconds: 0, callsLimit: 400, secondsLimit: 1800, ...today },
+    month: { calls: 3, seconds: 0, secondsLimit: 16200, ...month },
+  }), { status: 200 });
+  const usage = (today, month) => parseUsage({ today: { calls: 3, seconds: 0, callsLimit: 400, secondsLimit: 1800, ...today }, month: { calls: 3, seconds: 0, secondsLimit: 16200, ...month } });
+  beforeEach(() => resetAzureUsageForTests());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("writes the month in hours and today in minutes, in Norwegian", () => {
+    const v = usageView(usage({ seconds: 170 }, { seconds: 4320 }));
+    expect(v.month).toMatchObject({ text: "Azure denne måneden: 1,2 av 4,5 t", state: "ok" });
+    expect(v.today).toMatchObject({ text: "I dag: 3 av 30 min", state: "ok" });
+    expect(v.warning).toBeNull();
+    expect(usageView(usage({}, { seconds: 700 })).month.text).toBe("Azure denne måneden: 12 min av 4,5 t");
+    expect(usageView(usage({ seconds: 20 }, { seconds: 20 })).today.text).toBe("I dag: 1 av 30 min");
+    expect(usageView(usage({}, {})).month.text).toBe("Azure denne måneden: 0 min av 4,5 t");
+  });
+
+  it("says in words when a limit is close or reached", () => {
+    const near = usageView(usage({ seconds: 1500 }, { seconds: 13000 }));
+    expect([near.month.state, near.today.state, near.warning]).toEqual(["near", "near", null]);
+    expect(STATE_LABEL.near).toContain("Snart");
+    const monthFull = usageView(usage({}, { seconds: 16198 }));
+    expect(monthFull.month.state).toBe("full");
+    expect(monthFull.warning).toContain("måneden er brukt");
+    const dayFull = usageView(usage({ calls: 400 }, {}));
+    expect(dayFull.today).toMatchObject({ state: "full", fraction: 1 });
+    expect(dayFull.warning).toContain("i morgen");
+    expect(usageView(usage({ seconds: 99999 }, { seconds: 99999 })).month.fraction).toBe(1);
+  });
+
+  it("fetches from the Worker, caches briefly and follows local attempts", async () => {
+    const fetchMock = vi.fn(async () => reply({ seconds: 60 }, { seconds: 600 }));
+    vi.stubGlobal("fetch", fetchMock);
+    const [first, same] = await Promise.all([fetchAzureUsage(), fetchAzureUsage()]); // one request for both
+    expect(same).toBe(first);
+    expect(String(fetchMock.mock.calls[0][0])).toMatch(/\/pronounce\/usage$/);
+    expect(first.month.seconds).toBe(600);
+    noteAzureAttempt(12);
+    const second = await fetchAzureUsage();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect([second.month.seconds, second.today.seconds, second.today.calls]).toEqual([612, 72, 4]);
+    invalidateAzureUsage();
+    await fetchAzureUsage();
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("hides itself against a Worker without the route and stops asking", async () => {
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify({ error: { message: "messages: field required" } }), { status: 400 }));
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await fetchAzureUsage()).toBeNull();
+    expect(await fetchAzureUsage()).toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns nothing when offline or rate limited, but asks again later", async () => {
+    const fetchMock = vi.fn(async () => { throw new TypeError("offline"); });
+    vi.stubGlobal("fetch", fetchMock);
+    expect(await fetchAzureUsage()).toBeNull();
+    fetchMock.mockImplementationOnce(async () => new Response(JSON.stringify({ error: "Too Many Requests", code: "rate_limited" }), { status: 429 }));
+    expect(await fetchAzureUsage()).toBeNull();
+    fetchMock.mockImplementationOnce(async () => reply({}, {}));
+    expect(await fetchAzureUsage()).not.toBeNull();
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("rejects replies that are not usage", () => {
+    expect(parseUsage(null)).toBeNull();
+    expect(parseUsage({ today: { seconds: 1, secondsLimit: 1800 } })).toBeNull();
+    expect(parseUsage({ today: { seconds: 1, secondsLimit: 1800 }, month: { seconds: "x", secondsLimit: 16200 } })).toBeNull();
+    expect(parseUsage({ today: { seconds: 1, secondsLimit: 1800 }, month: { seconds: 2, secondsLimit: 0 } })).toBeNull();
+  });
+
+  it("treats the monthly limit as a reason to fall back", () => {
+    expect(shouldFallBack("azure_monthly_limit")).toBe(true);
   });
 });
 

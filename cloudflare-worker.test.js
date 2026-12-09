@@ -278,6 +278,103 @@ describe("/pronounce", () => {
   });
 });
 
+describe("Azure usage: monthly counter and /pronounce/usage", () => {
+  let azure;
+  beforeEach(() => {
+    azure = vi.fn(async () => new Response(JSON.stringify(AZURE_OK), { status: 200 }));
+    vi.stubGlobal("fetch", vi.fn((url, init) => (isAzure(url) ? azure(url, init) : upstream(url, init))));
+  });
+  const keyOf = (kv, prefix) => [...kv._m.keys()].find(k => k.startsWith(prefix));
+  const usageOf = async (env) => (await worker.fetch(post("/pronounce/usage", {}), env, ctx)).json();
+
+  it("counts calls and audio seconds per day and per month (Oslo time)", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    await worker.fetch(post("/pronounce", pronBody()), env, ctx);
+    await worker.fetch(post("/pronounce", pronBody({ audio: makeWavB64(2) })), env, ctx);
+    const oslo = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
+    expect(kv._m.get(`azure:${oslo}`)).toBe("2,3.50");
+    expect(kv._m.get(`azure-month:${oslo.slice(0, 7)}`)).toBe("2,3.50");
+  });
+
+  it("starts the month counter from today's count when it does not exist yet", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    const oslo = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
+    kv._m.set(`azure:${oslo}`, "10,120.00"); // counted before the month counter existed
+    expect((await usageOf(env)).month).toMatchObject({ calls: 10, seconds: 120 });
+    await worker.fetch(post("/pronounce", pronBody()), env, ctx);
+    expect(kv._m.get(`azure-month:${oslo.slice(0, 7)}`)).toBe("11,121.50");
+  });
+
+  it("counts failed calls but not their seconds, and debug probes as calls", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    azure.mockResolvedValueOnce(new Response("bad", { status: 400 }));
+    await worker.fetch(post("/pronounce", pronBody()), env, ctx);
+    expect(kv._m.get(keyOf(kv, "azure-month:"))).toBe("1,0.00");
+    azure.mockResolvedValueOnce(new Response("bad", { status: 400 }));
+    azure.mockResolvedValueOnce(new Response("bad", { status: 400 }));
+    await worker.fetch(post("/pronounce", pronBody({ debug: true })), env, ctx); // 1 call + 2 probes, the second one works
+    expect(kv._m.get(keyOf(kv, "azure-month:"))).toBe("4,1.50");
+    expect(kv._m.get(keyOf(kv, "azure:"))).toBe("4,1.50");
+  });
+
+  it("stops at the monthly limit with its own code, before calling Azure", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    await worker.fetch(post("/pronounce", pronBody()), env, ctx);
+    kv._m.set(keyOf(kv, "azure-month:"), "900,16199.00"); // 4.5 h = 16200 s
+    azure.mockClear();
+    const res = await worker.fetch(post("/pronounce", pronBody()), env, ctx);
+    expect(res.status).toBe(429);
+    expect((await res.json()).code).toBe("azure_monthly_limit");
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
+    expect(azure).not.toHaveBeenCalled();
+    expect(kv._m.get(keyOf(kv, "azure-month:"))).toBe("900,16199.00"); // a blocked call is not counted
+    // A clip that still fits is let through.
+    const short = await worker.fetch(post("/pronounce", pronBody({ audio: makeWavB64(0.5) })), env, ctx);
+    expect(short.status).toBe(200);
+  });
+
+  it("reports today's and this month's usage with the limits, and nothing else", async () => {
+    const env = azureEnv();
+    expect(await usageOf(env)).toEqual({
+      today: { calls: 0, seconds: 0, callsLimit: 400, secondsLimit: 1800 },
+      month: { calls: 0, seconds: 0, secondsLimit: 16200 },
+    });
+    await worker.fetch(post("/pronounce", pronBody()), env, ctx);
+    const res = await worker.fetch(post("/pronounce/usage", {}), env, ctx);
+    const text = await res.text();
+    expect(text).not.toContain("azkey");
+    expect(JSON.parse(text)).toEqual({
+      today: { calls: 1, seconds: 1.5, callsLimit: 400, secondsLimit: 1800 },
+      month: { calls: 1, seconds: 1.5, secondsLimit: 16200 },
+    });
+    expect(upstream).not.toHaveBeenCalled(); // never reaches the Claude proxy
+  });
+
+  it("needs the token and origin, is rate limited, and ignores the Claude budget", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    const noToken = new Request("https://w.example/pronounce/usage", { method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/json" }, body: "{}" });
+    expect((await worker.fetch(noToken, env, ctx)).status).toBe(403);
+    const badOrigin = await worker.fetch(post("/pronounce/usage", {}, { Origin: "https://evil.example" }), env, ctx);
+    expect(badOrigin.status).toBe(403);
+
+    const oslo = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
+    kv._m.set(`budget:${oslo}`, "999"); // Claude budget spent
+    const from = { "CF-Connecting-IP": "7.7.7.7" };
+    let last;
+    for (let i = 0; i < 20; i++) last = await worker.fetch(post("/pronounce/usage", {}, from), env, ctx);
+    expect(last.status).toBe(200);
+    last = await worker.fetch(post("/pronounce/usage", {}, from), env, ctx);
+    expect([last.status, (await last.json()).code]).toEqual([429, "rate_limited"]);
+    // Own bucket: scoring from the same address still works.
+    expect((await worker.fetch(post("/pronounce", pronBody(), from), env, ctx)).status).toBe(200);
+  });
+});
+
 describe("/pronounce debug mode", () => {
   let azure;
   beforeEach(() => {

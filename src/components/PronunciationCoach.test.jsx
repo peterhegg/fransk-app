@@ -15,6 +15,13 @@ vi.mock("../pronunciation/client.js", async (orig) => ({
   fetchCoaching: (...a) => api.coach(...a),
 }));
 vi.mock("../tts.js", () => ({ speak: vi.fn(), stop: vi.fn() }));
+const usage = { fetch: vi.fn(async () => null), note: vi.fn(), invalidate: vi.fn() };
+vi.mock("../pronunciation/usage.js", async (orig) => ({
+  ...(await orig()),
+  fetchAzureUsage: (...a) => usage.fetch(...a),
+  noteAzureAttempt: (...a) => usage.note(...a),
+  invalidateAzureUsage: (...a) => usage.invalidate(...a),
+}));
 
 const { default: PronunciationCoach } = await import("./PronunciationCoach.jsx");
 const { PronounceError } = await import("../pronunciation/client.js");
@@ -46,6 +53,9 @@ beforeEach(() => {
   rec.startRecording.mockReset().mockResolvedValue({ stop: async () => rec.result, cancel: vi.fn() });
   api.assess.mockReset().mockResolvedValue(RESULT);
   api.coach.mockReset().mockResolvedValue({ summary: "Nesten!", tips: [{ focus: "rue", tip: "Rund leppene." }] });
+  usage.fetch.mockReset().mockResolvedValue(null);
+  usage.note.mockReset();
+  usage.invalidate.mockReset();
   URL.createObjectURL = vi.fn(() => "blob:x");
   URL.revokeObjectURL = vi.fn();
 });
@@ -75,6 +85,7 @@ describe("PronunciationCoach", () => {
     expect(container.textContent).toContain("Rund leppene.");
     expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ passed: false, pron: 62 }));
     expect(JSON.parse(localStorage.getItem("fransk-pronunciation-log")).attempts).toHaveLength(1);
+    expect(usage.note).toHaveBeenCalledWith(1); // the usage meter follows the attempt
     // Failed attempt: retry is primary, next is secondary.
     const labels = [...container.querySelectorAll("button:not([aria-pressed])")].map(b => b.textContent);
     expect(labels.indexOf("🎙 Prøv igjen")).toBeLessThan(labels.indexOf("Neste →"));
@@ -102,14 +113,43 @@ describe("PronunciationCoach", () => {
     await click("Si det");
     await click("Stopp");
     expect(onUnavailable).toHaveBeenCalledWith("azure_daily_limit");
+    expect(usage.invalidate).toHaveBeenCalledTimes(1);
+    expect(usage.note).not.toHaveBeenCalled();
 
     onUnavailable.mockClear();
     api.assess.mockRejectedValueOnce(new PronounceError("rate_limited", 429));
-    expect(container.textContent).toContain("ikke tilgjengelig");
+    expect(container.textContent).toContain("Dagens grense for uttalemåling er nådd");
     await click("Prøv igjen");
     await click("Stopp");
     expect(onUnavailable).not.toHaveBeenCalled();
     expect(container.textContent).toContain("Vent et minutt");
+  });
+
+  it("says the monthly Azure quota is used and hands over to the fallback", async () => {
+    localStorage.setItem("fransk-pronunciation-consent", "1");
+    const onUnavailable = vi.fn();
+    api.assess.mockRejectedValueOnce(new PronounceError("azure_monthly_limit", 429));
+    await mount({ onUnavailable });
+    await click("Si det");
+    await click("Stopp");
+    expect(onUnavailable).toHaveBeenCalledWith("azure_monthly_limit");
+    expect(container.textContent).toContain("Azure-kvoten for måneden er brukt");
+  });
+
+  it("shows the usage meter in the idle view only when a limit is close", async () => {
+    localStorage.setItem("fransk-pronunciation-consent", "1");
+    const of = (monthSeconds) => ({ today: { calls: 1, seconds: 60, callsLimit: 400, secondsLimit: 1800 }, month: { calls: 5, seconds: monthSeconds, secondsLimit: 16200 } });
+    usage.fetch.mockResolvedValue(of(3600));
+    await mount();
+    await flush();
+    expect(container.textContent).not.toContain("Azure denne måneden");
+    await act(async () => { root.unmount(); });
+    root = createRoot(container);
+    usage.fetch.mockResolvedValue(of(15000));
+    await mount();
+    await flush();
+    expect(container.textContent).toContain("Azure denne måneden: 4,2 av 4,5 t");
+    expect(container.textContent).toContain("Snart brukt opp");
   });
 
   it("falls back when the microphone is blocked", async () => {

@@ -7,7 +7,7 @@ export class PronounceError extends Error {
 }
 
 // Errors that mean "scoring is not available right now" → use the old Web Speech flow.
-const FALLBACK_CODES = new Set(["azure_unconfigured", "azure_daily_limit", "azure_error", "network", "too_large"]);
+const FALLBACK_CODES = new Set(["azure_unconfigured", "azure_daily_limit", "azure_monthly_limit", "azure_error", "network", "too_large"]);
 export const shouldFallBack = (code) => FALLBACK_CODES.has(code);
 
 // `onDiagnostics` (optional) switches on the Worker's debug mode and receives one

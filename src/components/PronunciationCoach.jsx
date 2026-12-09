@@ -6,6 +6,8 @@ import { logAttempt } from "../pronunciation/log.js";
 import { soundsOfWord, SOUNDS } from "../pronunciation/sounds.js";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
 import { debugEnabled, setDebugEnabled, recordDiagnostics, latestDiagnostics } from "../pronunciation/debug.js";
+import { noteAzureAttempt, invalidateAzureUsage } from "../pronunciation/usage.js";
+import AzureUsageMeter from "./AzureUsageMeter.jsx";
 
 const PronunciationDebug = lazy(() => import("./PronunciationDebug.jsx"));
 const DEBUG_PRESS_MS = 1500; // long press on the privacy line toggles the diagnostics panel
@@ -21,6 +23,8 @@ const MESSAGES = {
   audio_invalid: "Opptaket kunne ikke leses. Prøv igjen.",
   bad_response: "Noe gikk galt. Prøv igjen.",
   unavailable: "Uttalemåleren er ikke tilgjengelig nå.",
+  azure_daily_limit: "Dagens grense for uttalemåling er nådd. Prøv igjen i morgen.",
+  azure_monthly_limit: "Azure-kvoten for måneden er brukt. Uttalescore er tilbake neste måned.",
   mic: "Mikrofonen er ikke tilgjengelig.",
 };
 
@@ -140,8 +144,9 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
     } catch (e) {
       if (e?.name === "AbortError" || !mountedRef.current) return;
       if (shouldFallBack(e.code)) {
+        if (e.code === "azure_daily_limit" || e.code === "azure_monthly_limit") invalidateAzureUsage();
         // The parent normally swaps in the Web Speech fallback; stay usable if it doesn't.
-        setMessage(MESSAGES.unavailable);
+        setMessage(MESSAGES[e.code] || MESSAGES.unavailable);
         setPhase("idle");
         // With diagnostics on, stay here so the panel with the failure stays visible.
         if (!base) onUnavailable?.(e.code);
@@ -151,6 +156,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
       setPhase("idle");
       return;
     }
+    noteAzureAttempt(durationSec);
     if (!mountedRef.current) return;
     const s = summarize(data);
     logAttempt({ referenceText, kind, result: data });
@@ -341,6 +347,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
         {consent ? (message ? "🎙 Prøv igjen" : "🎙 Si det") : "OK – start opptak"}
       </button>
       {consent && privacy}
+      {consent && <AzureUsageMeter onlyWhenLow style={{ maxWidth: 340 }} />}
       {debugPanel}
     </div>
   );

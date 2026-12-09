@@ -70,7 +70,15 @@ Azure bills audio duration. Community figure ≈ US$1 per audio hour for pronunc
 
 ## Safeguards in the Worker
 
-Same origin + `X-App-Token` as other routes; own per-minute IP bucket (30/min, separate from the Claude bucket); Azure timeout 12 s with one retry; **own daily cap** (1800 s of audio and 400 calls per Oslo day, KV key `azure:<date>`) independent of the US$1 Claude budget; `/pronounce/coach` (Claude Haiku) goes through the normal Claude budget + daily IP limit.
+Same origin + `X-App-Token` as other routes; own per-minute IP bucket (30/min, separate from the Claude bucket); Azure timeout 12 s with one retry; **own daily cap** (1800 s of audio and 400 calls per Oslo day, KV key `azure:<date>`) and **monthly cap** (4.5 h, KV key `azure-month:<YYYY-MM>`), both independent of the US$1 Claude budget; `/pronounce/coach` (Claude Haiku) goes through the normal Claude budget + daily IP limit.
+
+## Azure usage meter
+
+- **Counters (KV, Oslo time, value `calls,seconds`):** `azure:<YYYY-MM-DD>` per day (TTL ~25 h) and `azure-month:<YYYY-MM>` per month (TTL ~35 days). Every Azure call counts as a call, also failed ones and debug probes; audio seconds are added when Azure answers 200.
+- **Limits:** per day 1800 s and 400 calls (`AZURE_DAILY_SECONDS`, `AZURE_DAILY_CALLS`) → code `azure_daily_limit`. Per month `AZURE_MONTHLY_SECONDS` = 4.5 h (16200 s) → code `azure_monthly_limit`. The monthly value is a margin under the F0 free tier's assumed 5 audio hours/month and has not been checked against the Azure portal; it is one constant at the top of `cloudflare-worker.js`. Both codes are HTTP 429 and make the app fall back to "Ikke uttalescore".
+- **Route:** `POST /pronounce/usage` (same token and origin checks, own rate bucket 20/min, not behind the Claude budget) → `{ today: { calls, seconds, callsLimit, secondsLimit }, month: { calls, seconds, secondsLimit } }`.
+- **In the app:** "📊 Svake lyder" (from Si ordet / Si setningen) shows "Azure denne måneden: 1,2 av 4,5 t" and "I dag: 3 av 30 min". The same meter is in the diagnostics box. Under the record button it appears only when a limit is at 80 % or more. Against a Worker without the route it stays hidden.
+- **The numbers are the Worker's own count**, not Azure's billing meter. They can differ from the Azure portal: other use of the same key is not seen, KV counters are not atomic, Azure may round or bill differently, and the month counter started when this was deployed (seeded with that day's count).
 
 ## Spike steps
 

@@ -26,6 +26,10 @@ const MIN_AUDIO_SECONDS = 0.3;
 const MAX_REFERENCE_CHARS = 300;
 const AZURE_DAILY_SECONDS = 1800;           // own daily cap, separate from the Claude budget
 const AZURE_DAILY_CALLS = 400;
+// Monthly cap on audio sent to Azure. 4.5 h is a safety margin under the free
+// F0 tier's 5 audio hours per month (assumed, not checked against the Azure
+// portal). Change this one value if the tier or the margin changes.
+const AZURE_MONTHLY_SECONDS = 4.5 * 3600;
 const AZURE_TIMEOUT_MS = 12000;             // x2 attempts stays under the client's 28 s timeout
 
 const VOICE_SYSTEM = `Tu es un partenaire de conversation française chaleureux et encourageant.
@@ -280,16 +284,48 @@ function decodeBase64(b64) {
   } catch { return null; }
 }
 
-function azureUsageKey() { return `azure:${osloDateStr()}`; }
+// Azure usage counters in KV, both "calls,seconds" and both on Oslo time:
+//   azure:<YYYY-MM-DD>        per day   (TTL ~25 h)
+//   azure-month:<YYYY-MM>     per month (TTL ~35 days)
+// This is the Worker's own count of what it sent, not Azure's billing meter.
+const AZURE_DAY_TTL = 90000;
+const AZURE_MONTH_TTL = 35 * 86400;
 
+const parseCounter = (raw) => {
+  const [calls, seconds] = String(raw || "0,0").split(",").map(Number);
+  return { calls: calls > 0 ? calls : 0, seconds: seconds > 0 ? seconds : 0 };
+};
+
+// The keys are fixed when the usage is read, so a request that crosses
+// midnight still writes back to the day and month it was counted against.
 async function readAzureUsage(env) {
-  const raw = (await kvGet(env, azureUsageKey())) || "0,0";
-  const [calls, seconds] = raw.split(",").map(Number);
-  return { calls: calls || 0, seconds: seconds || 0 };
+  const date = osloDateStr();
+  const dayKey = `azure:${date}`;
+  const monthKey = `azure-month:${date.slice(0, 7)}`;
+  const [dayRaw, monthRaw] = await Promise.all([kvGet(env, dayKey), kvGet(env, monthKey)]);
+  const day = parseCounter(dayRaw);
+  // No month counter yet (first call of the month, or first call after this
+  // counter was introduced): today's count is all of this month we know about.
+  const month = monthRaw ? parseCounter(monthRaw) : { ...day };
+  return { dayKey, monthKey, day, month };
 }
 
-async function writeAzureUsage(env, usage) {
-  try { await env.RATE_LIMIT_KV.put(azureUsageKey(), `${usage.calls},${usage.seconds.toFixed(2)}`, { expirationTtl: 90000 }); } catch {}
+async function addAzureUsage(env, usage, calls, seconds) {
+  for (const c of [usage.day, usage.month]) { c.calls += calls; c.seconds += seconds; }
+  const put = (key, c, ttl) => env.RATE_LIMIT_KV.put(key, `${c.calls},${c.seconds.toFixed(2)}`, { expirationTtl: ttl });
+  try {
+    await Promise.all([put(usage.dayKey, usage.day, AZURE_DAY_TTL), put(usage.monthKey, usage.month, AZURE_MONTH_TTL)]);
+  } catch {}
+}
+
+// POST /pronounce/usage → what the app's usage meter shows. Counts and limits only.
+async function handlePronounceUsage(env, corsHeaders) {
+  const { day, month } = await readAzureUsage(env);
+  const round = (n) => Math.round(n * 10) / 10;
+  return jsonResponse({
+    today: { calls: day.calls, seconds: round(day.seconds), callsLimit: AZURE_DAILY_CALLS, secondsLimit: AZURE_DAILY_SECONDS },
+    month: { calls: month.calls, seconds: round(month.seconds), secondsLimit: AZURE_MONTHLY_SECONDS },
+  }, 200, corsHeaders);
 }
 
 // Header value for the `Pronunciation-Assessment` request header (base64 JSON).
@@ -450,12 +486,14 @@ async function handlePronounce(body, env, corsHeaders) {
   if (info.durationSec < MIN_AUDIO_SECONDS) return err(400, "audio_too_short", "Audio too short");
 
   const usage = await readAzureUsage(env);
-  if (usage.calls >= AZURE_DAILY_CALLS || usage.seconds + info.durationSec > AZURE_DAILY_SECONDS) {
+  if (usage.month.seconds + info.durationSec > AZURE_MONTHLY_SECONDS) {
+    return err(429, "azure_monthly_limit", "Monthly pronunciation quota used. Scoring is back next month.", { "Retry-After": "86400" });
+  }
+  if (usage.day.calls >= AZURE_DAILY_CALLS || usage.day.seconds + info.durationSec > AZURE_DAILY_SECONDS) {
     return err(429, "azure_daily_limit", "Daily pronunciation limit reached. Try again tomorrow.", { "Retry-After": "86400" });
   }
   // Count the call up front so failing upstream calls can't be hammered; seconds only on success.
-  usage.calls += 1;
-  await writeAzureUsage(env, usage);
+  await addAzureUsage(env, usage, 1, 0);
 
   let res;
   const meta = {};
@@ -482,8 +520,9 @@ async function handlePronounce(body, env, corsHeaders) {
       dbg.probes.push({ label: probe.label, status: r ? r.status : null, ms: Date.now() - t });
       if (r?.ok) { res = r; dbg.usedProbe = probe.label; dbg.accepted = probe.accepted; break; }
     }
-    usage.calls += dbg.probes.length;
-    await writeAzureUsage(env, usage);
+    // Probes are real Azure calls: count them. The audio seconds of the one
+    // that succeeds are added below, like any successful call.
+    await addAzureUsage(env, usage, dbg.probes.length, 0);
   }
   if (!res.ok) {
     const errBody = dbg?.azure.errorBody ?? await res.text().catch(() => "");
@@ -502,8 +541,7 @@ async function handlePronounce(body, env, corsHeaders) {
     dbg.raw = trimDeep(data);
   }
 
-  usage.seconds += info.durationSec;
-  await writeAzureUsage(env, usage);
+  await addAzureUsage(env, usage, 0, info.durationSec);
 
   if (data.RecognitionStatus && data.RecognitionStatus !== "Success") {
     return err(422, "no_speech", "No speech recognized");
@@ -991,6 +1029,13 @@ async function handleRequest(request, env, ctx) {
         return jsonResponse({ error: "Too Many Requests", code: "rate_limited" }, 429, corsHeaders, { "Retry-After": "60" });
       }
       return handlePronounce(body, env, corsHeaders);
+    }
+    if (pathname === "/pronounce/usage") {
+      const usageIp = clientKey(request.headers.get("CF-Connecting-IP") || "unknown");
+      if (!await checkRateLimit(env, usageIp, "rlu")) {
+        return jsonResponse({ error: "Too Many Requests", code: "rate_limited" }, 429, corsHeaders, { "Retry-After": "60" });
+      }
+      return handlePronounceUsage(env, corsHeaders);
     }
 
     if (!await checkBudget(env)) {

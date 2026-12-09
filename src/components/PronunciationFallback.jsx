@@ -4,6 +4,7 @@
 const REASONS = {
   azure_unconfigured: "Uttalemåleren er ikke satt opp.",
   azure_daily_limit: "Dagens grense for uttalemåling er nådd.",
+  azure_monthly_limit: "Azure-kvoten for måneden er brukt. Uttalescore er tilbake neste måned.",
   azure_error: "Ingen kontakt med uttalemåleren.",
   network: "Ingen kontakt med uttalemåleren.",
   too_large: "Opptaket var for stort.",
