@@ -30,19 +30,19 @@ export default function InterviewCountdown({ words }) {
   const { percent, parts } = loadReadiness(words);
   const title = `Spørsmål ${Math.round(parts.questions)} %, ord ${Math.round(parts.vocab)} %, uttale ${Math.round(parts.pronunciation)} %, fraser ${Math.round(parts.phrases)} %`;
   return (
-    <div style={{ padding: "0 22px 14px" }}>
-      <div title={title} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "12px 16px" }}>
+    <div style={{ padding: "0 var(--space-5) var(--space-3)" }}>
+      <div title={title} className="home-card" style={{ padding: "var(--space-3) var(--space-4)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 15, fontWeight: 700, color: "var(--text)" }}>{countdownLabel(days) || "Intervjuet"}</span>
-          <span style={{ fontSize: 14, color: "var(--text-subtle)" }}>Beredskap {percent} %</span>
+          <span style={{ fontSize: "var(--font-size-md)", fontWeight: 700, color: "var(--text)" }}>{countdownLabel(days) || "Intervjuet"}</span>
+          <span style={{ fontSize: "var(--font-size-base)", color: "var(--text-subtle)" }}>Beredskap {percent} %</span>
         </div>
-        <div role="progressbar" aria-label="Intervjuberedskap" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} style={{ height: 6, borderRadius: 3, background: "var(--border)", marginTop: 8, overflow: "hidden" }}>
-          <div style={{ width: `${percent}%`, height: "100%", background: "var(--sage)", transition: "width 0.3s ease" }} />
+        <div role="progressbar" aria-label="Intervjuberedskap" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100} className="home-track" style={{ marginTop: 8 }}>
+          <i style={{ width: `${percent}%` }} />
         </div>
-        <div style={{ marginTop: 6, fontSize: 13, color: "var(--text-subtle)", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+        <div style={{ fontSize: "var(--font-size-sm)", color: "var(--text-subtle)", display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
           <span>Dato: {date.split("-").reverse().join(".")} (ikke bekreftet)</span>
-          <button onClick={() => setEditing(e => !e)} style={{ background: "none", border: "none", color: "var(--text-subtle)", textDecoration: "underline", fontFamily: "var(--font-body)", fontSize: 13, minHeight: 44, cursor: "pointer" }}>{editing ? "Ferdig" : "Endre"}</button>
-          {editing && <input type="date" value={date} onChange={e => change(e.target.value)} aria-label="Intervjudato" style={{ minHeight: 44, fontFamily: "var(--font-body)", fontSize: 15 }} />}
+          <button onClick={() => setEditing(e => !e)} className="home-btn" style={{ background: "none", border: "none", color: "var(--text-subtle)", textDecoration: "underline", fontSize: "var(--font-size-sm)", padding: "0 8px" }}>{editing ? "Ferdig" : "Endre"}</button>
+          {editing && <input type="date" value={date} onChange={e => change(e.target.value)} aria-label="Intervjudato" style={{ minHeight: "var(--touch-min)", fontFamily: "var(--font-body)", fontSize: "var(--font-size-md)" }} />}
         </div>
       </div>
     </div>
