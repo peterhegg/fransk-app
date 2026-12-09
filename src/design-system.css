@@ -1,4 +1,7 @@
 :root {
+  /* Gender colours (Huskehjelp prototype), always paired with article text */
+  --gender-m: #1d5aa8;
+  --gender-f: #a3285f;
   /* ── Fonts ─────────────────────────────────────────────────────── */
   --font-display: 'Playfair Display', Georgia, serif;
   --font-body: 'DM Sans', sans-serif;
@@ -118,6 +121,8 @@
 
 /* ── Dark mode (French midnight) ─────────────────────────────────── */
 [data-theme="dark"] {
+  --gender-m: #8fbcff;
+  --gender-f: #f7a1c8;
   --color-primary:       #2e6be6;
   --color-primary-light: #5589ee;
   --color-primary-dark:  #1a4fbf;
@@ -640,3 +645,31 @@ body {
 /* Expands the hit area of small toggle switches to >=44px without changing their look */
 .switch-hit { position: relative; }
 .switch-hit::after { content: ""; position: absolute; inset: -9px -4px; }
+
+/* Huskehjelp (memory aid prototype, off by default) */
+.ma-picture { font-size: 44px; line-height: 1.1; margin-bottom: 4px; user-select: none; }
+.ma-gender-m { color: var(--gender-m); }
+.ma-gender-f { color: var(--gender-f); }
+.ma-article { font-size: 0.7em; font-weight: var(--font-weight-semibold); font-style: normal; }
+.ma-hook {
+  text-align: left; margin: 0 0 12px; padding: 0 12px 10px;
+  border-radius: 12px; background: var(--bg); border: 1px solid var(--border);
+}
+.ma-hook-empty { text-align: center; background: none; border: none; padding: 0; }
+.ma-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ma-label { font-size: 13px; color: var(--text-subtle); letter-spacing: 0.04em; }
+.ma-text { font-size: 15px; line-height: 1.5; color: var(--text); }
+.ma-row { display: flex; gap: 8px; margin-top: 6px; }
+.ma-btn {
+  min-height: 44px; padding: 0 14px; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--surface); color: var(--text);
+  font-family: var(--font-body); font-size: 14px; cursor: pointer;
+}
+.ma-btn:disabled { opacity: 0.6; cursor: default; }
+.ma-btn-ghost { background: none; border-color: transparent; color: var(--cream-deep); text-decoration: underline; padding: 0 6px; }
+.ma-textarea {
+  width: 100%; box-sizing: border-box; font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
+}
+.ma-error { font-size: 13px; color: var(--color-error); margin-top: 6px; }
+:root[data-reading="easy"] .ma-text, :root[data-reading="easy"] .ma-textarea { line-height: 1.7; }

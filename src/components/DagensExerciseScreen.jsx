@@ -7,8 +7,11 @@ import { AutoPlayToggle, SpeakButton } from "./AudioControls.jsx";
 import Tutor, { TutorAnimated } from "./Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
+import { isMemoryAidEnabled } from "../memory-aid/index.js";
+import { GenderedWord, MemoryAidPicture, MemoryAidHook } from "../memory-aid/MemoryAid.jsx";
 
-function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, showWords, onNav, exerciseRounds = 5, autoPlay, onToggleAutoPlay, onSkipWord }) {
+function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, showWords, onNav, exerciseRounds = 5, autoPlay, onToggleAutoPlay, onSkipWord, memoryAid = false }) {
+  const [, setAidVersion] = useState(0);
   const [allCards, setAllCards] = useState(() =>
     Array.from({ length: exerciseRounds }, () => shuffle([...words])).flat()
   );
@@ -73,9 +76,11 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
         <div style={{ fontSize: 10, color: "var(--text-muted)", letterSpacing: 2 }}>Øv på stavingen</div>
 
         <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "24px 28px", textAlign: "center", width: "100%", maxWidth: 340, boxShadow: "var(--shadow-md)" }}>
-          <div style={{ fontSize: 28, color: "var(--text)", fontStyle: "italic", fontFamily: "var(--font-display)", marginBottom: 2 }}>{card.fr}</div>
+          {memoryAid && <MemoryAidPicture card={card} />}
+          <div style={{ fontSize: 28, color: "var(--text)", fontStyle: "italic", fontFamily: "var(--font-display)", marginBottom: 2 }}>{memoryAid ? <GenderedWord card={card} /> : card.fr}</div>
           {card.phonetic && <div style={{ fontSize: 12, color: "var(--text-subtle)", marginBottom: 4 }}>({card.phonetic})</div>}
           <div style={{ fontSize: 18, color: "var(--text-subtle)", marginBottom: 10 }}>{card.no}</div>
+          {memoryAid && <MemoryAidHook card={card} onAidChange={() => setAidVersion(v => v + 1)} />}
           <div style={{ display: "flex", gap: 10, justifyContent: "center", marginBottom: 16 }}>
             <SpeakButton onClick={() => speak(card.fr)} />
             <SpeakButton onClick={() => speak(card.fr, 0.4)} slow />
@@ -177,6 +182,8 @@ export default function DagensExerciseScreen({
   tutorPrefs,
 }) {
   const [fireworksDone, setFireworksDone] = useState(false);
+  // Read once per mount: the profile toggle is changed outside this screen.
+  const [memoryAidOn] = useState(isMemoryAidEnabled);
   const [tierPopDone, setTierPopDone] = useState(false);
   const [mestretDone, setMestretDone] = useState(false);
   useEffect(() => { setFireworksDone(false); setTierPopDone(false); setMestretDone(false); }, [card?.fr, card?.reverse]);
@@ -205,7 +212,7 @@ export default function DagensExerciseScreen({
   );
 
   if (phase === 0 && !topic) return (
-    <DagensIntroPhase words={dailyWords} speak={speak} onDone={onStartExercise} icon={icon} title={title} onBack={onBack} screen={screen} showWords={showWords} onNav={onNav} exerciseRounds={exerciseRounds} autoPlay={autoPlay} onToggleAutoPlay={onToggleAutoPlay} onSkipWord={onSkipWord} />
+    <DagensIntroPhase words={dailyWords} speak={speak} onDone={onStartExercise} icon={icon} title={title} onBack={onBack} screen={screen} showWords={showWords} onNav={onNav} exerciseRounds={exerciseRounds} autoPlay={autoPlay} onToggleAutoPlay={onToggleAutoPlay} onSkipWord={onSkipWord} memoryAid={memoryAidOn} />
   );
 
   if (phase === 0 && topic && topicIntroDone) return (

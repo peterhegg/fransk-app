@@ -12,6 +12,7 @@ import {
 } from "./content.js";
 import { getActiveLang } from "./languages/index.js";
 import { applyStreakTouch, lostStreak, STREAK_ANSWERS } from "./habit/streak.js";
+import { recordAidAnswer } from "./memory-aid/index.js";
 
 // --- Goal helpers ---
 export function getOrderedGoals(customOrder) {
@@ -629,6 +630,7 @@ export function logWordAnswer(fr, no, phonetic, pointsBefore, pointsAfter, resul
     localStorage.setItem(TODAYS_ANSWERS_KEY, JSON.stringify({ date: today, entries }));
   } catch {}
   if (result === "wrong" || result === "close") logWordError(fr, no, phonetic);
+  recordAidAnswer(fr, result); // no-op unless the Huskehjelp prototype is on
 }
 
 // ─── Word error history (10-day rolling) ─────────────────────────────────────
