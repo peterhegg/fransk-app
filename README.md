@@ -22,6 +22,8 @@ npm run lint     # ESLint
 npm test         # vitest (app + Worker)
 ```
 
+Appen ligger under base-stien `/fransk-app/` (se `vite.config.js`). Dev-server: **http://localhost:5173/fransk-app/** — `http://localhost:5173/` alene viser ikke appen. `.claude/launch.json` starter serveren med `--strictPort` på 5173 (feiler heller enn å falle til 5174 hvis porten er opptatt); naviger til `/fransk-app/` etter oppstart.
+
 ## Miljøvariabler og secrets
 
 | Navn | Hvor | Bruk |
