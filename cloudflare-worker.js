@@ -701,7 +701,7 @@ async function hkdf(ikm, salt, info, length) {
   return okm.slice(0, length);
 }
 
-async function makeVapidJwt(endpoint, env) {
+export async function makeVapidJwt(endpoint, env) {
   const audience = new URL(endpoint).origin;
   const exp = Math.floor(Date.now() / 1000) + 43200;
   const toB64 = obj => btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
@@ -716,7 +716,7 @@ async function makeVapidJwt(endpoint, env) {
   return `vapid t=${unsignedToken}.${b64urlEncode(sig)},k=${env.VAPID_PUBLIC_KEY}`;
 }
 
-async function encryptPushPayload(payloadObj, sub) {
+export async function encryptPushPayload(payloadObj, sub) {
   const uaPub = b64urlDecode(sub.keys.p256dh);
   const authSecret = b64urlDecode(sub.keys.auth);
   const payloadBytes = new TextEncoder().encode(JSON.stringify(payloadObj));
@@ -796,6 +796,23 @@ async function handlePushSubscribe(body, env, corsHeaders) {
   return new Response("OK", { status: 200, headers: corsHeaders });
 }
 
+// Diagnostic: send one notification right now and report exactly where it fails.
+export async function handlePushTest(body, env, corsHeaders) {
+  const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  if (!body?.endpoint || !isPushEndpoint(body.endpoint)) return json({ ok: false, code: "bad_request" }, 400);
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return json({ ok: false, code: "no_vapid" });
+  const key = `push:sub:${b64urlEncode(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.endpoint))))}`;
+  let sub;
+  try { const raw = await env.RATE_LIMIT_KV.get(key); sub = raw ? JSON.parse(raw) : null; } catch { return json({ ok: false, code: "storage" }, 503); }
+  if (!sub) return json({ ok: false, code: "not_subscribed" });
+  try {
+    const res = await sendPush(sub, { title: sub.brand || "L'Atelier", body: "Testvarsel: påminnelser fungerer.", icon: "/fransk-app/icon-192.png" }, env);
+    if (res.status === 404 || res.status === 410) { await env.RATE_LIMIT_KV.delete(key); return json({ ok: false, code: "expired" }); }
+    if (res.status >= 200 && res.status < 300) return json({ ok: true, code: "sent" });
+    return json({ ok: false, code: "push_rejected", status: res.status });
+  } catch { return json({ ok: false, code: "send_failed" }); }
+}
+
 async function handlePushUnsubscribe(body, env, corsHeaders) {
   if (!body?.endpoint) return new Response("Bad request", { status: 400, headers: corsHeaders });
   const key = `push:sub:${b64urlEncode(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.endpoint))))}`;
@@ -813,14 +830,39 @@ function currentOsloHourLabel() {
   return `${hh}:00`;
 }
 
-async function goalReachedToday(env, widgetUuid) {
-  if (!widgetUuid) return false;
+// Keep in sync with src/habit/readiness.js (INTERVIEW_DATE).
+const INTERVIEW_DATE = "2027-05-30";
+
+export function daysToInterview(today = osloDateStr(), date = INTERVIEW_DATE) {
+  const t = (d) => { const [y, m, day] = d.split("-").map(Number); return Date.UTC(y, m - 1, day); };
+  return Math.round((t(date) - t(today)) / 86400000);
+}
+
+// Last synced widget data for a subscriber (or null). Only trusted for "today".
+async function loadWidgetToday(env, widgetUuid) {
+  if (!widgetUuid) return null;
   try {
     const raw = await env.RATE_LIMIT_KV.get(`widget:${widgetUuid}`);
-    if (!raw) return false;
+    if (!raw) return null;
     const w = JSON.parse(raw);
-    return osloDateStr(new Date(w.updatedAt)) === osloDateStr() && w.todayAnswers >= w.dailyGoal;
-  } catch { return false; }
+    return osloDateStr(new Date(w.updatedAt)) === osloDateStr() ? w : null;
+  } catch { return null; }
+}
+
+// Done = Dagens økt finished (sessionDone) or the answer goal reached.
+export function dayIsDone(w) {
+  return !!w && (w.sessionDone === true || (w.dailyGoal > 0 && w.todayAnswers >= w.dailyGoal));
+}
+
+// Reminder text. Varies by day so it does not read like the same nag every evening.
+export function reminderBody(w, today = osloDateStr()) {
+  const days = daysToInterview(today, /^\d{4}-\d{2}-\d{2}$/.test(w?.interviewDate) ? w.interviewDate : INTERVIEW_DATE);
+  const streak = w?.streak || 0;
+  const dayNo = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86400000);
+  const countdown = days > 1 ? `${days} dager til intervjuet.` : days === 1 ? "1 dag til intervjuet." : "";
+  if (streak >= 2 && dayNo % 2 === 0) return `Streaken din på ${streak} dager trenger dagens økt. 10 minutter holder.`;
+  if (countdown) return `${countdown} Dagens økt tar 10–15 minutter.`;
+  return "Dagens økt venter. 10–15 minutter holder.";
 }
 
 async function sendStreakReminders(env) {
@@ -835,10 +877,11 @@ async function sendStreakReminders(env) {
       try {
         const sub = JSON.parse(raw);
         if ((sub.scheduledTime || "20:00") !== nowLabel) continue;
-        if (await goalReachedToday(env, sub.widgetUuid)) continue;
+        const w = await loadWidgetToday(env, sub.widgetUuid);
+        if (dayIsDone(w)) continue;
         const payload = {
           title: sub.brand || "L'Atelier",
-          body: "Dagens øvelse venter — bare noen minutter holder.",
+          body: reminderBody(w),
           icon: "/fransk-app/icon-192.png",
         };
         const res = await sendPush(sub, payload, env);
@@ -854,7 +897,7 @@ async function sendStreakReminders(env) {
 // ── Widget ────────────────────────────────────────────────────────────────────
 
 async function handleWidgetSync(body, env, corsHeaders) {
-  const { uuid, streak, todayAnswers, dailyGoal, dagensDone } = body || {};
+  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone, interviewDate } = body || {};
   if (!uuid || !/^[a-f0-9]{24}$/.test(uuid)) {
     return new Response(JSON.stringify({ error: "Bad request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
@@ -863,6 +906,8 @@ async function handleWidgetSync(body, env, corsHeaders) {
     todayAnswers: Math.max(0, parseInt(todayAnswers) || 0),
     dailyGoal: Math.max(1, parseInt(dailyGoal) || 20),
     dagensDone: !!dagensDone,
+    sessionDone: sessionDone === true,
+    interviewDate: /^\d{4}-\d{2}-\d{2}$/.test(interviewDate) ? interviewDate : undefined,
     updatedAt: Date.now(),
   };
   try {
@@ -1056,6 +1101,7 @@ async function handleRequest(request, env, ctx) {
     // Routes that never call the Anthropic API — dispatch before budget/rate
     // gating so they can't be blocked by AI usage limits that don't apply to them.
     if (pathname === "/push/subscribe") return handlePushSubscribe(body, env, corsHeaders);
+    if (pathname === "/push/test") return handlePushTest(body, env, corsHeaders);
     if (pathname === "/push/unsubscribe") return handlePushUnsubscribe(body, env, corsHeaders);
     if (pathname === "/widget/sync") return handleWidgetSync(body, env, corsHeaders);
 

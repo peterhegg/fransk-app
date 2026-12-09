@@ -7,7 +7,7 @@ import {
 import {
   loadWords, saveWords, loadGrammarWords, saveGrammarWords,
   loadGrammarProgress, saveGrammarProgress,
-  loadStreak, touchStreak, scheduleNext, shuffle,
+  loadStreak, touchStreak, scheduleNext, shuffle, getDue,
   getQuizOptions, checkQuizAnswer, todayStr,
   getTodaysGloseWords, getCurrentGrammarTopic,
   incrementAnswerCount, updateWordPoints,
@@ -84,6 +84,12 @@ function speak(text, rate = 0.85) {
   ttsSpeak(text, { rate });
 }
 
+import useDagensOkt from "./hooks/useDagensOkt.js";
+import { sessionDoneToday } from "./habit/dagensOkt.js";
+import { interviewDate } from "./habit/readiness.js";
+import { streakGoalMet } from "./habit/streak.js";
+import { DUE_MAX } from "./habit/dagensOkt.js";
+
 export default function App() {
   // --- Navigation ---
   const [screen, setScreen] = useState("home");
@@ -108,6 +114,7 @@ export default function App() {
   // the displayed pool never drops words from the bank.
   const gloseWords = (() => { const p = gloseGroup ? words.filter(w => (w.goal || "core") === gloseGroup) : words; return p.length ? p : words; })();
   const gramWords = (() => { const p = gramGroup ? grammarWords.filter(w => w.topicId === gramGroup) : grammarWords; return p.length ? p : grammarWords; })();
+  const [oktIntervju, setOktIntervju] = useState(false); // Dagens økt opened the interview practice
   const [streak, setStreak] = useState(() => loadStreak().current);
   const [sessionMsgs, setSessionMsgs] = useState(() => { try { const s = JSON.parse(localStorage.getItem("fransk-session-msgs") || "{}"); return s.date === todayStr() ? (s.count || 0) : 0; } catch { return 0; } });
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -472,6 +479,18 @@ export default function App() {
     setScreen("glose");
   };
 
+  // Dagens økt, step 1: only words that are due, oldest first, capped for a ~4 min step.
+  const startGloseDue = () => {
+    const due = getDue(words).sort((x, y) => (x.nextReview || 0) - (y.nextReview || 0)).slice(0, DUE_MAX);
+    if (!due.length) { startGlose(); return; }
+    gloseChoiceCountRef.current = 0;
+    const q = shuffle(due).map(w => Math.random() < 0.5 ? { ...w, reverse: true } : w);
+    setGloseQueue(q); setGloseCard(q[0]);
+    setGloseOptions(getQuizOptions(q[0], words, !!q[0].reverse)); setGloseMode(pickMode(gloseChoiceCountRef));
+    setGloseInput(""); setGloseChecked(false); setGloseResult(""); setGloseStats({ correct: 0, wrong: 0 }); setGloseHistory([]);
+    setScreen("glose");
+  };
+
   const startGloseTier = (tiers) => {
     const pool = gloseGroup ? words.filter(w => (w.goal || "core") === gloseGroup) : words;
     const filtered = pool.filter(w => tiers.includes(getWordTier(w.points || 0)));
@@ -506,7 +525,9 @@ export default function App() {
   };
 
   const startMode = id => {
-    if (id === "dagens-glose") startDagensGlose();
+    if (id === "okt-due") startGloseDue();
+    else if (id === "okt-question") { setOktIntervju(true); setScreen("intervju"); }
+    else if (id === "dagens-glose") startDagensGlose();
     else if (id === "glose") startGlose();
     else if (id === "glose-tier-0") startGloseTier([0]);
     else if (id === "glose-tier-1-2") startGloseTier([1, 2]);
@@ -533,7 +554,7 @@ export default function App() {
     else if (id === "kategorisortering") setScreen("kategorisortering");
     else if (id === "ordstokken") setScreen("ordstokken");
     else if (id === "rollespill") setScreen("rollespill");
-    else if (id === "intervju") setScreen("intervju");
+    else if (id === "intervju") { setOktIntervju(false); setScreen("intervju"); }
     else if (id === "kryssord") setScreen("kryssord");
     else if (id === "historiediktat") setScreen("historiediktat");
     else if (id === "sudoku") setScreen("sudoku");
@@ -779,6 +800,8 @@ export default function App() {
         todayAnswers: entry?.answers || 0,
         dailyGoal: profile.dailyGoal || 20,
         dagensDone,
+        sessionDone: sessionDoneToday(todayStr()),
+        interviewDate: interviewDate(),
       };
       fetch(PROXY_URL + "/widget/sync", {
         method: "POST",
@@ -792,9 +815,8 @@ export default function App() {
   const maybeTouchStreak = () => {
     const entry = loadActivityLog().find(e => e.date === todayStr());
     const profile = loadUserProfile();
-    const dailyGoal = profile.dailyGoal || 150;
-    const sentenceGoal = profile.sentenceGoal || 5;
-    if (entry && entry.answers >= dailyGoal && (entry.sentences || 0) >= sentenceGoal) {
+    // Streak counts when Dagens økt is finished or the (reachable) answer goal is met.
+    if (streakGoalMet({ answers: entry?.answers || 0, sessionDone: sessionDoneToday(todayStr()), goal: profile.dailyGoal })) {
       const newStreak = touchStreak();
       setStreak(newStreak);
       syncWidgetData(newStreak);
@@ -805,6 +827,13 @@ export default function App() {
     if (screen === "home") maybeTouchStreak();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen]);
+
+  // --- Dagens økt (guided daily session). French only: question bank and vocab are French. ---
+  const okt = useDagensOkt({ enabled: langId === "fr", words, screen, launch: (m) => { launchSrcRef.current = "home"; startMode(m); } });
+  useEffect(() => {
+    if (okt.session && okt.session.finishedAt != null) maybeTouchStreak();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [okt.session?.finishedAt]);
 
   // --- Session bump (called by all quiz submit handlers) ---
   const bumpSession = (type = "vocab") => {
@@ -1036,7 +1065,7 @@ export default function App() {
   );
 
   if (screen === "intervju") return (
-    <InterviewScreen onBack={() => setScreen("snakk")} onComplete={maybeTouchStreak} {...navProps} />
+    <InterviewScreen key={oktIntervju ? "okt" : "hub"} initialView={oktIntervju ? "practice" : "hub"} onBack={() => setScreen(oktIntervju ? "home" : "snakk")} onComplete={maybeTouchStreak} {...navProps} />
   );
 
   if (screen === "kryssord") return (
@@ -1083,7 +1112,7 @@ export default function App() {
     <>
       {streakLost > 0 && <StreakTaptModal lostStreak={streakLost} onClose={() => setStreakLost(0)} />}
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <HomeScreen words={words} setWords={setWords} grammarWords={grammarWords} streak={streak} sessionMsgs={sessionMsgs} onStart={(id) => { launchSrcRef.current = "home"; startMode(id); }} noWordsMsg={noWordsMsg} dagensLoading={dagensLoading} isOnline={isOnline} offlineBanner={offlineBanner} onShowWords={() => setBankScreen("bank")} onProfileSave={p => { setExerciseRounds(p.exerciseRounds || 5); setAutoPlay(p.autoPlay ?? false); }} tutorPrefs={tutorPrefs} onTutorPrefsChange={updateTutorPrefs} langId={langId} onLangChange={setLang} {...navProps} />
+      <HomeScreen okt={langId === "fr" ? okt : null} words={words} setWords={setWords} grammarWords={grammarWords} streak={streak} sessionMsgs={sessionMsgs} onStart={(id) => { launchSrcRef.current = "home"; startMode(id); }} noWordsMsg={noWordsMsg} dagensLoading={dagensLoading} isOnline={isOnline} offlineBanner={offlineBanner} onShowWords={() => setBankScreen("bank")} onProfileSave={p => { setExerciseRounds(p.exerciseRounds || 5); setAutoPlay(p.autoPlay ?? false); }} tutorPrefs={tutorPrefs} onTutorPrefsChange={updateTutorPrefs} langId={langId} onLangChange={setLang} {...navProps} />
     </>
   );
 }

@@ -30,7 +30,7 @@ describe("touchStreak", () => {
     expect(touchStreak()).toBe(1);
     vi.setSystemTime(new Date(2026, 5, 2, 12));
     expect(touchStreak()).toBe(2);
-    vi.setSystemTime(new Date(2026, 5, 4, 12));
+    vi.setSystemTime(new Date(2026, 5, 5, 12));
     expect(touchStreak()).toBe(1);
     expect(loadStreak().current).toBe(1);
   });

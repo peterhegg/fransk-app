@@ -2,7 +2,7 @@ import { speak as ttsSpeak } from "../tts.js";
 import { useState, useRef, useEffect } from "react";
 import Tutor, { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
-import { usePushSubscription, syncPushSubscription } from "../hooks/usePushSubscription.js";
+import { usePushSubscription, syncPushSubscription, sendTestPush } from "../hooks/usePushSubscription.js";
 import OnboardingScreen from "./OnboardingScreen.jsx";
 import { MODES, DAGENS_GLOSE_KEY, MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
 import { GRAMMAR_TOPICS, VOCAB_GOALS, VOCAB_CAT_ORDER, VOCAB_CAT_MAP, ORDMESTER_GOALS, dateLocale, greeting, brand, modeImages as MODE_IMAGES, goalImages } from "../content.js";
@@ -16,6 +16,8 @@ import LanguagePicker from "../components/LanguagePicker.jsx";
 import WordDetailModal from "../components/WordDetailModal.jsx";
 import { exportBackup, parseBackup, restoreBackup } from "../backup.js";
 import { photo } from "../photos.js";
+import DagensOktCard from "../components/habit/DagensOktCard.jsx";
+import InterviewCountdown from "../components/habit/InterviewCountdown.jsx";
 
 // MODE_IMAGES now comes from the active language (imported above).
 // Goals without an entry (or whose image fails to load) fall back to a CSS gradient.
@@ -590,6 +592,7 @@ function BackupSection() {
 function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggleTutorVisibility }) {
   const [profile, setProfile] = useState(() => loadUserProfile());
   const set = (k, v) => setProfile(p => ({ ...p, [k]: v }));
+  const [pushTest, setPushTest] = useState("");
   const { enabled: pushEnabled, loading: pushLoading, supported: pushSupported, error: pushError, toggle: togglePush } = usePushSubscription();
 
   return (
@@ -631,6 +634,13 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
               </button>
             </div>
             {pushError && <div role="alert" style={{ fontSize: 12, color: "var(--color-error)", marginTop: 8 }}>{pushError}</div>}
+            {pushEnabled && (
+              <div style={{ marginTop: 10 }}>
+                <button onClick={async () => { setPushTest("Sender …"); setPushTest(await sendTestPush()); }}
+                  style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 14, cursor: "pointer" }}>Send testvarsel nå</button>
+                {pushTest && <div role="status" style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 6, lineHeight: 1.4 }}>{pushTest}</div>}
+              </div>
+            )}
             <div style={{ marginTop: 10 }}>
               <div style={{ fontSize: 11, color: "var(--text-subtle)", marginBottom: 6 }}>Tidspunkt</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
@@ -722,9 +732,9 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>Daglig mål (svar per dag)</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {[50, 100, 150, 200, 250].map(n => (
+            {[20, 40, 60, 100, 150].map(n => (
               <button key={n} onClick={() => set("dailyGoal", n)}
-                style={{ flex: "1 1 auto", minWidth: 44, background: (profile.dailyGoal || 150) === n ? "rgba(230,211,168,0.18)" : "var(--bg)", border: `1px solid ${(profile.dailyGoal || 150) === n ? "rgba(230,211,168,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "10px 8px", cursor: "pointer", fontSize: 13, fontWeight: 600, color: (profile.dailyGoal || 150) === n ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
+                style={{ flex: "1 1 auto", minWidth: 44, background: (profile.dailyGoal || 40) === n ? "rgba(230,211,168,0.18)" : "var(--bg)", border: `1px solid ${(profile.dailyGoal || 40) === n ? "rgba(230,211,168,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "10px 8px", cursor: "pointer", fontSize: 13, fontWeight: 600, color: (profile.dailyGoal || 40) === n ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
                 {n}
               </button>
             ))}
@@ -732,7 +742,7 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
         </div>
 
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 }}>Setningstrening (til streak)</div>
+          <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 }}>Setningstrening</div>
           <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 6, lineHeight: 1.4 }}>Bygg setningen · Ordstokken · Oversett setningen · Si setningen · Historiediktat</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {[5, 10, 15, 20, 25].map(n => (
@@ -914,7 +924,7 @@ function ConfettiBlast({ streak, onDone }) {
   );
 }
 
-export default function HomeScreen({ words, setWords, grammarWords, streak, sessionMsgs, onStart, noWordsMsg, dagensLoading, isOnline, offlineBanner, screen, showWords, onNav, onShowWords, onProfileSave, tutorPrefs, onTutorPrefsChange, langId, onLangChange }) {
+export default function HomeScreen({ okt, words, setWords, grammarWords, streak, sessionMsgs, onStart, noWordsMsg, dagensLoading, isOnline, offlineBanner, screen, showWords, onNav, onShowWords, onProfileSave, tutorPrefs, onTutorPrefsChange, langId, onLangChange }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [selectedWord, setSelectedWord] = useState(null);
@@ -969,7 +979,7 @@ export default function HomeScreen({ words, setWords, grammarWords, streak, sess
       }).slice(0, 20)
     : [];
 
-  const dailyGoal = profile.dailyGoal || 150;
+  const dailyGoal = profile.dailyGoal || 40;
   const sentenceGoal = profile.sentenceGoal || 5;
   const answerCount = loadAnswerCount();
   const todayLog = loadActivityLog().find(e => e.date === todayStr());
@@ -1134,6 +1144,14 @@ export default function HomeScreen({ words, setWords, grammarWords, streak, sess
             <LanguagePicker langId={langId || "fr"} setLang={onLangChange} />
           </div>
         </div>
+
+        {okt && (
+          <>
+            <DagensOktCard session={okt.session} dueCount={dueCount} dagensDone={!!dagensDone} hasWords={words.length > 0} hasQuestion streak={streak}
+              onStart={okt.start} onResume={okt.resume} onSkip={okt.skip} />
+            <InterviewCountdown words={words} />
+          </>
+        )}
 
         {/* Tutor greeting */}
         <div style={{ padding: "0 22px 14px" }}>

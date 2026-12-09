@@ -19,9 +19,10 @@ const chip = (ready, score) => ready
 
 const smallBtn = { minHeight: 48, padding: "0 16px", borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, cursor: "pointer" };
 
-export default function QuestionPractice({ onBack, onComplete }) {
+export default function QuestionPractice({ onBack, onComplete, autoStart = false }) {
   const [progress, setProgress] = useState(loadPracticeProgress);
-  const [currentId, setCurrentId] = useState(null);
+  // autoStart (Dagens økt): open the next question that is not ready yet straight away.
+  const [currentId, setCurrentId] = useState(() => (autoStart ? nextQuestionToPractice(QUESTIONS, loadPracticeProgress())?.id ?? null : null));
   const [showNo, setShowNo] = useState(false);
   const [coachDown, setCoachDown] = useState(() => (recordingSupported() ? null : "unsupported"));
   const [outcome, setOutcome] = useState(null);   // { score, ready, justReady }

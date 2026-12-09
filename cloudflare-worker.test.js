@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import worker from "./cloudflare-worker.js";
+import worker, { handlePushTest, dayIsDone, reminderBody, daysToInterview } from "./cloudflare-worker.js";
 
 const ORIGIN = "https://peterhegg.github.io";
 
@@ -526,5 +526,46 @@ describe("/pronounce/coach", () => {
     upstream.mockResolvedValueOnce(new Response(JSON.stringify({ content: [{ type: "text", text: "Bra jobbet!" }] })));
     const res = await worker.fetch(post("/pronounce/coach", coachBody), makeEnv(), ctx);
     expect(await res.json()).toEqual({ summary: "", tips: [] });
+  });
+});
+
+describe("push test diagnostic", () => {
+  const cors = {};
+  const ep = "https://fcm.googleapis.com/fcm/send/abc";
+  it("reports missing VAPID secrets", async () => {
+    const r = await handlePushTest({ endpoint: ep }, makeEnv(), cors);
+    expect((await r.json()).code).toBe("no_vapid");
+  });
+  it("reports an unknown subscription", async () => {
+    const env = { ...makeEnv(), VAPID_PUBLIC_KEY: "x", VAPID_PRIVATE_KEY: "y" };
+    const r = await handlePushTest({ endpoint: ep }, env, cors);
+    expect((await r.json()).code).toBe("not_subscribed");
+  });
+  it("rejects non-push endpoints", async () => {
+    const r = await handlePushTest({ endpoint: "https://evil.example/x" }, makeEnv(), cors);
+    expect(r.status).toBe(400);
+  });
+});
+
+describe("push reminder content", () => {
+  it("counts days to the interview", () => {
+    expect(daysToInterview("2027-05-29")).toBe(1);
+    expect(daysToInterview("2026-12-09")).toBe(172)
+    expect(daysToInterview("2026-12-09", "2027-06-05")).toBe(178);
+  });
+  it("treats a finished session or a reached answer goal as done", () => {
+    expect(dayIsDone(null)).toBe(false);
+    expect(dayIsDone({ sessionDone: true, todayAnswers: 0, dailyGoal: 40 })).toBe(true);
+    expect(dayIsDone({ todayAnswers: 40, dailyGoal: 40 })).toBe(true);
+    expect(dayIsDone({ todayAnswers: 5, dailyGoal: 40 })).toBe(false);
+  });
+  it("mentions the streak on some days and the countdown on others", () => {
+    const w = { streak: 9 };
+    const bodies = new Set(["2026-12-08", "2026-12-09"].map(d => reminderBody(w, d)));
+    expect([...bodies].some(b => b.includes("9 dager"))).toBe(true);
+    expect([...bodies].some(b => b.includes("dager til intervjuet"))).toBe(true);
+  });
+  it("falls back to a plain nudge after the interview date", () => {
+    expect(reminderBody(null, "2027-06-10")).toBe("Dagens økt venter. 10–15 minutter holder.");
   });
 });

@@ -271,9 +271,9 @@ describe("touchStreak", () => {
   it("resets to 1 after a missed day and restarts the start date", () => {
     setDay(2026, 6, 1); touchStreak();
     setDay(2026, 6, 2); touchStreak();
-    setDay(2026, 6, 4);
+    setDay(2026, 6, 5); // two missed days: beyond the weekly forgiveness
     expect(touchStreak()).toBe(1);
-    expect(loadStreak()).toEqual({ current: 1, lastDate: "2026-06-04", startDate: "2026-06-04" });
+    expect(loadStreak()).toEqual({ current: 1, lastDate: "2026-06-05", startDate: "2026-06-05" });
   });
   it("records the best streak while it grows and keeps it after a break", () => {
     setDay(2026, 6, 1); touchStreak();
@@ -318,9 +318,13 @@ describe("checkStreakBroken", () => {
     store(5, "2026-06-09");
     expect(checkStreakBroken()).toBe(0);
   });
-  it("returns the lost length once a full day has been missed", () => {
-    store(5, "2026-06-08");
+  it("returns the lost length once two days have been missed", () => {
+    store(5, "2026-06-07");
     expect(checkStreakBroken()).toBe(5);
+  });
+  it("forgives a single missed day", () => {
+    store(5, "2026-06-08");
+    expect(checkStreakBroken()).toBe(0);
   });
   it("does not report a lost streak of 1 or 0", () => {
     store(1, "2026-06-01");
