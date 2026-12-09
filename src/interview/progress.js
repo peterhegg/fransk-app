@@ -104,3 +104,72 @@ export function sessionStats(list) {
     last: list.length ? list[list.length - 1].t : null,
   };
 }
+
+// ── Question practice: "ready" status ────────────────────────────────────────
+// A question becomes ready after two scored attempts in a row at or above
+// READY_SCORE (a lucky single score is not enough). Ready is sticky: it is only
+// lost if a later attempt falls below REGRESS_SCORE, i.e. a real regression
+// rather than a normal off day. Only real pronunciation scores count; the
+// browser-recognition fallback never produces one.
+export const PRACTICE_KEY = "fransk-interview-practice";
+export const READY_SCORE = 75;
+export const READY_STREAK = 2;
+export const REGRESS_SCORE = 60;
+const RECENT = 5;
+
+export function loadPracticeProgress() {
+  const m = readJson(PRACTICE_KEY, {});
+  return isMap(m) ? m : {};
+}
+export const savePracticeProgress = (m) => writeJson(PRACTICE_KEY, m);
+
+export const isQuestionReady = (entry) => !!entry && entry.ready === true;
+
+// Pure. Non-numeric scores (no score from the coach) leave the map untouched.
+export function recordPracticeAttempt(map, id, score, now = Date.now()) {
+  if (typeof score !== "number" || !Number.isFinite(score)) return map;
+  const s = Math.round(score);
+  const prev = isMap(map[id]) ? map[id] : { attempts: 0, best: 0, recent: [], ready: false };
+  const recent = [...(Array.isArray(prev.recent) ? prev.recent : []), s].slice(-RECENT);
+  const lastN = recent.slice(-READY_STREAK);
+  const earned = lastN.length === READY_STREAK && lastN.every(x => x >= READY_SCORE);
+  const ready = prev.ready ? s >= REGRESS_SCORE : earned;
+  return {
+    ...map,
+    [id]: {
+      attempts: (prev.attempts || 0) + 1, best: Math.max(prev.best || 0, s), last: s, recent, ready,
+      readyAt: ready ? (prev.ready && prev.readyAt ? prev.readyAt : now) : null, t: now,
+    },
+  };
+}
+
+// Good attempts still needed in a row before the question is ready (0 when ready).
+export function attemptsToReady(entry) {
+  if (isQuestionReady(entry)) return 0;
+  const recent = Array.isArray(entry?.recent) ? entry.recent : [];
+  let streak = 0;
+  for (let i = recent.length - 1; i >= 0 && recent[i] >= READY_SCORE; i--) streak++;
+  return Math.max(0, READY_STREAK - streak);
+}
+
+export function practiceStats(questions, map) {
+  let ready = 0, practised = 0;
+  for (const q of questions) {
+    const e = map[q.id];
+    if (!isMap(e)) continue;
+    practised++;
+    if (isQuestionReady(e)) ready++;
+  }
+  const total = questions.length;
+  return { total, ready, practised, percent: total ? Math.round((ready / total) * 100) : 0 };
+}
+
+// The next question that is not ready yet, after `afterId` (wrapping); null when all are ready.
+export function nextQuestionToPractice(questions, map, afterId = null) {
+  const start = afterId ? questions.findIndex(q => q.id === afterId) + 1 : 0;
+  for (let i = 0; i < questions.length; i++) {
+    const q = questions[(start + i) % questions.length];
+    if (q.id !== afterId && !isQuestionReady(map[q.id])) return q;
+  }
+  return null;
+}

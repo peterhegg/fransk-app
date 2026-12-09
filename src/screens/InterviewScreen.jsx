@@ -1,11 +1,13 @@
 import { useState, lazy, Suspense } from "react";
 import BottomNav from "../components/BottomNav.jsx";
-import { IcoArrow, IcoChat, IcoSpeak } from "../components/Icons.jsx";
+import { IcoArrow, IcoChat, IcoSpeak, IcoMic } from "../components/Icons.jsx";
 import { brand } from "../content.js";
 import { REPAIR_PHRASES } from "../interview/phrases.js";
-import { loadPhraseProgress, phraseStats, loadInterviewSessions, sessionStats } from "../interview/progress.js";
+import { loadPhraseProgress, phraseStats, loadInterviewSessions, sessionStats, loadPracticeProgress, practiceStats } from "../interview/progress.js";
+import { QUESTIONS } from "../interview/questions.js";
 
 const RepairPhrasesDrill = lazy(() => import("../interview/RepairPhrasesDrill.jsx"));
+const QuestionPractice = lazy(() => import("../interview/QuestionPractice.jsx"));
 const InterviewSimulator = lazy(() => import("../interview/InterviewSimulator.jsx"));
 
 // Interview hub — entry point from Snakk. Each mode is a view inside this screen so App.jsx
@@ -22,6 +24,14 @@ export default function InterviewScreen({ onBack, onComplete, ...navProps }) {
     );
   }
 
+  if (view === "practice") {
+    return (
+      <Suspense fallback={<div style={{ padding: 40, color: "var(--text-subtle)" }}>Laster …</div>}>
+        <QuestionPractice onBack={toHub} onComplete={onComplete} />
+      </Suspense>
+    );
+  }
+
   if (view === "simulator") {
     return (
       <Suspense fallback={<div style={{ padding: 40, color: "var(--text-subtle)" }}>Laster …</div>}>
@@ -31,9 +41,11 @@ export default function InterviewScreen({ onBack, onComplete, ...navProps }) {
   }
 
   const sessions = sessionStats(loadInterviewSessions());
+  const qs = practiceStats(QUESTIONS, loadPracticeProgress());
   const ps = phraseStats(REPAIR_PHRASES, loadPhraseProgress());
   const entries = [
     { id: "simulator", label: "Intervjusimulator", sub: sessions.count ? `Intervju en fiktiv forfatter. ${sessions.count} gjennomført` : "Intervju en fiktiv forfatter på fransk", Icon: IcoSpeak },
+    { id: "practice", label: "Spørsmålstrening", sub: `Si spørsmålene høyt og få uttalescore. ${qs.ready} av ${qs.total} klare`, Icon: IcoMic },
     { id: "phrases", label: "Reparasjonsfraser", sub: `«Kan du gjenta?» og mer. ${ps.known} av ${ps.total} sitter`, Icon: IcoChat },
   ];
 

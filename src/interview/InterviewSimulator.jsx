@@ -5,7 +5,7 @@ import { useVoiceRecognition, micErrorText } from "../hooks/useVoiceRecognition.
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
 import { logVoiceSession, logGameSession } from "../utils.jsx";
 import { QUESTIONS, QUESTION_GROUPS } from "./questions.js";
-import { logInterviewSession, loadInterviewSessions } from "./progress.js";
+import { logInterviewSession, loadInterviewSessions, loadPracticeProgress, isQuestionReady } from "./progress.js";
 import {
   requestTurn, requestFeedback, OPENING, PERSONA_NAME, LEVELS, SOFT_TURN_LIMIT, MIN_TURNS_FOR_FEEDBACK,
 } from "./simulator.js";
@@ -30,6 +30,7 @@ const pillOn = { ...control, background: "var(--accent-bg)", borderColor: "var(-
 function QuestionPicker({ onPick, onClose, help }) {
   const [group, setGroup] = useState(QUESTION_GROUPS[0].id);
   const items = QUESTIONS.filter(q => q.group === group);
+  const [practice] = useState(loadPracticeProgress);
   return (
     <div role="dialog" aria-label="Velg spørsmål" style={{ position: "fixed", inset: 0, zIndex: 300, background: "var(--bg)", display: "flex", flexDirection: "column", fontFamily: "var(--font-body)", color: "var(--text)" }}>
       <GameHeader onBack={onClose} backLabel="Lukk" title="Velg spørsmål" />
@@ -41,7 +42,7 @@ function QuestionPicker({ onPick, onClose, help }) {
       <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 24px", display: "flex", flexDirection: "column", gap: 10 }}>
         {items.map(q => (
           <button key={q.id} onClick={() => onPick(q)} className="press" style={{ textAlign: "left", minHeight: 64, padding: "14px 16px", borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontFamily: "var(--font-body)", cursor: "pointer" }}>
-            <div style={{ fontSize: 18, lineHeight: 1.4 }}>{q.fr}</div>
+            <div style={{ fontSize: 18, lineHeight: 1.4 }}>{q.fr}{isQuestionReady(practice[q.id]) && <span aria-label="Klar" style={{ color: "var(--color-success)", marginLeft: 8, fontSize: 15 }}>✓ klar</span>}</div>
             {help && <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 4 }}>{q.no}</div>}
           </button>
         ))}
