@@ -95,6 +95,8 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
   useEffect(() => {
     if (!revealed) return;
     const onKey = (e) => {
+      // Also required: React may attach this listener while the submitting Enter (target: the
+      // answer input) is still bubbling, so that event must be ignored here.
       if (e.key !== "Enter" || e.repeat || e.target.closest?.("button, input, textarea")) return;
       e.preventDefault();
       nextRef.current();
@@ -172,15 +174,14 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
           )}
 
           {checked && (
-            <div role="status" style={{
+            <div style={{
               borderRadius: 10, padding: "10px 12px", marginTop: 4,
               background: feedback.bg, border: `1px solid ${feedback.border}`,
               fontSize: 15, color: feedback.color, fontWeight: 500,
             }}>
               {result === "correct" ? `✓ Riktig: ${answer}`
                 : result === "close" ? `Nesten! ${input} → ${answer}`
-                : input.trim() ? `${input} → ${answer}. Du får ordet igjen snart.`
-                : `Svaret er ${answer}. Du får ordet igjen snart.`}
+                : `✗ ${input.trim() ? `${input} → ${answer}` : `Svaret er ${answer}`}.${card.retries < MAX_RETRIES ? " Du får ordet igjen snart." : ""}`}
             </div>
           )}
         </div>
