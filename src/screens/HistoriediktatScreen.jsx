@@ -1,5 +1,6 @@
 import { proxyFetch } from "../api.js";
-import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
+import { speak as ttsSpeak, stop as ttsStop, listeningRate } from "../tts.js";
+import { ListeningSpeedControl, useListeningSpeed } from "../components/AudioControls.jsx";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { getActiveLang } from "../languages/index.js";
 import { loadUserProfile, getActiveGoal, loadGoalOrder, logDailyAnswer, logSentenceAnswer, logGameSession } from "../utils.jsx";
@@ -69,6 +70,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
   const [inputs, setInputs]   = useState([]);
   const [results, setResults] = useState([]);
   const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useListeningSpeed();
   const inputRefs = useRef([]);
   const abortRef = useRef(null);
   const profile = loadUserProfile();
@@ -109,7 +111,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
   const playStory = () => {
     if (!story) return;
     setPlaying(true);
-    ttsSpeak(story.full, { rate: 0.78, onEnd: () => setPlaying(false) });
+    ttsSpeak(story.full, { rate: listeningRate(speed), onEnd: () => setPlaying(false) });
   };
 
   const stopPlay = () => { ttsStop(); setPlaying(false); };
@@ -206,6 +208,8 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
         <Waveform active={playing} />
 
         <AudioButton playing={playing} onClick={playing ? stopPlay : playStory} />
+
+        <ListeningSpeedControl speed={speed} onChange={setSpeed} />
 
         <div style={{ fontSize: 12, color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>
           {playing ? "Spiller…" : "Trykk for å høre"}

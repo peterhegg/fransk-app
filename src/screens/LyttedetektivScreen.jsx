@@ -3,6 +3,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { shuffle, getQuizOptions, logGameSession, loadUserProfile } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
+import { ListeningSpeedControl, useListeningSpeed } from "../components/AudioControls.jsx";
+import { listeningRate } from "../tts.js";
 import { GameHeader, GameProgress, GameResult, LoadingState, OptionButton, AudioButton, Dock, PrimaryButton, GhostButton } from "../components/GameUI.jsx";
 
 const ROUNDS = 8;
@@ -83,6 +85,7 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
   const lockedRef = useRef(false);
   const hasSpokenRef = useRef(false);
   const abortRef = useRef(null);
+  const [speed, setSpeed] = useListeningSpeed();
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -90,8 +93,8 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
   const current = rounds[idx] || null;
 
   const playAudio = useCallback(() => {
-    if (current) speak(current.fr, gameMode === "ord" ? 0.75 : 0.8);
-  }, [current, speak, gameMode]);
+    if (current) speak(current.fr, listeningRate(speed));
+  }, [current, speak, speed]);
 
   useEffect(() => {
     if (phase === "play" && current && !hasSpokenRef.current) {
@@ -258,6 +261,7 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
             onClick={playAudio}
             onSlow={() => current && speak(current.fr, 0.45)}
           />
+          <ListeningSpeedControl speed={speed} onChange={setSpeed} />
           {showFeedback && (
             <div style={{ fontSize: 13, color: isCorrect ? "var(--color-success)" : "var(--color-error)", fontFamily: "var(--font-body)", fontWeight: 500, textAlign: "center" }}>
               {current.fr}
