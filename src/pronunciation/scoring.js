@@ -11,7 +11,7 @@ export function levelOf(score) {
 
 export const LEVEL_UI = {
   good: { icon: "✓", label: "bra", color: "var(--color-success)", bg: "var(--color-success-bg)", border: "var(--color-success-border)" },
-  ok: { icon: "~", label: "nesten", color: "#8a6410", bg: "rgba(198,152,56,0.16)", border: "rgba(198,152,56,0.55)" },
+  ok: { icon: "~", label: "nesten", color: "var(--text)", bg: "rgba(198,152,56,0.16)", border: "rgba(198,152,56,0.55)" },
   bad: { icon: "✗", label: "øv mer", color: "var(--color-error)", bg: "var(--color-error-bg)", border: "var(--color-error-border)" },
 };
 
@@ -35,7 +35,8 @@ export function summarize(result) {
 
 export function scoreSentence(summary) {
   if (summary.pron === null) return "Fikk ikke score";
-  if (summary.level === "good") return `Bra uttale! ${Math.round(summary.pron)}/100`;
+  // Wording starts with ✓ / Nesten / Ikke helt so a11y-live.js announces it.
+  if (summary.level === "good") return `✓ Bra uttale! ${Math.round(summary.pron)}/100`;
   if (summary.level === "ok") return `Nesten! ${Math.round(summary.pron)}/100`;
-  return `Prøv igjen. ${Math.round(summary.pron)}/100`;
+  return `Ikke helt. ${Math.round(summary.pron)}/100`;
 }

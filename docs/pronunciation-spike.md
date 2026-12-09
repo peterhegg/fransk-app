@@ -114,7 +114,14 @@ npx wrangler deploy
 
 (The app's `VITE_PROXY_URL` / `VITE_APP_TOKEN` stay as they are.)
 
-## Verified results (fill in after step C)
+## Verified locally without Azure (2026-12-09)
+
+- Chromium, fake microphone stream → `MediaRecorder` → `decodeAudioData` → WAV: header is RIFF/WAVE, 1 channel, 16000 Hz, 16-bit; a ~3 s clip is ≈ 96 KB (≈ 128 KB base64). Silence auto-stop fires.
+- Full UI flow against **mocked** `/pronounce` + `/pronounce/coach` responses: consent notice → record → word chips → per-word replay (Web Audio, so the page CSP needs no `media-src`) → coaching → weak-sounds panel → fallback banner on `azure_daily_limit`.
+- Worker routes: 13 unit tests with mocked Azure/Anthropic `fetch` (`cloudflare-worker.test.js`).
+- **Not verified:** real Azure request/response, real scores, latency, iOS Safari recording (mp4/AAC path), real Claude coaching text.
+
+## Verified against real Azure (fill in after step C)
 
 | Item | Result |
 |---|---|
