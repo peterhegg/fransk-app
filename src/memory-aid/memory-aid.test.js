@@ -1,11 +1,16 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
-  MEMORY_AIDS, isMemoryAidEnabled, getMemoryAid, hookText, saveCustomHook, wordGender,
+  MEMORY_AIDS, PREGENERATED_AIDS, isMemoryAidEnabled, getMemoryAid, hookText, saveCustomHook, wordGender,
   parseAidResponse, generateMemoryAid, markAidShown, recordAidAnswer, aidStats, formatAidStats, LOG_KEY,
 } from "./index.js";
 import { logWordAnswer } from "../utils.jsx";
 import { STATIC_VOCAB } from "../static_vocab.js";
 import { SERVICE_UNREACHABLE_MSG } from "../api.js";
+import { INTERVIEW_VOCAB } from "../interview/vocab.js";
+import { CORE_AID_ROWS } from "./pregenerated-core.js";
+import { TDF_AID_ROWS } from "./pregenerated-tdf.js";
+import { CORE2_AID_ROWS } from "./pregenerated-core2.js";
+import { INTERVIEW_AID_ROWS } from "./pregenerated-interview.js";
 
 const enable = (on = true) => localStorage.setItem("fransk-user-profile", JSON.stringify({ memoryAid: on }));
 const allVocab = Object.values(STATIC_VOCAB).flat();
@@ -35,11 +40,40 @@ describe("built-in aid map", () => {
   });
 });
 
+describe("pre-written aids", () => {
+  const rows = [...CORE_AID_ROWS, ...TDF_AID_ROWS, ...CORE2_AID_ROWS, ...INTERVIEW_AID_ROWS];
+  const known = new Set([...allVocab, ...INTERVIEW_VOCAB].map(w => w.fr));
+  it("every row is well-formed, unique, a real vocab word and not a hand-made aid", () => {
+    const seen = new Set();
+    for (const r of rows) {
+      expect(r, String(r[0])).toHaveLength(4);
+      const [fr, emoji, keyword, scene] = r;
+      expect(known.has(fr), fr).toBe(true);
+      expect(seen.has(fr), `duplicate ${fr}`).toBe(false);
+      expect(MEMORY_AIDS[fr], fr).toBeUndefined();
+      expect(typeof emoji).toBe("string");
+      expect(keyword && scene, fr).toBeTruthy();
+      seen.add(fr);
+    }
+    expect(Object.keys(PREGENERATED_AIDS)).toHaveLength(rows.length);
+  });
+  it("covers every single-word entry in core, tdf (except names), core2 and the interview list", () => {
+    const words = [...STATIC_VOCAB.core, ...STATIC_VOCAB.tdf, ...STATIC_VOCAB.core2, ...INTERVIEW_VOCAB]
+      .map(w => w.fr).filter(fr => !fr.includes(" ") && !/^[A-ZÉ]/.test(fr) && !["watt"].includes(fr));
+    const missing = words.filter(fr => !PREGENERATED_AIDS[fr] && !MEMORY_AIDS[fr]);
+    expect(missing).toEqual([]);
+  });
+  it("lookup returns a pre-written aid with source pregenerated", () => {
+    expect(getMemoryAid({ fr: "peloton" })).toMatchObject({ source: "pregenerated", emoji: "🚴" });
+    expect(getMemoryAid({ fr: "romancier" }).source).toBe("pregenerated");
+  });
+});
+
 describe("lookup", () => {
   it("returns built-in aid and null for abstract/unknown words", () => {
     expect(getMemoryAid({ fr: "pain" }).emoji).toBe("🥖");
     expect(getMemoryAid({ fr: "pain" }).source).toBe("builtin");
-    expect(getMemoryAid({ fr: "comprendre" })).toBeNull();
+    expect(getMemoryAid({ fr: "zygomatique" })).toBeNull();
   });
   it("user edit overrides the hook text and can be cleared", () => {
     saveCustomHook("pain", "Min egen regel");

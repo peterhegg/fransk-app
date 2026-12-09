@@ -2,9 +2,20 @@
 // When the profile flag is off every function here is inert: nothing is shown,
 // nothing is logged, nothing is fetched.
 import { MEMORY_AIDS } from "./aids.js";
+import { CORE_AID_ROWS } from "./pregenerated-core.js";
+import { TDF_AID_ROWS } from "./pregenerated-tdf.js";
+import { CORE2_AID_ROWS } from "./pregenerated-core2.js";
+import { INTERVIEW_AID_ROWS } from "./pregenerated-interview.js";
 import { proxyFetch, SERVICE_UNREACHABLE_MSG, apiErrorText } from "../api.js";
 
 export { MEMORY_AIDS };
+
+// Pre-written aids for core, Tour de France, core2 and author-interview words.
+// Hand-made MEMORY_AIDS win over these; gender comes from the vocab forms.
+export const PREGENERATED_AIDS = Object.fromEntries(
+  [...CORE_AID_ROWS, ...TDF_AID_ROWS, ...CORE2_AID_ROWS, ...INTERVIEW_AID_ROWS]
+    .map(([fr, emoji, keyword, scene]) => [fr, { emoji, keyword, scene, reviewed: false }])
+);
 
 const PROFILE_KEY = "fransk-user-profile";       // global key, shared with utils.jsx
 const CUSTOM_KEY = "fransk-memory-aid-custom";   // user-edited hooks: { [fr]: "text" }
@@ -51,8 +62,11 @@ export function getMemoryAid(card) {
   const fr = wordKey(card?.fr);
   if (!fr) return null;
   const builtin = MEMORY_AIDS[fr];
+  const pregenerated = PREGENERATED_AIDS[fr];
   const generated = readJson(CACHE_KEY, {})[fr];
-  const base = builtin ? { ...builtin, source: "builtin" } : generated ? { ...generated, source: "generated" } : null;
+  const base = builtin ? { ...builtin, source: "builtin" }
+    : pregenerated ? { ...pregenerated, source: "pregenerated" }
+    : generated ? { ...generated, source: "generated" } : null;
   if (!base) return null;
   const customText = readJson(CUSTOM_KEY, {})[fr];
   return { ...base, emoji: base.emoji || "", customText: typeof customText === "string" && customText.trim() ? customText : null };
