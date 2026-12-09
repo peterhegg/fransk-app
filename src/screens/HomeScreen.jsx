@@ -16,6 +16,7 @@ import LanguagePicker from "../components/LanguagePicker.jsx";
 import WordDetailModal from "../components/WordDetailModal.jsx";
 import { exportBackup, parseBackup, restoreBackup } from "../backup.js";
 import { photo } from "../photos.js";
+import { formatAidStats } from "../memory-aid/index.js";
 import DagensOktCard from "../components/habit/DagensOktCard.jsx";
 import InterviewCountdown from "../components/habit/InterviewCountdown.jsx";
 
@@ -678,6 +679,20 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
             style={{ width: 44, height: 26, borderRadius: 13, background: profile.strictAccents ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
             <div style={{ position: "absolute", top: 3, left: profile.strictAccents ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
           </button>
+        </div>
+
+        <div style={{ marginBottom: 18, background: "var(--bg)", borderRadius: 14, padding: "12px 14px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 13, color: "var(--text)", fontWeight: 500 }}>Huskehjelp (prøve)</div>
+              <div style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 2 }}>Bilde, lydlik huskeregel og kjønnsfarge på nye ord</div>
+            </div>
+            <button className="switch-hit" role="switch" aria-checked={!!profile.memoryAid} aria-label="Huskehjelp (prøve)" onClick={() => set("memoryAid", !profile.memoryAid)}
+              style={{ width: 44, height: 26, borderRadius: 13, background: profile.memoryAid ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
+              <div style={{ position: "absolute", top: 3, left: profile.memoryAid ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
+            </button>
+          </div>
+          {profile.memoryAid && <div style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 8 }}>{formatAidStats()}</div>}
         </div>
 
         {[
