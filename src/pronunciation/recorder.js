@@ -20,6 +20,8 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
   const chunks = [];
   const recorder = new MediaRecorder(stream);
   recorder.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
+  let recorderFailed = false;
+  recorder.onerror = () => { recorderFailed = true; };
 
   // Level meter + silence detection run on a separate analysis context.
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -28,6 +30,10 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
   analyser.fftSize = 1024;
   actx.createMediaStreamSource(stream).connect(analyser);
   const buf = new Float32Array(analyser.fftSize);
+  // Created after an await, so iOS may leave this context suspended. Then the
+  // meter reads silence: never auto-stop on it and never call the take "silent".
+  actx.resume?.().catch(() => {});
+  let meterWorked = false;
 
   let heardSpeech = false;
   let lastSpeechAt = Date.now();
@@ -48,9 +54,9 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
     recorder.onstop = async () => {
       try {
         const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
-        if (!blob.size) throw new Error("empty");
+        if (recorderFailed || !blob.size) throw new Error("empty");
         const wav = await blobToWav(blob);
-        resolve({ wav, durationSec: wavDurationSec(wav), heardSpeech });
+        resolve({ wav, durationSec: wavDurationSec(wav), heardSpeech: heardSpeech || !meterWorked });
       } catch (e) { reject(e); }
     };
     if (recorder.state !== "inactive") recorder.stop(); else recorder.onstop();
@@ -65,6 +71,8 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
   };
 
   const poll = setInterval(() => {
+    if (actx.state !== "running") return; // no level data: manual stop / max timer only
+    meterWorked = true;
     analyser.getFloatTimeDomainData(buf);
     let sum = 0;
     for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];

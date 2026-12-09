@@ -12,11 +12,13 @@ const PronunciationCoach = lazy(() => import("./PronunciationCoach.jsx"));
 // a drill list; tapping a drill item opens the coach on it.
 export default function WeakSoundsPanel({ onClose, screen, showWords, onNav }) {
   const coachAvailable = recordingSupported();
-  const log = useMemo(() => loadLog(), []);
+  const [practice, setPractice] = useState(null); // French text being drilled
+  // Re-read the log whenever a drill closes so new scores show up.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const log = useMemo(() => loadLog(), [practice === null]);
   const sounds = useMemo(() => weakSounds(log, 5), [log]);
   const words = useMemo(() => weakWords(log, 5), [log]);
   const [open, setOpen] = useState(sounds[0]?.id || null);
-  const [practice, setPractice] = useState(null); // French text being drilled
 
   const card = { background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "14px 16px", width: "100%", maxWidth: 400, boxSizing: "border-box" };
   const row = { minHeight: 56, display: "flex", alignItems: "center", gap: 10, width: "100%", background: "none", border: "none", cursor: "pointer", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 17, textAlign: "left", padding: 0 };

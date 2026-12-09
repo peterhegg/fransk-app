@@ -217,8 +217,11 @@ describe("/pronounce", () => {
   it("rejects oversized payloads with 413 before parsing", async () => {
     const res = await worker.fetch(post("/pronounce", { referenceText: "a", audio: "A".repeat(1_200_000) }), azureEnv(), ctx);
     expect(res.status).toBe(413);
-    const big = await worker.fetch(post("/voice", { userMessage: "x".repeat(300_000) }), azureEnv(), ctx);
+    const big = await worker.fetch(post("/voice", { userMessage: "x".repeat(1_200_000) }), azureEnv(), ctx);
     expect(big.status).toBe(413);
+    // Long chat histories (sliced server-side) must still get through.
+    const longChat = await worker.fetch(post("/", { messages: Array.from({ length: 300 }, () => ({ role: "user", content: "x".repeat(1000) })) }), azureEnv(), ctx);
+    expect(longChat.status).toBe(200);
   });
 
   it("enforces its own daily audio-seconds cap and leaves the Claude budget alone", async () => {
@@ -244,12 +247,16 @@ describe("/pronounce", () => {
     expect(res.status).toBe(200);
   });
 
-  it("applies the per-minute rate limit", async () => {
+  it("has its own per-minute bucket that does not eat the Claude one", async () => {
     const env = azureEnv();
+    const from = { "CF-Connecting-IP": "5.5.5.5" };
     let last;
-    for (let i = 0; i < 21; i++) last = await worker.fetch(post("/pronounce", pronBody(), { "CF-Connecting-IP": "5.5.5.5" }), env, ctx);
-    expect(last.status).toBe(429);
-    expect((await last.json()).code).toBe("rate_limited");
+    for (let i = 0; i < 30; i++) last = await worker.fetch(post("/pronounce", pronBody(), from), env, ctx);
+    expect(last.status).toBe(200);
+    last = await worker.fetch(post("/pronounce", pronBody(), from), env, ctx);
+    expect([last.status, (await last.json()).code]).toEqual([429, "rate_limited"]);
+    const voice = await worker.fetch(post("/voice", { userMessage: "Hi" }, from), env, ctx);
+    expect(voice.status).toBe(200);
   });
 
   it("maps no-speech, auth failures and upstream errors to JSON codes", async () => {

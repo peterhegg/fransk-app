@@ -19,14 +19,14 @@ const DAILY_BUDGET_USD = 1.00;
 
 // Pronunciation assessment (Azure Speech short-audio REST API).
 const COACH_MODEL = "claude-haiku-4-5-20251001";
-const MAX_BODY_BYTES = 256 * 1024;          // every JSON route except /pronounce
-const MAX_PRONOUNCE_BODY_BYTES = 1_100_000; // base64 WAV, see MAX_AUDIO_SECONDS
+const MAX_BODY_BYTES = 1_100_000;           // all POST bodies; sized for a base64 WAV of MAX_AUDIO_SECONDS
+const PRONOUNCE_RATE_PER_MINUTE = 30;       // own bucket: fast word drills must not eat the Claude bucket
 const MAX_AUDIO_SECONDS = 20;               // 16 kHz mono 16-bit = 32 KB/s
 const MIN_AUDIO_SECONDS = 0.3;
 const MAX_REFERENCE_CHARS = 300;
 const AZURE_DAILY_SECONDS = 1800;           // own daily cap, separate from the Claude budget
 const AZURE_DAILY_CALLS = 400;
-const AZURE_TIMEOUT_MS = 15000;
+const AZURE_TIMEOUT_MS = 12000;             // x2 attempts stays under the client's 28 s timeout
 
 const VOICE_SYSTEM = `Tu es un partenaire de conversation française chaleureux et encourageant.
 Mène une conversation naturelle et fluide entièrement en français.
@@ -101,10 +101,10 @@ async function recordCost(env, model, inputTokens, outputTokens) {
 
 // One bucket per IP per minute. A fixed window (unlike a TTL refreshed on every
 // request) resets on schedule even under steady use.
-async function checkRateLimit(env, ip) {
-  const key = `rl:${ip}:${Math.floor(Date.now() / 60000)}`;
+async function checkRateLimit(env, ip, prefix = "rl", limit = RATE_LIMIT_PER_MINUTE) {
+  const key = `${prefix}:${ip}:${Math.floor(Date.now() / 60000)}`;
   const count = parseInt((await kvGet(env, key)) || "0");
-  if (count >= RATE_LIMIT_PER_MINUTE) return false;
+  if (count >= limit) return false;
   // If the KV write quota is exhausted, fail open (allow the request)
   // instead of throwing and turning every call into a CORS-less 500.
   try { await env.RATE_LIMIT_KV.put(key, String(count + 1), { expirationTtl: 120 }); } catch {}
@@ -868,7 +868,7 @@ async function handleRequest(request, env, ctx) {
       return new Response(JSON.stringify({ error: "Invalid token" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const maxBody = pathname === "/pronounce" ? MAX_PRONOUNCE_BODY_BYTES : MAX_BODY_BYTES;
+    const maxBody = MAX_BODY_BYTES;
     if (Number(request.headers.get("Content-Length") || 0) > maxBody) {
       return new Response(JSON.stringify({ error: "Payload too large", code: "too_large" }), { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
@@ -893,7 +893,7 @@ async function handleRequest(request, env, ctx) {
     // the 200/day IP cap don't apply — it has its own daily audio-seconds/calls cap.
     if (pathname === "/pronounce") {
       const azureIp = clientKey(request.headers.get("CF-Connecting-IP") || "unknown");
-      if (!await checkRateLimit(env, azureIp)) {
+      if (!await checkRateLimit(env, azureIp, "rlp", PRONOUNCE_RATE_PER_MINUTE)) {
         return jsonResponse({ error: "Too Many Requests", code: "rate_limited" }, 429, corsHeaders, { "Retry-After": "60" });
       }
       return handlePronounce(body, env, corsHeaders);

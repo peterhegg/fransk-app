@@ -57,7 +57,7 @@ Microsoft Q&A threads (e.g. "Phonemes are not available for pronunciation recogn
 
 ## Audio limits
 
-- Short-audio REST: ≤ 60 s for recognition, **≤ 30 s for pronunciation assessment** (Microsoft docs). Worker caps at **20 s** (`MAX_AUDIO_SECONDS`) and **≥ 0.3 s**; 16 kHz mono 16-bit = 32 KB/s → ≤ 640 KB, ≈ 854 KB as base64 inside the JSON body (body cap 1.1 MB, other routes 256 KB).
+- Short-audio REST: ≤ 60 s for recognition, **≤ 30 s for pronunciation assessment** (Microsoft docs). Worker caps at **20 s** (`MAX_AUDIO_SECONDS`) and **≥ 0.3 s**; 16 kHz mono 16-bit = 32 KB/s → ≤ 640 KB, ≈ 854 KB as base64 inside the JSON body (body cap 1.1 MB for all POST routes, read with a streaming cap).
 - Client recording: words auto-stop after 1.2 s of silence / 6 s max; sentences / 15 s max.
 
 ## Latency ⚠ (not measured)
@@ -70,7 +70,7 @@ Azure bills audio duration. Community figure ≈ US$1 per audio hour for pronunc
 
 ## Safeguards in the Worker
 
-Same origin + `X-App-Token` as other routes; per-minute IP rate limit; **own daily cap** (1800 s of audio and 400 calls per Oslo day, KV key `azure:<date>`) independent of the US$1 Claude budget; `/pronounce/coach` (Claude Haiku) goes through the normal Claude budget + daily IP limit.
+Same origin + `X-App-Token` as other routes; own per-minute IP bucket (30/min, separate from the Claude bucket); Azure timeout 12 s with one retry; **own daily cap** (1800 s of audio and 400 calls per Oslo day, KV key `azure:<date>`) independent of the US$1 Claude budget; `/pronounce/coach` (Claude Haiku) goes through the normal Claude budget + daily IP limit.
 
 ## Spike steps
 
@@ -119,7 +119,8 @@ npx wrangler deploy
 
 - Chromium, fake microphone stream → `MediaRecorder` → `decodeAudioData` → WAV: header is RIFF/WAVE, 1 channel, 16000 Hz, 16-bit; a ~3 s clip is ≈ 96 KB (≈ 128 KB base64). Silence auto-stop fires.
 - Full UI flow against **mocked** `/pronounce` + `/pronounce/coach` responses: consent notice → record → word chips → per-word replay (Web Audio, so the page CSP needs no `media-src`) → coaching → weak-sounds panel → fallback banner on `azure_daily_limit`.
-- Worker routes: 13 unit tests with mocked Azure/Anthropic `fetch` (`cloudflare-worker.test.js`).
+- Worker routes: 16 unit tests with mocked Azure/Anthropic `fetch` (`cloudflare-worker.test.js`).
+- Review findings and fixes: `docs/uttalecoach-review.md`.
 - **Not verified:** real Azure request/response, real scores, latency, iOS Safari recording (mp4/AAC path), real Claude coaching text.
 
 ## Verified against real Azure (fill in after step C)

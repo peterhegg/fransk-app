@@ -52,6 +52,8 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
   const playCtxRef = useRef(null);
   const sourceRef = useRef(null);
   const mountedRef = useRef(true);
+  const startingRef = useRef(false); // guards against a double tap opening two recordings
+  const attemptRef = useRef(0);      // drops late coaching replies from an earlier attempt
 
   const stopOwnAudio = () => { try { sourceRef.current?.stop(); } catch {} sourceRef.current = null; };
 
@@ -77,6 +79,8 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
     wavRef.current = wav;
     bufferRef.current = null;
     setPhase("scoring");
+    const attempt = ++attemptRef.current;
+    abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     let data;
@@ -107,11 +111,13 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
 
     if (s.weak.length) {
       const tips = await fetchCoaching({ referenceText, words: data.words, signal: controller.signal });
-      if (mountedRef.current) setCoaching(tips && tips.tips.length ? tips : false);
+      if (mountedRef.current && attemptRef.current === attempt) setCoaching(tips && tips.tips.length ? tips : false);
     }
   };
 
   const start = async () => {
+    if (startingRef.current) return;
+    startingRef.current = true;
     setMessage("");
     handledRef.current = false;
     stopOwnAudio();
@@ -129,6 +135,8 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
       setPhase("recording");
     } catch (e) {
       onUnavailable?.(e.code === "not-allowed" ? "mic-blocked" : e.code || "mic");
+    } finally {
+      startingRef.current = false;
     }
   };
 
@@ -139,8 +147,8 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
   };
 
   const stop = async () => {
-    try { handleRecorded(await sessionRef.current.stop()); }
-    catch { setMessage(MESSAGES.bad_response); setPhase("idle"); }
+    try { await handleRecorded(await sessionRef.current.stop()); }
+    catch { if (mountedRef.current) { setMessage(MESSAGES.bad_response); setPhase("idle"); } }
   };
 
   const hearModel = (text) => { stopOwnAudio(); ttsSpeak(text, { rate: 0.7 }); };

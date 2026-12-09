@@ -1,9 +1,9 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { encodeWav, resample, mixToMono, wavDurationSec, bytesToBase64 } from "./wav.js";
 import { soundsOfWord, hasLiaison, soundOfPhoneme, collectSoundSamples } from "./sounds.js";
 import { levelOf, wordLevel, summarize } from "./scoring.js";
 import { applyAttempt, weakSounds, weakWords, loadLog, logAttempt, LOG_KEY } from "./log.js";
-import { shouldFallBack } from "./client.js";
+import { shouldFallBack, assessPronunciation } from "./client.js";
 
 describe("wav", () => {
   it("encodes a 16 kHz mono 16-bit PCM header and clamps samples", () => {
@@ -123,6 +123,38 @@ describe("log", () => {
     expect(JSON.parse(localStorage.getItem(LOG_KEY)).sounds.r.n).toBe(1);
     localStorage.setItem(LOG_KEY, "{not json");
     expect(loadLog().attempts).toEqual([]);
+    // Structurally wrong data (e.g. a hand-edited backup) must not throw either.
+    localStorage.setItem(LOG_KEY, JSON.stringify({ v: 1, attempts: "x", words: { rue: 5 }, sounds: { r: { n: 9 } } }));
+    expect(() => logAttempt(attempt("rue", 50))).not.toThrow();
+    expect(weakSounds(loadLog())).toEqual(expect.any(Array));
+    expect(applyAttempt(loadLog(), attempt("constructor", 50)).words.constructor.n).toBe(1);
+  });
+});
+
+describe("assessPronunciation", () => {
+  const wav = new Uint8Array(44 + 3200);
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("falls back when the Worker has no /pronounce route yet (reply without a code)", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "Bad Request" }), { status: 400 })));
+    const err = await assessPronunciation({ wav, referenceText: "rue" }).catch(e => e);
+    expect(err.code).toBe("azure_error");
+    expect(shouldFallBack(err.code)).toBe(true);
+  });
+  it("reports a timeout as a network failure, but passes on the caller's own abort", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw Object.assign(new Error("aborted"), { name: "AbortError" }); }));
+    const timeout = await assessPronunciation({ wav, referenceText: "rue" }).catch(e => e);
+    expect(timeout.code).toBe("network");
+    const controller = new AbortController();
+    controller.abort();
+    const own = await assessPronunciation({ wav, referenceText: "rue", signal: controller.signal }).catch(e => e);
+    expect(own.name).toBe("AbortError");
+  });
+  it("keeps explicit codes and rejects a success reply without words", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "x", code: "no_speech" }), { status: 422 })));
+    expect((await assessPronunciation({ wav, referenceText: "rue" }).catch(e => e)).code).toBe("no_speech");
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true, scores: {} }), { status: 200 })));
+    expect((await assessPronunciation({ wav, referenceText: "rue" }).catch(e => e)).code).toBe("azure_error");
   });
 });
 

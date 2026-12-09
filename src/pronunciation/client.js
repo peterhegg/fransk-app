@@ -13,15 +13,18 @@ export const shouldFallBack = (code) => FALLBACK_CODES.has(code);
 export async function assessPronunciation({ wav, referenceText, signal }) {
   let res;
   try {
-    res = await proxyFetch({ referenceText, audio: bytesToBase64(wav) }, { path: "/pronounce", signal, timeoutMs: 25000 });
+    res = await proxyFetch({ referenceText, audio: bytesToBase64(wav) }, { path: "/pronounce", signal, timeoutMs: 28000 });
   } catch (e) {
-    if (e?.name === "AbortError") throw e;
+    // Only the caller's own abort (unmount) is passed on; a timeout is a network failure.
+    if (signal?.aborted) throw e;
     throw new PronounceError("network", 0);
   }
   let data = null;
   try { data = await res.json(); } catch {}
-  if (!res.ok || !data?.ok) {
-    const code = data?.code || (res.status === 429 ? "azure_daily_limit" : res.status >= 500 ? "azure_error" : "bad_response");
+  if (!res.ok || !data?.ok || !Array.isArray(data.words)) {
+    // A reply without a `code` did not come from the /pronounce route (e.g. the
+    // Worker has not been redeployed yet) → treat as unavailable so the UI falls back.
+    const code = data?.code || (res.status === 429 ? "azure_daily_limit" : "azure_error");
     throw new PronounceError(code, res.status);
   }
   return data;
