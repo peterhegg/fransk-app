@@ -16,6 +16,8 @@ import LanguagePicker from "../components/LanguagePicker.jsx";
 import WordDetailModal from "../components/WordDetailModal.jsx";
 import { exportBackup, parseBackup, restoreBackup } from "../backup.js";
 import { photo } from "../photos.js";
+import DagensOktCard from "../components/habit/DagensOktCard.jsx";
+import InterviewCountdown from "../components/habit/InterviewCountdown.jsx";
 
 // MODE_IMAGES now comes from the active language (imported above).
 // Goals without an entry (or whose image fails to load) fall back to a CSS gradient.
@@ -722,9 +724,9 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
         <div style={{ marginBottom: 14 }}>
           <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>Daglig mål (svar per dag)</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-            {[50, 100, 150, 200, 250].map(n => (
+            {[20, 40, 60, 100, 150].map(n => (
               <button key={n} onClick={() => set("dailyGoal", n)}
-                style={{ flex: "1 1 auto", minWidth: 44, background: (profile.dailyGoal || 150) === n ? "rgba(230,211,168,0.18)" : "var(--bg)", border: `1px solid ${(profile.dailyGoal || 150) === n ? "rgba(230,211,168,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "10px 8px", cursor: "pointer", fontSize: 13, fontWeight: 600, color: (profile.dailyGoal || 150) === n ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
+                style={{ flex: "1 1 auto", minWidth: 44, background: (profile.dailyGoal || 40) === n ? "rgba(230,211,168,0.18)" : "var(--bg)", border: `1px solid ${(profile.dailyGoal || 40) === n ? "rgba(230,211,168,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "10px 8px", cursor: "pointer", fontSize: 13, fontWeight: 600, color: (profile.dailyGoal || 40) === n ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
                 {n}
               </button>
             ))}
@@ -732,7 +734,7 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
         </div>
 
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 }}>Setningstrening (til streak)</div>
+          <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 }}>Setningstrening</div>
           <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 6, lineHeight: 1.4 }}>Bygg setningen · Ordstokken · Oversett setningen · Si setningen · Historiediktat</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {[5, 10, 15, 20, 25].map(n => (
@@ -914,7 +916,7 @@ function ConfettiBlast({ streak, onDone }) {
   );
 }
 
-export default function HomeScreen({ words, setWords, grammarWords, streak, sessionMsgs, onStart, noWordsMsg, dagensLoading, isOnline, offlineBanner, screen, showWords, onNav, onShowWords, onProfileSave, tutorPrefs, onTutorPrefsChange, langId, onLangChange }) {
+export default function HomeScreen({ okt, words, setWords, grammarWords, streak, sessionMsgs, onStart, noWordsMsg, dagensLoading, isOnline, offlineBanner, screen, showWords, onNav, onShowWords, onProfileSave, tutorPrefs, onTutorPrefsChange, langId, onLangChange }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [selectedWord, setSelectedWord] = useState(null);
@@ -969,7 +971,7 @@ export default function HomeScreen({ words, setWords, grammarWords, streak, sess
       }).slice(0, 20)
     : [];
 
-  const dailyGoal = profile.dailyGoal || 150;
+  const dailyGoal = profile.dailyGoal || 40;
   const sentenceGoal = profile.sentenceGoal || 5;
   const answerCount = loadAnswerCount();
   const todayLog = loadActivityLog().find(e => e.date === todayStr());
@@ -1134,6 +1136,14 @@ export default function HomeScreen({ words, setWords, grammarWords, streak, sess
             <LanguagePicker langId={langId || "fr"} setLang={onLangChange} />
           </div>
         </div>
+
+        {okt && (
+          <>
+            <DagensOktCard session={okt.session} dueCount={dueCount} dagensDone={!!dagensDone} hasWords={words.length > 0} hasQuestion streak={streak}
+              onStart={okt.start} onResume={okt.resume} onSkip={okt.skip} />
+            <InterviewCountdown words={words} />
+          </>
+        )}
 
         {/* Tutor greeting */}
         <div style={{ padding: "0 22px 14px" }}>

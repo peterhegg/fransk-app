@@ -813,14 +813,39 @@ function currentOsloHourLabel() {
   return `${hh}:00`;
 }
 
-async function goalReachedToday(env, widgetUuid) {
-  if (!widgetUuid) return false;
+// Keep in sync with src/habit/readiness.js (INTERVIEW_DATE).
+const INTERVIEW_DATE = "2027-05-31";
+
+export function daysToInterview(today = osloDateStr()) {
+  const t = (d) => { const [y, m, day] = d.split("-").map(Number); return Date.UTC(y, m - 1, day); };
+  return Math.round((t(INTERVIEW_DATE) - t(today)) / 86400000);
+}
+
+// Last synced widget data for a subscriber (or null). Only trusted for "today".
+async function loadWidgetToday(env, widgetUuid) {
+  if (!widgetUuid) return null;
   try {
     const raw = await env.RATE_LIMIT_KV.get(`widget:${widgetUuid}`);
-    if (!raw) return false;
+    if (!raw) return null;
     const w = JSON.parse(raw);
-    return osloDateStr(new Date(w.updatedAt)) === osloDateStr() && w.todayAnswers >= w.dailyGoal;
-  } catch { return false; }
+    return osloDateStr(new Date(w.updatedAt)) === osloDateStr() ? w : null;
+  } catch { return null; }
+}
+
+// Done = Dagens økt finished (sessionDone) or the answer goal reached.
+export function dayIsDone(w) {
+  return !!w && (w.sessionDone === true || (w.dailyGoal > 0 && w.todayAnswers >= w.dailyGoal));
+}
+
+// Reminder text. Varies by day so it does not read like the same nag every evening.
+export function reminderBody(w, today = osloDateStr()) {
+  const days = daysToInterview(today);
+  const streak = w?.streak || 0;
+  const dayNo = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86400000);
+  const countdown = days > 1 ? `${days} dager til intervjuet.` : days === 1 ? "1 dag til intervjuet." : "";
+  if (streak >= 2 && dayNo % 2 === 0) return `Streaken din på ${streak} dager trenger dagens økt. 10 minutter holder.`;
+  if (countdown) return `${countdown} Dagens økt tar 10–15 minutter.`;
+  return "Dagens økt venter. 10–15 minutter holder.";
 }
 
 async function sendStreakReminders(env) {
@@ -835,10 +860,11 @@ async function sendStreakReminders(env) {
       try {
         const sub = JSON.parse(raw);
         if ((sub.scheduledTime || "20:00") !== nowLabel) continue;
-        if (await goalReachedToday(env, sub.widgetUuid)) continue;
+        const w = await loadWidgetToday(env, sub.widgetUuid);
+        if (dayIsDone(w)) continue;
         const payload = {
           title: sub.brand || "L'Atelier",
-          body: "Dagens øvelse venter — bare noen minutter holder.",
+          body: reminderBody(w),
           icon: "/fransk-app/icon-192.png",
         };
         const res = await sendPush(sub, payload, env);
@@ -854,7 +880,7 @@ async function sendStreakReminders(env) {
 // ── Widget ────────────────────────────────────────────────────────────────────
 
 async function handleWidgetSync(body, env, corsHeaders) {
-  const { uuid, streak, todayAnswers, dailyGoal, dagensDone } = body || {};
+  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone } = body || {};
   if (!uuid || !/^[a-f0-9]{24}$/.test(uuid)) {
     return new Response(JSON.stringify({ error: "Bad request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
@@ -863,6 +889,7 @@ async function handleWidgetSync(body, env, corsHeaders) {
     todayAnswers: Math.max(0, parseInt(todayAnswers) || 0),
     dailyGoal: Math.max(1, parseInt(dailyGoal) || 20),
     dagensDone: !!dagensDone,
+    sessionDone: sessionDone === true,
     updatedAt: Date.now(),
   };
   try {

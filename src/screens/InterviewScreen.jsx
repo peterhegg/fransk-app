@@ -12,9 +12,10 @@ const InterviewSimulator = lazy(() => import("../interview/InterviewSimulator.js
 
 // Interview hub — entry point from Snakk. Each mode is a view inside this screen so App.jsx
 // needs a single route. Sub-views own their own header and back button.
-export default function InterviewScreen({ onBack, onComplete, ...navProps }) {
-  const [view, setView] = useState("hub");
-  const toHub = () => setView("hub");
+// initialView: Dagens økt opens a sub-view directly; leaving it then goes back to Hjem (onBack).
+export default function InterviewScreen({ onBack, onComplete, initialView = "hub", ...navProps }) {
+  const [view, setView] = useState(initialView);
+  const toHub = () => (initialView !== "hub" ? onBack() : setView("hub"));
 
   if (view === "phrases") {
     return (
@@ -27,7 +28,7 @@ export default function InterviewScreen({ onBack, onComplete, ...navProps }) {
   if (view === "practice") {
     return (
       <Suspense fallback={<div style={{ padding: 40, color: "var(--text-subtle)" }}>Laster …</div>}>
-        <QuestionPractice onBack={toHub} onComplete={onComplete} />
+        <QuestionPractice onBack={toHub} onComplete={onComplete} autoStart={initialView === "practice"} />
       </Suspense>
     );
   }

@@ -9,6 +9,7 @@ import {
   VOCAB_LIST, STATIC_VOCAB, GRAMMAR_TOPICS, VOCAB_GOALS, VOCAB_CAT_MAP,
 } from "./content.js";
 import { getActiveLang } from "./languages/index.js";
+import { applyStreakTouch, lostStreak, STREAK_ANSWERS } from "./habit/streak.js";
 
 // --- Goal helpers ---
 export function getOrderedGoals(customOrder) {
@@ -357,41 +358,31 @@ export function loadBestStreak() {
   catch { return { days: 0, startDate: null, endDate: null }; }
 }
 export function checkStreakBroken() {
-  const s = loadStreak();
-  if (!s.lastDate || s.current <= 1) return 0;
-  const today = todayStr();
-  if (s.lastDate === today) return 0;
-  const yesterday = dateStr(-1);
-  if (s.lastDate === yesterday) return 0;
-  return s.current;
+  return lostStreak(loadStreak(), todayStr());
 }
 
 export function touchStreak() {
   const today = todayStr();
   const s = loadStreak();
   if (s.lastDate === today) return s.current;
-  const yesterday = dateStr(-1);
-  const continuing = s.lastDate === yesterday;
-  const current = continuing ? s.current + 1 : 1;
-  const startDate = continuing ? (s.startDate || s.lastDate || today) : today;
+  const { state, brokenFrom } = applyStreakTouch(s, today);
 
-  // When streak breaks, check if previous streak was a record
-  if (!continuing && s.current > 0) {
+  // A streak that just broke may have been a record: keep it.
+  if (brokenFrom > 0) {
     const best = loadBestStreak();
-    if (s.current > best.days) {
-      try { localStorage.setItem(BEST_STREAK_KEY, JSON.stringify({ days: s.current, startDate: s.startDate || s.lastDate, endDate: s.lastDate })); } catch {}
+    if (brokenFrom > best.days) {
+      try { localStorage.setItem(BEST_STREAK_KEY, JSON.stringify({ days: brokenFrom, startDate: s.startDate || s.lastDate, endDate: s.lastDate })); } catch {}
     }
   }
 
-  try { localStorage.setItem(STREAK_KEY, JSON.stringify({ current, lastDate: today, startDate })); } catch {}
+  try { localStorage.setItem(STREAK_KEY, JSON.stringify(state)); } catch {}
 
-  // Also update best if current streak is now the best
   const best = loadBestStreak();
-  if (current > best.days) {
-    try { localStorage.setItem(BEST_STREAK_KEY, JSON.stringify({ days: current, startDate, endDate: today })); } catch {}
+  if (state.current > best.days) {
+    try { localStorage.setItem(BEST_STREAK_KEY, JSON.stringify({ days: state.current, startDate: state.startDate, endDate: today })); } catch {}
   }
 
-  return current;
+  return state.current;
 }
 
 // --- Global answer counter ---
@@ -709,7 +700,7 @@ export const DEFAULT_PROFILE = {
   dysleksi: true,
   exerciseRounds: 5,
   autoPlay: false,
-  dailyGoal: 150,
+  dailyGoal: STREAK_ANSWERS,   // ~10 min of answers; was 150 before the habit-loop change
   sentenceGoal: 5,
   pushTime: "20:00",
   readingMode: false,
@@ -717,8 +708,14 @@ export const DEFAULT_PROFILE = {
 };
 
 export function loadUserProfile() {
-  try { const s = localStorage.getItem(USER_PROFILE_KEY); return s ? { ...DEFAULT_PROFILE, ...JSON.parse(s) } : { ...DEFAULT_PROFILE }; }
-  catch { return { ...DEFAULT_PROFILE }; }
+  try {
+    const s = localStorage.getItem(USER_PROFILE_KEY);
+    if (!s) return { ...DEFAULT_PROFILE };
+    const p = { ...DEFAULT_PROFILE, ...JSON.parse(s) };
+    // Old default (150) was unreachable in 10–15 min/day; only the exact old default is migrated.
+    if (p.dailyGoal === 150) p.dailyGoal = STREAK_ANSWERS;
+    return p;
+  } catch { return { ...DEFAULT_PROFILE }; }
 }
 
 export function applyReadingMode(on) {
