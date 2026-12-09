@@ -701,7 +701,7 @@ async function hkdf(ikm, salt, info, length) {
   return okm.slice(0, length);
 }
 
-async function makeVapidJwt(endpoint, env) {
+export async function makeVapidJwt(endpoint, env) {
   const audience = new URL(endpoint).origin;
   const exp = Math.floor(Date.now() / 1000) + 43200;
   const toB64 = obj => btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
@@ -716,7 +716,7 @@ async function makeVapidJwt(endpoint, env) {
   return `vapid t=${unsignedToken}.${b64urlEncode(sig)},k=${env.VAPID_PUBLIC_KEY}`;
 }
 
-async function encryptPushPayload(payloadObj, sub) {
+export async function encryptPushPayload(payloadObj, sub) {
   const uaPub = b64urlDecode(sub.keys.p256dh);
   const authSecret = b64urlDecode(sub.keys.auth);
   const payloadBytes = new TextEncoder().encode(JSON.stringify(payloadObj));
