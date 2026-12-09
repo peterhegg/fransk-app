@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getMemoryAid, hookText, saveCustomHook, generateMemoryAid, markAidShown, wordGender } from "./index.js";
+import { getMemoryAid, hookText, saveCustomHook, generateMemoryAid, markAidShown, wordGender, shouldAutoGenerate } from "./index.js";
 
 // French word with its article, coloured by gender. The article text is always
 // rendered, so colour is never the only signal.
@@ -36,17 +36,26 @@ export function MemoryAidHook({ card, onAidChange }) {
   useEffect(() => { if (aid) markAidShown(card.fr); }, [aid, card.fr]);
 
   const generate = async () => {
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     setLoading(true); setError("");
-    abortRef.current = new AbortController();
     try {
-      const next = await generateMemoryAid(card, { signal: abortRef.current.signal });
+      const next = await generateMemoryAid(card, { signal: controller.signal });
+      if (controller.signal.aborted) return;
       setAid(next); onAidChange?.(next);
     } catch (e) {
-      setError(e.message);
+      if (!controller.signal.aborted) setError(e.message);
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
   };
+
+  // Words from goals without a fixed list (avansert 2) get their aid generated
+  // once, automatically. On failure the button and error stay; no retry loop.
+  useEffect(() => {
+    if (shouldAutoGenerate(card)) generate();
+  }, [card.fr]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = () => { saveCustomHook(card.fr, draft); setAid(getMemoryAid(card)); setEditing(false); };
 

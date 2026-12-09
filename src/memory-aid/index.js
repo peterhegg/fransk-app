@@ -86,6 +86,15 @@ export function saveCustomHook(fr, text) {
   writeJson(CUSTOM_KEY, store);
 }
 
+// Goals whose words have no fixed list (AI-generated at runtime), so their aids
+// are generated automatically the first time a word is shown.
+export const AUTO_GENERATE_GOALS = new Set(["core3"]);
+
+export function shouldAutoGenerate(card) {
+  return isMemoryAidEnabled() && AUTO_GENERATE_GOALS.has(card?.goal) && !getMemoryAid(card)
+    && (typeof navigator === "undefined" || navigator.onLine !== false);
+}
+
 // ── Generation (Sonnet via proxy) ────────────────────────────────────────────
 export function buildAidPrompt(card) {
   const p = card.phonetic || card.p || "";
