@@ -106,7 +106,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
   }, [revealed, nextRef]);
 
   const stageLabel = isMeet
-    ? `Bli kjent · ${idx + 1} av ${meetCount}`
+    ? `Bli kjent · ${cards.slice(0, idx + 1).filter(c => c.mode === "meet").length} av ${meetCount}`
     : exerciseRounds > 1 ? `Husk ordet · runde ${card.round} av ${exerciseRounds}` : "Husk ordet";
 
   const feedback = FEEDBACK_STYLE[result];
