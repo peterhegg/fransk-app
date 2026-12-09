@@ -69,6 +69,10 @@ Ikke legg ekte tokens/nøkler i repoet. `.dev.vars` og `*.local` er gitignorert.
 - **App:** push til `main` → GitHub Actions (lint, test, bygg) → GitHub Pages.
 - **Worker:** `wrangler login` og `wrangler deploy` (bruker `wrangler.toml`). Valgfritt: sett repo-variabel `WORKER_AUTO_DEPLOY=true` og secrets `CLOUDFLARE_API_TOKEN` + `CLOUDFLARE_ACCOUNT_ID` for automatisk deploy (`.github/workflows/deploy-worker.yml`).
 
+## Bilder
+
+Dekorative kortbilder (Hjem) er selvhostet i `public/img/photos/<unsplash-id>.webp` (700×440 WebP, ~1,9 MB totalt; Unsplash-lisensen tillater gjenbruk). De refereres via `photo(id)` i `src/photos.js` (bruker `import.meta.env.BASE_URL`). De er **ikke** med i SW-precache (`globIgnores` i `vite.config.js`); `src/sw.js` cacher dem ved første visning (cache-first, `photos-v1`, maks 60). Mangler eller feiler et bilde, vises en CSS-gradient. Nytt bilde: last ned `https://images.unsplash.com/photo-<id>?w=700&h=440&fit=crop&q=60&fm=webp` til `public/img/photos/<id>.webp` (hold filen under ~75 kB).
+
 ## Struktur
 
 ```

@@ -6,6 +6,7 @@
 //
 // HARD RULE everywhere: never ß — always "ss" (Strasse, Fussball, gross).
 import { capKnownWords } from "./promptUtils.js";
+import { photo } from "../photos.js";
 import { VOCAB_CAT_ORDER } from "../constants.js";
 import { DE_STATIC_VOCAB } from "../de_static_vocab.js";
 import { DE_VOCAB_CAT_MAP } from "../de_vocab_cat_map.js";
@@ -197,20 +198,20 @@ const deCH = {
 
   // Decorative card backgrounds — Swiss alpine imagery (verified to load).
   modeImages: {
-    "dagens-glose":      "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?w=700&q=70&auto=format&fit=crop",
-    "glose":             "https://images.unsplash.com/photo-1527668752968-14dc70a27c95?w=400&q=70&auto=format&fit=crop",
-    "dagens-grammatikk": "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=400&q=70&auto=format&fit=crop",
-    "grammatikk-ovelse": "https://images.unsplash.com/photo-1551524559-8af4e6624178?w=400&q=70&auto=format&fit=crop",
-    "teksthjelp":        "https://images.unsplash.com/photo-1605540436563-5bca919ae766?w=400&q=70&auto=format&fit=crop",
-    "fri":               "https://images.unsplash.com/photo-1527668752968-14dc70a27c95?w=400&q=70&auto=format&fit=crop",
+    "dagens-glose":      photo("1530122037265-a5f1f91d3b99"),
+    "glose":             photo("1527668752968-14dc70a27c95"),
+    "dagens-grammatikk": photo("1476514525535-07fb3b4ae5f1"),
+    "grammatikk-ovelse": photo("1551524559-8af4e6624178"),
+    "teksthjelp":        photo("1605540436563-5bca919ae766"),
+    "fri":               photo("1527668752968-14dc70a27c95"),
   },
 
   // Per-goal hero image on the home "Dagens" card (overrides the French
   // GOAL_IMAGES defaults for the three Swiss-German bolker).
   goalImages: {
-    "core":     "https://images.unsplash.com/photo-1530122037265-a5f1f91d3b99?w=700&q=70&auto=format&fit=crop",
-    "everyday": "https://images.unsplash.com/photo-1527668752968-14dc70a27c95?w=700&q=70&auto=format&fit=crop",
-    "tdf":      "https://images.unsplash.com/photo-1571068316344-75bc76f77890?w=700&q=70&auto=format&fit=crop",
+    "core":     photo("1530122037265-a5f1f91d3b99"),
+    "everyday": photo("1527668752968-14dc70a27c95"),
+    "tdf":      photo("1571068316344-75bc76f77890"),
   },
 
   locale: "de-CH",

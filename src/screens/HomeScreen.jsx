@@ -15,50 +15,54 @@ import ThemeToggle from "../components/ThemeToggle.jsx";
 import LanguagePicker from "../components/LanguagePicker.jsx";
 import WordDetailModal from "../components/WordDetailModal.jsx";
 import { exportBackup, parseBackup, restoreBackup } from "../backup.js";
+import { photo } from "../photos.js";
 
 // MODE_IMAGES now comes from the active language (imported above).
+// Goals without an entry (or whose image fails to load) fall back to a CSS gradient.
+// geo/history/politics reuse the geo2/history2/politics2 photos: the originals are gone upstream.
+const PHOTO_FALLBACK = "linear-gradient(135deg, var(--accent-light), var(--accent))";
 
 const GOAL_IMAGES = {
-  "core":        "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?w=700&q=70&auto=format&fit=crop",
-  "everyday":    "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=700&q=70&auto=format&fit=crop",
-  "tdf":         "https://images.unsplash.com/photo-1571068316344-75bc76f77890?w=700&q=70&auto=format&fit=crop",
-  "senses":      "https://images.unsplash.com/photo-1541101767792-f9b2b1c4f127?w=700&q=70&auto=format&fit=crop",
-  "food":        "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=700&q=70&auto=format&fit=crop",
-  "body":        "https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=700&q=70&auto=format&fit=crop",
-  "family":      "https://images.unsplash.com/photo-1511895426328-dc8714191011?w=700&q=70&auto=format&fit=crop",
-  "travel":      "https://images.unsplash.com/photo-1488646953014-85cb44e25828?w=700&q=70&auto=format&fit=crop",
-  "core2":       "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=700&q=70&auto=format&fit=crop",
-  "geo":         "https://images.unsplash.com/photo-1566230724840-9b6fc11e3e5c?w=700&q=70&auto=format&fit=crop",
-  "everyday2":   "https://images.unsplash.com/photo-1488459716781-31db52582fe9?w=700&q=70&auto=format&fit=crop",
-  "identity":    "https://images.unsplash.com/photo-1499781350541-7783f6c6a0c8?w=700&q=70&auto=format&fit=crop",
-  "popculture":  "https://images.unsplash.com/photo-1540039155733-5bb30b53aa14?w=700&q=70&auto=format&fit=crop",
-  "history":     "https://images.unsplash.com/photo-1590736969955-71cc94901144?w=700&q=70&auto=format&fit=crop",
-  "arts":        "https://images.unsplash.com/photo-1499856871958-5b9627545d1a?w=700&q=70&auto=format&fit=crop",
-  "politics":    "https://images.unsplash.com/photo-1568205631302-c7d88eCcbFd1?w=700&q=70&auto=format&fit=crop",
-  "tdf2":        "https://images.unsplash.com/photo-1517649763962-0c623066013b?w=700&q=70&auto=format&fit=crop",
-  "gastro":      "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=700&q=70&auto=format&fit=crop",
-  "prose1":      "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=700&q=70&auto=format&fit=crop",
-  "work":        "https://images.unsplash.com/photo-1497366216548-37526070297c?w=700&q=70&auto=format&fit=crop",
-  "abstract":    "https://images.unsplash.com/photo-1507842217343-583bb7270b66?w=700&q=70&auto=format&fit=crop",
-  "geo2":        "https://images.unsplash.com/photo-1549144511-f099e773c147?w=700&q=70&auto=format&fit=crop",
-  "body2":       "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=700&q=70&auto=format&fit=crop",
-  "popculture2": "https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=700&q=70&auto=format&fit=crop",
-  "everyday3":   "https://images.unsplash.com/photo-1450101499163-c8848c66ca85?w=700&q=70&auto=format&fit=crop",
-  "prose2":      "https://images.unsplash.com/photo-1512149177596-f817c7ef5d4c?w=700&q=70&auto=format&fit=crop",
-  "history2":    "https://images.unsplash.com/photo-1461360370896-922624d12aa1?w=700&q=70&auto=format&fit=crop",
-  "politics2":   "https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=700&q=70&auto=format&fit=crop",
-  "aesthetics":  "https://images.unsplash.com/photo-1487958449943-2429e8be8625?w=700&q=70&auto=format&fit=crop",
-  "paris1920":   "https://images.unsplash.com/photo-1520520731457-9283dd14aa66?w=700&q=70&auto=format&fit=crop",
-  "nature":      "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=700&q=70&auto=format&fit=crop",
-  "core3":       "https://images.unsplash.com/photo-1481627834876-b7833e8f5570?w=700&q=70&auto=format&fit=crop",
-  "medicine":    "https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=700&q=70&auto=format&fit=crop",
-  "philosophy":  "https://images.unsplash.com/photo-1544717305-2782549b5136?w=700&q=70&auto=format&fit=crop",
-  "gastro2":     "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=700&q=70&auto=format&fit=crop",
-  "prose3":      "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=700&q=70&auto=format&fit=crop",
-  "tdf3":        "https://images.unsplash.com/photo-1534787238916-9ba6764efd4f?w=700&q=70&auto=format&fit=crop",
-  "houellebecq": "https://images.unsplash.com/photo-1543508282-6319a3e2621f?w=700&q=70&auto=format&fit=crop",
-  "paris_adv":   "https://images.unsplash.com/photo-1503917988258-f87a78e3c995?w=700&q=70&auto=format&fit=crop",
-  "free":        "https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=700&q=70&auto=format&fit=crop",
+  "core":        photo("1502602898657-3e91760cbb34"),
+  "everyday":    photo("1414235077428-338989a2e8c0"),
+  "tdf":         photo("1571068316344-75bc76f77890"),
+  "senses":      photo("1541101767792-f9b2b1c4f127"),
+  "food":        photo("1504674900247-0877df9cc836"),
+  "body":        photo("1506126613408-eca07ce68773"),
+  // "family": original photo removed upstream (404) - gradient fallback
+  "travel":      photo("1488646953014-85cb44e25828"),
+  "core2":       photo("1481627834876-b7833e8f5570"),
+  "geo":         photo("1549144511-f099e773c147"),
+  "everyday2":   photo("1488459716781-31db52582fe9"),
+  // "identity": original photo removed upstream (404) - gradient fallback
+  "popculture":  photo("1540039155733-5bb30b53aa14"),
+  "history":     photo("1461360370896-922624d12aa1"),
+  "arts":        photo("1499856871958-5b9627545d1a"),
+  "politics":    photo("1504711434969-e33886168f5c"),
+  "tdf2":        photo("1517649763962-0c623066013b"),
+  "gastro":      photo("1510812431401-41d2bd2722f3"),
+  "prose1":      photo("1455390582262-044cdead277a"),
+  "work":        photo("1497366216548-37526070297c"),
+  "abstract":    photo("1507842217343-583bb7270b66"),
+  "geo2":        photo("1549144511-f099e773c147"),
+  "body2":       photo("1559757148-5c350d0d3c56"),
+  "popculture2": photo("1478720568477-152d9b164e26"),
+  "everyday3":   photo("1450101499163-c8848c66ca85"),
+  "prose2":      photo("1512149177596-f817c7ef5d4c"),
+  "history2":    photo("1461360370896-922624d12aa1"),
+  "politics2":   photo("1504711434969-e33886168f5c"),
+  "aesthetics":  photo("1487958449943-2429e8be8625"),
+  "paris1920":   photo("1520520731457-9283dd14aa66"),
+  "nature":      photo("1441974231531-c6227db76b6e"),
+  "core3":       photo("1481627834876-b7833e8f5570"),
+  "medicine":    photo("1576091160550-2173dba999ef"),
+  "philosophy":  photo("1544717305-2782549b5136"),
+  "gastro2":     photo("1510812431401-41d2bd2722f3"),
+  "prose3":      photo("1455390582262-044cdead277a"),
+  "tdf3":        photo("1534787238916-9ba6764efd4f"),
+  "houellebecq": photo("1543508282-6319a3e2621f"),
+  "paris_adv":   photo("1503917988258-f87a78e3c995"),
+  "free":        photo("1504711434969-e33886168f5c"),
 };
 
 const MODE_SHORT = {
@@ -1094,7 +1098,7 @@ export default function HomeScreen({ words, setWords, grammarWords, streak, sess
       sub: rettelseCount > 0 ? `${rettelseCount} ord trenger ekstra øvelse` : "Øv mer for å aktivere",
       done: false,
       disabled: rettelseCount === 0,
-      img: MODE_IMAGES["dagens-rettelse"] || "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=400&q=70&auto=format&fit=crop",
+      img: MODE_IMAGES["dagens-rettelse"] || photo("1455390582262-044cdead277a"),
     },
   ].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0));
 
@@ -1296,8 +1300,12 @@ export default function HomeScreen({ words, setWords, grammarWords, streak, sess
                     cursor: card.done || card.disabled || isLoading ? "default" : "pointer",
                     opacity: card.disabled || isLoading ? 0.5 : 1,
                     boxShadow: "var(--shadow-md)",
+                    background: PHOTO_FALLBACK,
                   }}>
-                  <img src={card.img} alt={card.title} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                  {card.img && (
+                    <img src={card.img} alt={card.title} onError={(e) => { e.currentTarget.style.display = "none"; }}
+                      style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+                  )}
                   <div style={{ position: "absolute", inset: 0, background: card.done
                     ? "linear-gradient(to top, rgba(0,0,0,0.72) 0%, rgba(0,0,0,0.45) 100%)"
                     : "linear-gradient(to top, rgba(0,0,0,0.84) 0%, rgba(0,0,0,0.28) 55%, rgba(0,0,0,0.04) 100%)"

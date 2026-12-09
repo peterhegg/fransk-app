@@ -14,6 +14,8 @@ export default defineConfig({
       injectManifest: {
         // Latin-subset fonts only; other unicode-range subsets load on demand.
         globPatterns: ["**/*.{js,css,html}", "**/*-latin-{300,400,500,600}-*.woff2", "**/*latin-wght-normal*.woff2"],
+        // Photos are cached at runtime in src/sw.js, never precached.
+        globIgnores: ["img/photos/**"],
       },
       manifest: {
         name: "L'Atelier",
