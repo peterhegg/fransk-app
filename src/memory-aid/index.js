@@ -72,7 +72,7 @@ export function saveCustomHook(fr, text) {
   writeJson(CUSTOM_KEY, store);
 }
 
-// ── Generation (Haiku via proxy) ────────────────────────────────────────────
+// ── Generation (Sonnet via proxy) ────────────────────────────────────────────
 export function buildAidPrompt(card) {
   const p = card.phonetic || card.p || "";
   return `French word: "${card.fr}" = Norwegian "${card.no}".${p ? ` Pronounced (Norwegian spelling): ${p}.` : ""}
@@ -106,7 +106,7 @@ export async function generateMemoryAid(card, { signal } = {}) {
   let res;
   try {
     res = await proxyFetch({
-      model: "claude-haiku-4-5-20251001",
+      model: "claude-sonnet-4-6", // same model ChatScreen uses, so the proxy accepts it
       max_tokens: 150,
       system: "Respond only with a valid JSON object, no markdown.",
       messages: [{ role: "user", content: buildAidPrompt(card) }],
