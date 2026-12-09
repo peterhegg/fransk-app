@@ -162,3 +162,22 @@ describe("saved words survive the de-duplication", () => {
     }
   });
 });
+
+describe("vocabulary gloss hygiene", () => {
+  const entries = [...VOCAB_LIST, ...Object.values(STATIC_VOCAB).flat()];
+  it("every form is [french, tag, gloss] with non-empty strings", () => {
+    const bad = entries.flatMap(e => (e.forms || []).filter(f => f.length !== 3 || f.some(x => typeof x !== "string" || !x.trim())).map(f => `${e.fr}: ${JSON.stringify(f)}`));
+    expect(bad).toEqual([]);
+  });
+  it("glosses contain no tripled letters (e.g. fjelleetappen)", () => {
+    const glosses = entries.flatMap(e => [e.no, ...(e.forms || []).map(f => f[2])].map(g => [e.fr, g]));
+    const bad = glosses.filter(([, g]) => /(\p{L})\1\1/u.test(g)).map(([fr, g]) => `${fr}: ${g}`);
+    expect(bad).toEqual([]);
+  });
+  it("known gloss typos stay fixed", () => {
+    const text = JSON.stringify(entries);
+    for (const typo of ["laksenen", "nakkeen", "nieçen", "eclairén", "poskortet", "fjelleetappen", "loppemarknedet", "girkassetten", "spurterenr", "ulykkeige", "gaasselever", "crevaisonsons", "débranchers", "mécanoss"]) {
+      expect(text.includes(typo), typo).toBe(false);
+    }
+  });
+});
