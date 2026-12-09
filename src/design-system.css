@@ -570,3 +570,69 @@ body {
 }
 :root[data-reading="easy"] .home-label { letter-spacing: 0.04em; text-transform: none; font-size: var(--font-size-base); }
 :root[data-reading="easy"] .home-card, :root[data-reading="easy"] .home-stat { line-height: 1.7; }
+
+/* ── Øv: rows of picture cards ───────────────────────────────────── */
+.ex-section { padding-bottom: var(--space-5); }
+.ex-row-head {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-2) var(--space-5) var(--space-3); min-height: var(--touch-min);
+}
+.ex-row-head > :last-child:not(:first-child) { flex-shrink: 1; min-width: 0; }
+.ex-row {
+  list-style: none; margin: 0;
+  display: flex; gap: var(--space-3);
+  padding: 2px var(--space-5) var(--space-1);
+  overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity; scroll-padding-inline: var(--space-5);
+  scrollbar-width: none;
+}
+.ex-row::-webkit-scrollbar { display: none; }
+/* ~2.3 cards visible at 375 px so the next one peeks in */
+.ex-item { flex: 0 0 clamp(148px, 40vw, 200px); scroll-snap-align: start; }
+.ex-item--big { flex-basis: clamp(232px, 72vw, 320px); }
+.ex-card {
+  position: relative; display: block; width: 100%;
+  aspect-ratio: 4 / 3; padding: 0; border: none; overflow: hidden; cursor: pointer;
+  border-radius: var(--radius-card);
+  background: linear-gradient(135deg, var(--accent-light), var(--accent));
+  box-shadow: var(--shadow-sm); text-align: left; font-family: var(--font-body);
+}
+.ex-item--big .ex-card { aspect-ratio: 16 / 10; }
+.ex-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.ex-card::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(to top, rgba(0,0,0,0.86) 0%, rgba(0,0,0,0.45) 50%, rgba(0,0,0,0.05) 100%);
+}
+.ex-card-text {
+  position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+  display: flex; flex-direction: column; gap: 2px; padding: var(--space-3);
+}
+.ex-card-title { overflow-wrap: break-word; hyphens: auto; color: var(--text-on-photo); font-size: var(--font-size-md); font-weight: 700; line-height: var(--line-height-tight); }
+.ex-item--big .ex-card-title { font-size: var(--font-size-xl); }
+.ex-card-sub { color: var(--text-on-photo-subtle); font-size: var(--font-size-sm); line-height: 1.35; }
+.ex-card:focus-visible { outline: 3px solid var(--cream); outline-offset: -3px; }
+.ex-card:focus-visible::after { box-shadow: inset 0 0 0 6px rgba(0,0,0,0.55); }
+:root[data-reading="easy"] .ex-card-title, :root[data-reading="easy"] .ex-card-sub { line-height: 1.5; }
+:root[data-reading="easy"] .ex-item { flex-basis: clamp(150px, 40vw, 220px); }
+:root[data-reading="easy"] .ex-card { aspect-ratio: 1 / 1; }
+:root[data-reading="easy"] .ex-item--big { flex-basis: clamp(240px, 76vw, 330px); }
+:root[data-reading="easy"] .ex-item--big .ex-card { aspect-ratio: 4 / 3; }
+@media (min-width: 700px) {
+  .ex-item { flex-basis: 200px; }
+  .ex-item--big { flex-basis: 300px; }
+}
+.ex-jump {
+  flex-shrink: 0; display: flex; gap: var(--space-2);
+  padding: var(--space-2) var(--space-5) var(--space-3);
+  overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+}
+.ex-jump::-webkit-scrollbar { display: none; }
+.ex-chip {
+  flex-shrink: 0; min-height: 44px; padding: 0 var(--space-4);
+  border-radius: var(--radius-full); border: 1px solid var(--border);
+  background: var(--surface); color: var(--text);
+  font-family: var(--font-body); font-size: var(--font-size-base); font-weight: 500; cursor: pointer;
+}
+.ex-chip.is-active { background: var(--cream); border-color: var(--cream); color: var(--on-accent); }
+.ex-chip:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }

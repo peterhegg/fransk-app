@@ -1,0 +1,14 @@
+import { describe, it, expect } from "vitest";
+import { SKILL_ROWS, VOCAB_EXERCISES, SENTENCE_GRAMMAR_EXERCISES, GAME_EXERCISES, exerciseImage } from "./exercises.jsx";
+
+describe("SKILL_ROWS", () => {
+  const all = SKILL_ROWS.flatMap(r => r.items);
+  it("lists every catalog exercise exactly once", () => {
+    const ids = all.map(i => i.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const e of [...VOCAB_EXERCISES, ...SENTENCE_GRAMMAR_EXERCISES, ...GAME_EXERCISES]) expect(ids).toContain(e.id);
+  });
+  it("has a local image for every card", () => {
+    for (const i of all) expect(exerciseImage(i.id)).toMatch(/img\/photos\/.+\.webp$/);
+  });
+});

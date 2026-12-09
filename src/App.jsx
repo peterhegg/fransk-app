@@ -1097,7 +1097,7 @@ export default function App() {
   if (screen === "ovelser") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <OvelserScreen onStart={(id) => { launchSrcRef.current = "ovelser"; startMode(id); }} words={words} grammarWords={grammarWords} gloseGroup={gloseGroup} onGloseGroupChange={saveGloseGroup} gramGroup={gramGroup} onGramGroupChange={saveGramGroup} {...navProps} />
+      <OvelserScreen onStart={(id) => { launchSrcRef.current = "ovelser"; startMode(id); }} okt={langId === "fr" ? okt : null} words={words} grammarWords={grammarWords} gloseGroup={gloseGroup} onGloseGroupChange={saveGloseGroup} gramGroup={gramGroup} onGramGroupChange={saveGramGroup} {...navProps} />
     </>
   );
 
