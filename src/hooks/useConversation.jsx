@@ -17,7 +17,7 @@ export function useConversation() {
   const pendingCorrectionRef = useRef(null);
   const startListeningRef = useRef(null);
 
-  const { status: recStatus, startListening: startRec, stopListening: stopRec } = useVoiceRecognition();
+  const { startListening: startRec, stopListening: stopRec } = useVoiceRecognition();
   const { speak, stop: stopSpeaking, isSpeaking } = useSpeechSynthesis();
 
   const pushMessage = (msg) => {
@@ -74,8 +74,6 @@ export function useConversation() {
       setStatus("error");
       setTimeout(() => setStatus("idle"), 3000);
     }
-  // setHistory and pushMessage use stable refs/setters — safe to omit
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [speak]);
 
   const startListening = useCallback(() => {

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useRef } from "react";
 import { shuffle, logGameSession } from "../utils.jsx";
 import { VOCAB_CAT_MAP } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";

@@ -183,7 +183,7 @@ export default function KryssordScreen({ words, onBack, isOnline, screen, showWo
     setPhase("play");
     setResults({});
     setEmptyBank(false);
-  }, [words]);
+  }, [words, langId]);
 
   useEffect(() => { generate(); }, [generate]);
 

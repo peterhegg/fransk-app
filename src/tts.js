@@ -133,3 +133,26 @@ export function stop() {
   window.speechSynthesis?.cancel();
   notify(false);
 }
+
+// --- Listening speed (user preference for listening exercises) ---
+// Browser TTS rate 1.0 is the voice's natural pace; "slow" is for first listens.
+export const LISTENING_SPEEDS = [
+  { id: "slow", label: "Sakte", rate: 0.7 },
+  { id: "normal", label: "Normal", rate: 1.0 },
+  { id: "fast", label: "Rask", rate: 1.2 },
+];
+const LISTENING_SPEED_KEY = "fransk-listening-speed";
+
+export function loadListeningSpeed() {
+  try {
+    const id = localStorage.getItem(LISTENING_SPEED_KEY);
+    if (LISTENING_SPEEDS.some(s => s.id === id)) return id;
+  } catch { /* storage unavailable */ }
+  return "normal";
+}
+
+export function saveListeningSpeed(id) {
+  try { localStorage.setItem(LISTENING_SPEED_KEY, id); } catch { /* storage unavailable */ }
+}
+
+export const listeningRate = (id) => LISTENING_SPEEDS.find(s => s.id === id)?.rate ?? 1.0;

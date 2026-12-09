@@ -1,3 +1,5 @@
+import { LISTENING_SPEEDS } from "../tts.js";
+
 export function AutoPlayToggle({ autoPlay, onToggle }) {
   if (!onToggle) return <div style={{ width: 40 }} />;
   return (
@@ -15,5 +17,22 @@ export function SpeakButton({ onClick, slow, label }) {
       style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "6px 14px", cursor: "pointer", fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", display: "flex", alignItems: "center", gap: 5 }}>
       {slow ? "🐢" : "🔊"} <span style={{ fontSize: 11 }}>{text}</span>
     </button>
+  );
+}
+
+// Slow / normal / fast toggle for listening exercises (state: hooks/useListeningSpeed.js).
+export function ListeningSpeedControl({ speed, onChange }) {
+  return (
+    <div role="radiogroup" aria-label="Taletempo" style={{ display: "flex", gap: 4, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: 3 }}>
+      {LISTENING_SPEEDS.map(s => {
+        const active = s.id === speed;
+        return (
+          <button key={s.id} role="radio" aria-checked={active} onClick={() => onChange(s.id)}
+            style={{ background: active ? "var(--cream)" : "none", color: active ? "var(--on-accent)" : "var(--text-subtle)", border: "none", borderRadius: 9, padding: "8px 14px", minHeight: 36, fontSize: 13, fontWeight: active ? 600 : 400, cursor: "pointer", fontFamily: "var(--font-body)" }}>
+            {s.label}
+          </button>
+        );
+      })}
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLatest } from "../hooks/useLatest.js";
 import { MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
 
 const TRICOLORE = ["#002395", "#FFFFFF", "#ED2939", "#FFD700", "#002395", "#ED2939", "#FFFFFF", "#FFD700"];
@@ -6,6 +7,7 @@ const CONFETTI_COLORS = ["#5a9af0", "#7db0f5", "#00b894", "#FFD700", "#ED2939", 
 
 // Big fireworks for mastered words
 export function Fireworks({ onDone }) {
+  const onDoneRef = useLatest(onDone);
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -73,17 +75,18 @@ export function Fireworks({ onDone }) {
         ctx.globalAlpha = 1;
       }
       if (particles.length > 0) frame = requestAnimationFrame(animate);
-      else onDone?.();
+      else onDoneRef.current?.();
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [onDoneRef]);
 
   return <canvas ref={canvasRef} style={{ position: "fixed", inset: 0, zIndex: 9998, pointerEvents: "none" }} />;
 }
 
 // Lighter confetti for tier UP (non-mastery)
 export function ConfettiBurst({ onDone }) {
+  const onDoneRef = useLatest(onDone);
   const canvasRef = useRef(null);
 
   useEffect(() => {
@@ -143,23 +146,24 @@ export function ConfettiBurst({ onDone }) {
         ctx.restore();
       }
       if (particles.length > 0) frame = requestAnimationFrame(animate);
-      else onDone?.();
+      else onDoneRef.current?.();
     };
     frame = requestAnimationFrame(animate);
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [onDoneRef]);
 
   return <canvas ref={canvasRef} style={{ position: "fixed", inset: 0, zIndex: 9997, pointerEvents: "none" }} />;
 }
 
 // Badge pop for tier UP (non-mastery)
 export function TierPop({ tierAfter, onDone }) {
+  const onDoneRef = useLatest(onDone);
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
-    const t = setTimeout(() => { setVisible(false); onDone?.(); }, 1800);
+    const t = setTimeout(() => { setVisible(false); onDoneRef.current?.(); }, 1800);
     return () => clearTimeout(t);
-  }, []);
+  }, [onDoneRef]);
 
   if (!visible) return null;
   return (

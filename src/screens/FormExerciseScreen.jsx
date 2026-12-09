@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from "react";
+import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import { touchStreak, shuffle, checkQuizAnswer, updateWordPoints, logWordAnswer, loadAnswerCount, saveWords, loadUserProfile } from "../utils.jsx";
 import { langCode, formLabels } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
@@ -84,12 +85,7 @@ export function ArticleExerciseScreen({ words, grammarWords = [], onBack, speak,
   const [done, setDone] = useState(false);
   const total = queue.length + stats.correct + stats.wrong;
 
-  useEffect(() => {
-    if (autoPlay && card?.noun && !checked) {
-      const t = setTimeout(() => speak(card.noun), 400);
-      return () => clearTimeout(t);
-    }
-  }, [card?.noun, checked]);
+  useAutoSpeak(speak, card?.noun, autoPlay && !checked);
 
   const submit = (pick) => {
     if (checked || !card) return;
@@ -212,12 +208,7 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
 
   useEffect(() => { if (!checked && inputRef.current) inputRef.current.focus(); }, [card, checked]);
 
-  useEffect(() => {
-    if (autoPlay && card?.word?.fr && !checked) {
-      const t = setTimeout(() => speak(card.word.fr), 400);
-      return () => clearTimeout(t);
-    }
-  }, [card?.word?.fr, checked]);
+  useAutoSpeak(speak, card?.word?.fr, autoPlay && !checked);
 
   const submit = () => {
     if (!input.trim() || !card || checked) return;

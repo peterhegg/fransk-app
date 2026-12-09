@@ -39,10 +39,12 @@ export default function TidspressScreen({ words, onBack, speak, speaking, screen
   const buildOptions = useCallback((c) => {
     if (!c) return [];
     return getQuizOptions(c, allWords, true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- allWords is rebuilt every render; its length is the real change signal
   }, [allWords.length]);
 
   useEffect(() => {
     if (card) setOptions(buildOptions(card));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- new options only when the card changes, not mid-question
   }, [idx, card?.fr]);
 
   useEffect(() => {
@@ -67,6 +69,7 @@ export default function TidspressScreen({ words, onBack, speak, speaking, screen
       if (score > hs) saveHighScore(score);
       setHighScore(Math.max(score, hs));
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- log and store the high score once, when the round ends
   }, [done]);
 
   const handleAnswer = (opt) => {
@@ -113,7 +116,6 @@ export default function TidspressScreen({ words, onBack, speak, speaking, screen
 
   const timerPct = (timeLeft / DURATION) * 100;
   const timerColor = timeLeft > 20 ? "var(--color-success)" : timeLeft > 10 ? "var(--color-streak)" : "var(--color-error)";
-  const isNewHigh = done && score > loadHighScore() - 1 && score >= highScore;
 
   if (!started) {
     return (

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect } from "react";
 import { shuffle, logGameSession, logSentenceAnswer } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
@@ -92,7 +92,7 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
         setTimeout(() => setShake(false), 500);
       }
     }
-  }, [placed, current, checked]);
+  }, [placed, current, checked, speak]);
 
   const handlePlace = (letter) => {
     if (checked) return;

@@ -1,6 +1,7 @@
 import { useRef, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useConversation } from "../hooks/useConversation.jsx";
+import { useLatest } from "../hooks/useLatest.js";
 import VoiceOrb from "../components/VoiceOrb.jsx";
 import CorrectionCard from "../components/CorrectionCard.jsx";
 import ConversationBubble from "../components/ConversationBubble.jsx";
@@ -38,7 +39,9 @@ export default function VoiceScreen({ onBack, screen, showWords, onNav }) {
 
   // Stop mic/TTS when navigating away mid-conversation — otherwise they keep
   // running detached from the unmounted screen.
-  useEffect(() => stopAll, []);
+  // Unmount cleanup calls the latest stopAll, not the first render's.
+  const stopAllRef = useLatest(stopAll);
+  useEffect(() => () => stopAllRef.current(), [stopAllRef]);
 
   const handleOrbClick = () => {
     if (status === "idle" || status === "error") startListening();

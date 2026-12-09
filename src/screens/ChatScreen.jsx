@@ -59,7 +59,7 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
       }
     });
     processedMsgCount.current = messages.length;
-  }, [messages]);
+  }, [messages, setWords]);
 
   const send = async (override) => {
     const text = (override || input).trim();

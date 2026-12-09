@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ORDMESTER_GOALS } from "../content.js";
-import { loadOrdmesterGoals, loadMasteryLog, touchMasteryCount, getMasteryMidpoint, todayStr, dateStr } from "../utils.jsx";
+import { loadOrdmesterGoals, loadMasteryLog, touchMasteryCount, todayStr, dateStr } from "../utils.jsx";
 
 function getGoals() {
   return loadOrdmesterGoals() || ORDMESTER_GOALS;
@@ -59,7 +59,6 @@ function MasteryGraph({ masteredCount }) {
   const yOf = (frac) => 2 + frac * plotH;
 
   const points = daysWithFrac.map((d, i) => d.yFrac !== null ? { x: xOf(i), y: yOf(d.yFrac) } : null);
-  const validPoints = points.filter(Boolean);
 
   // Smooth line using cubic bezier through points
   const pathD = (() => {

@@ -116,6 +116,7 @@ export default function SentenceTranslationScreen({
     if (!isOnline) { setLoading(false); setError("offline"); return; }
     fetchSentences(allWords);
     return () => abortRef.current?.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch one sentence set on mount
   }, []);
 
   const fetchSentences = async (allWords) => {
@@ -221,7 +222,7 @@ export default function SentenceTranslationScreen({
             : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
             : "Kunne ikke hente setninger. Prøv igjen."}
         </div>
-        <button onClick={onBack} style={{ background: "rgba(230,211,168,0.1)", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 12, color: "var(--cream)", fontSize: 13, padding: "10px 20px", cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
+        <button onClick={onBack} style={{ background: "rgba(230,211,168,0.1)", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 12, color: "var(--cream)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
       </div>
       <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
     </div>

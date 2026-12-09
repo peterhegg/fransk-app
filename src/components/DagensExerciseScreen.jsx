@@ -6,54 +6,111 @@ import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.js
 import { AutoPlayToggle, SpeakButton } from "./AudioControls.jsx";
 import Tutor, { TutorAnimated } from "./Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
+import { useLatest } from "../hooks/useLatest.js";
+import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 
-function DagensIntroPhase({ words, speak, speaking, onDone, icon, title, onBack, screen, showWords, onNav, exerciseRounds = 5, autoPlay, onToggleAutoPlay, onSkipWord }) {
-  const [allCards, setAllCards] = useState(() =>
-    Array.from({ length: exerciseRounds }, () => shuffle([...words])).flat()
-  );
+// Build the phase-0 queue: one "meet" card per word (see + hear), then recall rounds with a
+// single input. The first of several rounds asks for the meaning (recognition), the rest ask
+// for the French word (production). A single round goes straight to production.
+function buildIntroCards(words, rounds) {
+  const meet = words.map(w => ({ ...w, mode: "meet" }));
+  const recall = Array.from({ length: rounds }, (_, r) => {
+    const reverse = !(r === 0 && rounds > 1);
+    return shuffle([...words]).map(w => ({ ...w, mode: "recall", reverse, round: r + 1, retries: 0 }));
+  }).flat();
+  return [...meet, ...recall];
+}
+
+const MAX_RETRIES = 2;
+const RETRY_GAP = 3;
+const FEEDBACK_STYLE = {
+  correct: { bg: "var(--color-success-bg)", border: "var(--color-success-border)", color: "var(--color-success)" },
+  close: { bg: "rgba(212,165,116,0.08)", border: "rgba(212,165,116,0.3)", color: "var(--amber)" },
+  wrong: { bg: "var(--color-error-bg)", border: "var(--color-error-border)", color: "var(--color-error)" },
+};
+
+function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, showWords, onNav, exerciseRounds = 5, autoPlay, onToggleAutoPlay, onSkipWord }) {
+  const [cards, setCards] = useState(() => buildIntroCards(words, exerciseRounds));
   const [idx, setIdx] = useState(0);
-  const [noInput, setNoInput] = useState("");
-  const [frInput, setFrInput] = useState("");
-  const [checked, setChecked] = useState(false);
-  const [noResult, setNoResult] = useState("");
-  const [frResult, setFrResult] = useState("");
+  const [input, setInput] = useState("");
+  const [result, setResult] = useState("");
 
-  const card = allCards[idx];
-  const isLast = idx === allCards.length - 1;
-  const round = Math.floor(idx / words.length) + 1;
+  const card = cards[idx];
+  const isLast = idx === cards.length - 1;
+  const isMeet = card.mode === "meet";
+  const checked = !!result;
+  const revealed = isMeet || checked;          // word + meaning are visible
+  const showFrench = revealed || !card.reverse; // French is the prompt or already revealed
+  const meetCount = cards.filter(c => c.mode === "meet").length;
 
   const inputRef = useRef(null);
   const handleFocus = () => setTimeout(() => inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
 
-  const reset = () => { setNoInput(""); setFrInput(""); setChecked(false); setNoResult(""); setFrResult(""); };
-  const next = () => { reset(); if (isLast) onDone(); else setIdx(i => i + 1); };
+  const next = () => {
+    setInput(""); setResult("");
+    if (isLast) onDone(); else setIdx(i => i + 1);
+  };
 
   const skip = () => {
     const skipFr = card.fr;
     const replacement = onSkipWord?.(skipFr) ?? null;
-    // Remove all future occurrences of the skipped word
-    const remaining = allCards.slice(idx + 1).filter(c => c.fr !== skipFr);
-    // Insert replacement immediately as next card (index 0 of remaining), not at end
-    const next = replacement
-      ? [replacement, ...remaining]
+    const remaining = cards.slice(idx + 1).filter(c => c.fr !== skipFr);
+    // A replacement word is introduced right away and recalled once at the end.
+    const upcoming = replacement
+      ? [{ ...replacement, mode: "meet" }, ...remaining, { ...replacement, mode: "recall", reverse: true, round: exerciseRounds, retries: 0 }]
       : remaining;
-    if (next.length === 0) { onDone(); return; }
-    setAllCards(prev => [...prev.slice(0, idx), ...next]);
+    if (upcoming.length === 0) { onDone(); return; }
+    setInput(""); setResult("");
+    setCards(prev => [...prev.slice(0, idx), ...upcoming]);
   };
 
+  const grade = (res) => {
+    setResult(res);
+    if (res === "wrong" && card.retries < MAX_RETRIES) {
+      // Re-ask a missed word a few cards later (spaced retrieval) instead of moving on.
+      setCards(prev => {
+        const at = Math.min(idx + 1 + RETRY_GAP, prev.length);
+        return [...prev.slice(0, at), { ...card, retries: card.retries + 1 }, ...prev.slice(at)];
+      });
+    }
+    if (autoPlay && card.reverse) speak(card.fr);
+  };
+
+  const submit = () => {
+    if (!input.trim() || checked) return;
+    grade(checkQuizAnswer(input, card, !!card.reverse));
+  };
+
+  // Auto-play the French word when it is on screen; never before a French-production answer.
   useEffect(() => {
-    if (autoPlay && card?.fr) {
+    if (autoPlay && !card.reverse) {
       const t = setTimeout(() => speak(card.fr), 400);
       return () => clearTimeout(t);
     }
-  }, [card?.fr, autoPlay]);
+  }, [idx, card.fr, card.reverse, autoPlay, speak]);
 
-  const submit = () => {
-    if (!noInput.trim() || !frInput.trim()) return;
-    setNoResult(checkQuizAnswer(noInput, card, false));
-    setFrResult(checkQuizAnswer(frInput, card, true));
-    setChecked(true);
-  };
+  // Enter advances when the "Neste" button is shown. A listener (not autoFocus on the button)
+  // keeps the Enter that submitted an answer from also skipping its feedback.
+  const nextRef = useLatest(next);
+  useEffect(() => {
+    if (!revealed) return;
+    const onKey = (e) => {
+      // Also required: React may attach this listener while the submitting Enter (target: the
+      // answer input) is still bubbling, so that event must be ignored here.
+      if (e.key !== "Enter" || e.repeat || e.target.closest?.("button, input, textarea")) return;
+      e.preventDefault();
+      nextRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [revealed, nextRef]);
+
+  const stageLabel = isMeet
+    ? `Bli kjent · ${cards.slice(0, idx + 1).filter(c => c.mode === "meet").length} av ${meetCount}`
+    : exerciseRounds > 1 ? `Husk ordet · runde ${card.round} av ${exerciseRounds}` : "Husk ordet";
+
+  const feedback = FEEDBACK_STYLE[result];
+  const answer = card.reverse ? card.fr : card.no;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
@@ -65,88 +122,85 @@ function DagensIntroPhase({ words, speak, speaking, onDone, icon, title, onBack,
         <AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />
       </div>
       <div style={{ height: 3, background: "var(--border)" }}>
-        <div style={{ height: "100%", background: "var(--cream)", width: `${((idx + 1) / allCards.length) * 100}%`, transition: "width 0.3s" }} />
+        <div style={{ height: "100%", background: "var(--cream)", width: `${((idx + 1) / cards.length) * 100}%`, transition: "width 0.3s" }} />
       </div>
 
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 16px", gap: 16 }}>
-        <div style={{ fontSize: 10, color: "var(--text-muted)", letterSpacing: 2 }}>Øv på stavingen</div>
+        <div style={{ fontSize: 12, color: "var(--text-muted)", letterSpacing: 1 }}>{stageLabel}</div>
 
         <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "24px 28px", textAlign: "center", width: "100%", maxWidth: 340, boxShadow: "var(--shadow-md)" }}>
-          <div style={{ fontSize: 28, color: "var(--text)", fontStyle: "italic", fontFamily: "var(--font-display)", marginBottom: 2 }}>{card.fr}</div>
-          {card.phonetic && <div style={{ fontSize: 12, color: "var(--text-subtle)", marginBottom: 4 }}>({card.phonetic})</div>}
-          <div style={{ fontSize: 18, color: "var(--text-subtle)", marginBottom: 10 }}>{card.no}</div>
-          <div style={{ display: "flex", gap: 10, justifyContent: "center", marginBottom: 16 }}>
-            <SpeakButton onClick={() => speak(card.fr)} />
-            <SpeakButton onClick={() => speak(card.fr, 0.4)} slow />
-          </div>
-
-          {checked ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {[
-                { label: "Norsk", result: noResult, input: noInput, correct: card.no },
-                { label: "Fransk", result: frResult, input: frInput, correct: card.fr },
-              ].map(({ label, result, input, correct }) => (
-                <div key={label} style={{
-                  borderRadius: 10, padding: "8px 12px", textAlign: "left",
-                  background: result === "correct" ? "rgba(0,184,148,0.10)" : result === "close" ? "rgba(212,165,116,0.08)" : "rgba(225,112,85,0.08)",
-                  border: `1px solid ${result === "correct" ? "rgba(0,184,148,0.35)" : result === "close" ? "rgba(212,165,116,0.3)" : "rgba(225,112,85,0.3)"}`,
-                }}>
-                  <div style={{ fontSize: 10, color: "var(--text-subtle)", letterSpacing: 1, marginBottom: 2 }}>{label}</div>
-                  <div style={{ fontSize: 13, color: result === "correct" ? "var(--color-success)" : result === "close" ? "var(--amber)" : "var(--color-error)", fontWeight: 500 }}>
-                    {result === "correct" ? `✓ ${input}` : `${input} → ${correct}`}
-                  </div>
-                </div>
-              ))}
-            </div>
+          {showFrench ? (
+            <>
+              <div style={{ fontSize: 28, color: "var(--text)", fontStyle: "italic", fontFamily: "var(--font-display)", marginBottom: 2 }}>{card.fr}</div>
+              {card.phonetic && <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 4 }}>({card.phonetic})</div>}
+            </>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <input ref={inputRef} value={noInput} onChange={e => setNoInput(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && frInput.trim() && submit()}
+            <div style={{ fontSize: 24, color: "var(--text)", marginBottom: 4 }}>{card.no}</div>
+          )}
+          {revealed && <div style={{ fontSize: 18, color: "var(--text-subtle)", marginBottom: 10 }}>{card.no}</div>}
+
+          {showFrench && (
+            <div style={{ display: "flex", gap: 10, justifyContent: "center", margin: "8px 0 16px" }}>
+              <SpeakButton onClick={() => speak(card.fr)} />
+              <SpeakButton onClick={() => speak(card.fr, 0.4)} slow />
+            </div>
+          )}
+
+          {!isMeet && !checked && (
+            <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: card.reverse ? 12 : 0 }}>
+              <input key={idx} ref={inputRef} value={input} onChange={e => setInput(e.target.value)}
+                onKeyDown={e => e.key === "Enter" && submit()}
                 onFocus={handleFocus}
-                placeholder="Norsk oversettelse…" className="input-glow"
-                lang="no"
-                style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "11px 14px", outline: "none", textAlign: "center" }}
+                aria-label={card.reverse ? "Skriv ordet på fransk" : "Skriv hva ordet betyr på norsk"}
+                placeholder={card.reverse ? "Skriv på fransk…" : "Hva betyr det?"} className="input-glow"
+                lang={card.reverse ? langCode : "no"}
+                autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
+                style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 16, padding: "12px 14px", outline: "none", textAlign: "center" }}
                 autoFocus />
-              <input value={frInput} onChange={e => setFrInput(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && noInput.trim() && submit()}
-                placeholder="Skriv ordet…" className="input-glow"
-                lang={langCode}
-                style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "11px 14px", outline: "none", textAlign: "center" }} />
-              <button onClick={submit} disabled={!noInput.trim() || !frInput.trim()} className="btn-shine"
-                style={{ background: "var(--cream)", opacity: noInput.trim() && frInput.trim() ? 1 : 0.4, border: "none", borderRadius: 12, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "600", fontSize: 14, padding: "12px", cursor: noInput.trim() && frInput.trim() ? "pointer" : "default" }}>
+              <button onClick={submit} disabled={!input.trim()} className="btn-shine"
+                style={{ background: "var(--cream)", opacity: input.trim() ? 1 : 0.4, border: "none", borderRadius: 12, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "600", fontSize: 15, padding: "12px", cursor: input.trim() ? "pointer" : "default" }}>
                 Sjekk
               </button>
+              <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
+                {card.reverse && (
+                  <SpeakButton onClick={() => speak(card.fr, 0.6)} label="Hør hint" />
+                )}
+                <button onClick={() => grade("wrong")}
+                  style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text-subtle)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)", padding: "6px 14px", minHeight: 36 }}>
+                  Vis svaret
+                </button>
+              </div>
+            </div>
+          )}
+
+          {checked && (
+            <div style={{
+              borderRadius: 10, padding: "10px 12px", marginTop: 4,
+              background: feedback.bg, border: `1px solid ${feedback.border}`,
+              fontSize: 15, color: feedback.color, fontWeight: 500,
+            }}>
+              {result === "correct" ? `✓ Riktig: ${answer}`
+                : result === "close" ? `Nesten! ${input} → ${answer}`
+                : `✗ ${input.trim() ? `${input} → ${answer}` : `Svaret er ${answer}`}.${card.retries < MAX_RETRIES ? " Du får ordet igjen snart." : ""}`}
             </div>
           )}
         </div>
 
-        {exerciseRounds > 1 && <div style={{ fontSize: 11, color: "var(--text-subtle)", textAlign: "center", width: "100%" }}>Runde {round} av {exerciseRounds}</div>}
-
         {!checked && (
           <button onClick={skip}
-            style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 12, cursor: "pointer", fontFamily: "var(--font-body)", opacity: 0.6, textDecoration: "underline", padding: "2px 8px" }}>
+            style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 12, cursor: "pointer", fontFamily: "var(--font-body)", opacity: 0.7, textDecoration: "underline", padding: "8px", minHeight: 40 }}>
             Hopp over — kan dette allerede
           </button>
         )}
 
-        {checked && (
+        {revealed && (
           <button onClick={next} className="btn-shine"
             style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 48px", cursor: "pointer", boxShadow: "0 4px 16px rgba(230,211,168,0.12)" }}>
-            {isLast ? "Start testing →" : "Neste →"}
+            {isLast ? "Start testing →" : isMeet && cards[idx + 1]?.mode !== "meet" ? "Test deg selv →" : "Neste →"}
           </button>
         )}
 
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-          <div style={{ display: "flex", gap: 8 }}>
-            {Array.from({ length: words.length }, (_, i) => {
-              const posInRound = idx % words.length;
-              return (
-                <div key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: i < posInRound ? "rgba(90,154,240,0.4)" : i === posInRound ? "var(--cream)" : "rgba(255,255,255,0.15)" }} />
-              );
-            })}
-          </div>
-          <div style={{ fontSize: 10, color: "var(--text-subtle)" }}>{idx + 1} av {allCards.length} totalt</div>
-        </div>
+        <div style={{ fontSize: 11, color: "var(--text-subtle)" }}>{idx + 1} av {cards.length} totalt</div>
       </div>
       <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
     </div>
@@ -166,7 +220,7 @@ export default function DagensExerciseScreen({
   onStartExercise,
   onSubmit, onNext,
   onBack,
-  speak, speaking,
+  speak,
   screen, showWords, onNav,
   exerciseRounds = 5,
   pointsInfo,
@@ -185,19 +239,9 @@ export default function DagensExerciseScreen({
   const [topicIntroDone, setTopicIntroDone] = useState(false);
   useEffect(() => { setTopicIntroDone(false); }, [topic?.id, phase]);
 
-  useEffect(() => {
-    if (autoPlay && card?.fr && !card.reverse) {
-      const t = setTimeout(() => speak(card.fr), 400);
-      return () => clearTimeout(t);
-    }
-  }, [card?.fr, card?.reverse, autoPlay]);
+  useAutoSpeak(speak, card?.fr, autoPlay && !card?.reverse);
 
-  useEffect(() => {
-    if (checked && autoPlay && card?.reverse && card?.fr && (result === "correct" || result === "close")) {
-      const t = setTimeout(() => speak(card.fr), 300);
-      return () => clearTimeout(t);
-    }
-  }, [checked]);
+  useAutoSpeak(speak, card?.fr, checked && autoPlay && !!card?.reverse && (result === "correct" || result === "close"), 300);
 
   const isReverse = card?.reverse;
   const totalCards = queue.length + stats.correct + stats.wrong;
@@ -214,11 +258,11 @@ export default function DagensExerciseScreen({
   );
 
   if (phase === 0 && !topic) return (
-    <DagensIntroPhase words={dailyWords} speak={speak} speaking={speaking} onDone={onStartExercise} icon={icon} title={title} onBack={onBack} screen={screen} showWords={showWords} onNav={onNav} exerciseRounds={exerciseRounds} autoPlay={autoPlay} onToggleAutoPlay={onToggleAutoPlay} onSkipWord={onSkipWord} />
+    <DagensIntroPhase words={dailyWords} speak={speak} onDone={onStartExercise} icon={icon} title={title} onBack={onBack} screen={screen} showWords={showWords} onNav={onNav} exerciseRounds={exerciseRounds} autoPlay={autoPlay} onToggleAutoPlay={onToggleAutoPlay} onSkipWord={onSkipWord} />
   );
 
   if (phase === 0 && topic && topicIntroDone) return (
-    <DagensIntroPhase words={topic.pairs} speak={speak} speaking={speaking} onDone={onStartExercise} icon={icon} title={title} onBack={onBack} screen={screen} showWords={showWords} onNav={onNav} exerciseRounds={1} autoPlay={autoPlay} onToggleAutoPlay={onToggleAutoPlay} />
+    <DagensIntroPhase words={topic.pairs} speak={speak} onDone={onStartExercise} icon={icon} title={title} onBack={onBack} screen={screen} showWords={showWords} onNav={onNav} exerciseRounds={1} autoPlay={autoPlay} onToggleAutoPlay={onToggleAutoPlay} />
   );
 
   if (phase === 0 && topic) return (
