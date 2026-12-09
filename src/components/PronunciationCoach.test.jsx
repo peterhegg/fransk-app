@@ -71,7 +71,7 @@ describe("PronunciationCoach", () => {
     expect(localStorage.getItem("fransk-pronunciation-consent")).toBe("1");
   });
 
-  it("records, scores, colour-codes words with icons and shows coaching", async () => {
+  it("records, scores and gives one honest line when Azure has word scores only", async () => {
     localStorage.setItem("fransk-pronunciation-consent", "1");
     const onResult = vi.fn();
     await mount({ onResult, onNext: vi.fn() });
@@ -79,10 +79,13 @@ describe("PronunciationCoach", () => {
     expect(container.textContent).toContain("Stopp");
     await click("Stopp");
     expect(api.assess).toHaveBeenCalledWith(expect.objectContaining({ referenceText: "la rue" }));
-    expect(container.textContent).toContain("Nesten! 62/100");
+    expect(container.textContent).toContain("Nesten!");
+    expect(container.textContent).toContain("62 av 100");
+    expect(container.textContent).not.toContain("/100");
     const chips = [...container.querySelectorAll("button[aria-pressed]")];
-    expect(chips.map(c => c.getAttribute("aria-label"))).toEqual(["la, 95 av 100, bra", "rue, 41 av 100, øv mer"]);
-    expect(container.textContent).toContain("Rund leppene.");
+    expect(chips.map(c => c.getAttribute("aria-label"))).toEqual(["la, bra", "rue, øv mer"]);
+    expect(container.textContent).toContain("Hør «rue» sakte, og si det etter.");
+    expect(api.coach).not.toHaveBeenCalled(); // no phoneme data → nothing for Claude to say
     expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ passed: false, pron: 62 }));
     expect(JSON.parse(localStorage.getItem("fransk-pronunciation-log")).attempts).toHaveLength(1);
     expect(usage.note).toHaveBeenCalledWith(1); // the usage meter follows the attempt
@@ -91,6 +94,70 @@ describe("PronunciationCoach", () => {
     expect(labels.indexOf("🎙 Prøv igjen")).toBeLessThan(labels.indexOf("Neste →"));
     await click("rue");
     expect(container.textContent).toContain("Fasit");
+    // Extra hints are closed by default.
+    const more = [...container.querySelectorAll("button")].find(b => b.textContent === "Vis mer");
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    expect(container.textContent).not.toContain("Vanlig for nordmenn");
+    await click("Vis mer");
+    expect(container.textContent).toContain("Vanlig for nordmenn i «rue»");
+  });
+
+  it("asks Claude only when Azure measured sounds, with the level and nothing else from the profile", async () => {
+    localStorage.setItem("fransk-pronunciation-consent", "1");
+    localStorage.setItem("fransk-user-profile", JSON.stringify({ level: "A2", name: "Testnavn", readingMode: true }));
+    const withSounds = { ...RESULT, words: [RESULT.words[0], { ...RESULT.words[1], phonemes: [{ ph: "ʁ", accuracy: 30 }, { ph: "y", accuracy: 60 }] }] };
+    api.assess.mockResolvedValueOnce(withSounds);
+    api.coach.mockResolvedValueOnce({ tips: [{ word: "rue", tip: "Si r-en bak i halsen, som en lett gurgling. Ikke rull den med tungen, og hold leppene stille." }] });
+    await mount();
+    await click("Si det");
+    await click("Stopp");
+    const sent = api.coach.mock.calls[0][0];
+    expect(sent.level).toBe("A2");
+    expect(JSON.stringify(sent)).not.toContain("Testnavn");
+    expect(container.textContent).toContain("Si r-en bak i halsen, som en lett gurgling.");
+    expect(container.textContent).not.toContain("Ikke rull den");
+  });
+
+  it("praises a score of 85 or more without tips", async () => {
+    localStorage.setItem("fransk-pronunciation-consent", "1");
+    api.assess.mockResolvedValueOnce({ ...RESULT, scores: { pron: 91 }, words: [{ word: "la", accuracy: 93, error: "None" }, { word: "rue", accuracy: 88, error: "None" }] });
+    await mount({ onNext: vi.fn() });
+    await click("Si det");
+    await click("Stopp");
+    expect(container.textContent).toContain("✓ Bra!");
+    expect(container.textContent).toContain("91 av 100");
+    expect(container.textContent).not.toContain("Hør «");
+    expect(container.textContent).not.toContain("Vis mer");
+    expect(api.coach).not.toHaveBeenCalled();
+    const buttons = [...container.querySelectorAll("button:not([aria-pressed])")].map(b => b.textContent);
+    expect(buttons.indexOf("Neste →")).toBeLessThan(buttons.indexOf("🎙 Prøv igjen")); // next is primary
+  });
+
+  it("shows progress on the same text and keeps 'Prøv igjen' first under 85", async () => {
+    localStorage.setItem("fransk-pronunciation-consent", "1");
+    api.assess.mockResolvedValueOnce({ ...RESULT, scores: { pron: 66 } }).mockResolvedValueOnce({ ...RESULT, scores: { pron: 80 } });
+    await mount({ onNext: vi.fn() });
+    await click("Si det");
+    await click("Stopp");
+    expect(container.textContent).not.toContain("Bedre enn sist");
+    let buttons = [...container.querySelectorAll("button:not([aria-pressed])")].map(b => b.textContent);
+    expect(buttons.indexOf("🎙 Prøv igjen")).toBeLessThan(buttons.indexOf("Neste →"));
+    await click("Prøv igjen");
+    await click("Stopp");
+    expect(container.textContent).toContain("Bedre enn sist: 66 → 80");
+    // Second try passed (≥ 70): next becomes the main button.
+    buttons = [...container.querySelectorAll("button:not([aria-pressed])")].map(b => b.textContent);
+    expect(buttons.indexOf("Neste →")).toBeLessThan(buttons.indexOf("🎙 Prøv igjen"));
+  });
+
+  it("adds 'listen slowly and try again' under 60", async () => {
+    localStorage.setItem("fransk-pronunciation-consent", "1");
+    api.assess.mockResolvedValueOnce({ ...RESULT, scores: { pron: 45 } });
+    await mount();
+    await click("Si det");
+    await click("Stopp");
+    expect(container.textContent).toContain("✗ Øv mer");
+    expect(container.textContent).toContain("Hør sakte, og prøv igjen.");
   });
 
   it("does not call Azure or log when nothing was heard", async () => {
@@ -194,8 +261,11 @@ describe("PronunciationCoach", () => {
       localStorage.setItem("fransk-debug-pronunciation", "1");
       const writeText = vi.fn(async () => {});
       vi.stubGlobal("navigator", { ...navigator, userAgent: "test", clipboard: { writeText } });
-      api.assess.mockImplementationOnce(async ({ onDiagnostics }) => { onDiagnostics(DIAG); return RESULT; });
-      api.coach.mockImplementationOnce(async ({ onDiagnostics }) => { onDiagnostics({ httpStatus: 200, ms: 1100, tips: 1 }); return { summary: "Nesten!", tips: [{ focus: "rue", tip: "Rund leppene." }] }; });
+      api.assess.mockImplementationOnce(async ({ onDiagnostics }) => {
+        onDiagnostics(DIAG);
+        return { ...RESULT, words: [RESULT.words[0], { ...RESULT.words[1], phonemes: [{ ph: "y", accuracy: 40 }] }] };
+      });
+      api.coach.mockImplementationOnce(async ({ onDiagnostics }) => { onDiagnostics({ httpStatus: 200, ms: 1100, tips: 1 }); return { tips: [{ word: "rue", tip: "Rund leppene." }] }; });
       await mount();
       await waitForText("Ta opp et ord");
       await click("Si det");

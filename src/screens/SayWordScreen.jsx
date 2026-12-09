@@ -196,7 +196,7 @@ export default function SayWordScreen({ words, onBack, speak, speaking, screen, 
 
         {!coachDown ? (
           <Suspense fallback={<div style={{ color: "var(--text-subtle)", padding: 20 }}>Laster …</div>}>
-            <PronunciationCoach key={idx} referenceText={card.fr} kind="word" onUnavailable={setCoachDown}
+            <PronunciationCoach key={idx} referenceText={card.fr} kind="word" phonetic={card.phonetic} onUnavailable={setCoachDown}
               onNext={next} nextLabel={idx >= queue.length - 1 ? "Ferdig 🎉" : "Neste ord →"} />
           </Suspense>
         ) : (<>

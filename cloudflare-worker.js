@@ -551,33 +551,52 @@ async function handlePronounce(body, env, corsHeaders) {
   return reply({ ok: true, ...result }, 200);
 }
 
-const COACH_SYSTEM = `Du er Pierre, en vennlig uttalecoach for en norsk nybegynner (A1/A2, dysleksi) som lærer fransk.
-Du får en fransk referansetekst og uttalescorer per ord (0-100) fra en uttalemåler.
-Gi KORT, konkret hjelp på norsk om hvordan en NORSK taler skal rette uttalen. Fokuser på de svakeste ordene.
-Tenk på typiske norske fallgruver: fransk r (bak i halsen), nasalvokaler (on, an, in, un), u mot ou (rundede lepper, tungen frem), eu/œu, stumme endelser (-s, -t, -ent), liaison, trykk på siste stavelse.
+// The app only calls the coach when Azure measured named phonemes for a weak
+// word; without them there is nothing specific to say and the app uses its own
+// "listen slowly and repeat" line. Length and count are enforced here in code,
+// not just asked for in the prompt.
+const COACH_MAX_TIP_WORDS = 12;
+const COACH_STRESS_ADVICE = /\b(trykk|betoning|betont|stavelse|aksent på|stress)/i;
+const coachTipBudget = (level) => {
+  const l = String(level || "A1/A2").toUpperCase();
+  return l.startsWith("A1") ? 1 : l.startsWith("A2") ? 2 : 3;
+};
+
+function clampCoachTip(text) {
+  const clean = String(text || "").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
+  if (clean.split(" ").filter(Boolean).length <= COACH_MAX_TIP_WORDS) return clean;
+  const first = clean.match(/^.+?[.!?](\s|$)/)?.[0].trim();
+  const base = first && first.split(" ").length <= COACH_MAX_TIP_WORDS ? first : clean;
+  const w = base.split(" ").filter(Boolean);
+  return w.length <= COACH_MAX_TIP_WORDS ? base : `${w.slice(0, COACH_MAX_TIP_WORDS).join(" ").replace(/[,;:–-]+$/, "")} …`;
+}
+
+const COACH_SYSTEM = `Du er Pierre, uttalecoach for en norsk elev som lærer fransk. Eleven har dysleksi.
+Du får ord med lav score fra en uttalemåler, og for hvert ord lydene (fonemer) med score 0-100.
+Gi ETT kort råd per ord, på norsk, om den svakeste lyden i ordet.
+
 Regler:
-- Maks 3 tips. Hvert tips maks 18 ord. Enkle ord, korte setninger.
-- Bruk gjerne norske lydlikheter («som i norsk y», «som i norsk å, men rundere»).
-- Ikke bruk lingvistisk fagspråk. Ingen lange forklaringer.
-- Bare ros hvis alt er over 80.
-Svar KUN med gyldig JSON uten markdown:
-{"summary":"én kort setning på norsk","tips":[{"focus":"ordet eller lyden","tip":"kort råd"}]}`;
+- Bare snakk om lyder som står i dataene med lav score. Ikke gjett andre feil.
+- Maks 12 ord per råd. Én setning. Ingen innledning, ingen oppsummering.
+- Skriv uttale med norske bokstaver, slik appen gjør: nasaler uten n (bon = bå, vin = væ), u = y, ou = u, -er på slutten = æ, ch og j = sj, oi = wa.
+- Bruk lydlikheter fra norsk («som y», «som sj i sjø»). Ingen fagord, ingen IPA-tegn.
+- Aldri råd om trykk, betoning eller stavelser.
+- Nivå A1: helt enkle ord. Høyere nivå: litt mer presist.`;
 
 const COACH_SCHEMA = {
   type: "object",
   properties: {
-    summary: { type: "string" },
     tips: {
       type: "array",
       items: {
         type: "object",
-        properties: { focus: { type: "string" }, tip: { type: "string" } },
-        required: ["focus", "tip"],
+        properties: { word: { type: "string" }, tip: { type: "string" } },
+        required: ["word", "tip"],
         additionalProperties: false,
       },
     },
   },
-  required: ["summary", "tips"],
+  required: ["tips"],
   additionalProperties: false,
 };
 
@@ -585,27 +604,39 @@ async function handleCoach(body, env, ctx, corsHeaders) {
   const referenceText = typeof body?.referenceText === "string" ? body.referenceText.trim().slice(0, MAX_REFERENCE_CHARS) : "";
   const words = Array.isArray(body?.words) ? body.words.slice(0, 30).filter(w => w && typeof w.word === "string") : [];
   if (!referenceText || !words.length) return jsonResponse({ error: "Bad Request" }, 400, corsHeaders);
+  const level = typeof body.level === "string" && /^[ABC][12](\/[ABC][12])?$/.test(body.level) ? body.level : "A1/A2";
+  const budget = coachTipBudget(level);
 
-  const lines = words.map(w => {
-    const ph = Array.isArray(w.phonemes)
-      ? ` [${w.phonemes.filter(p => p && typeof p.ph === "string").slice(0, 12).map(p => `${p.ph.slice(0, 6)}:${Math.round(Number(p.accuracy) || 0)}`).join(" ")}]`
-      : "";
-    const err = typeof w.error === "string" && w.error !== "None" ? ` (${w.error.slice(0, 20)})` : "";
-    return `${w.word.slice(0, 40)}: ${Math.round(Number(w.accuracy) || 0)}${err}${ph}`;
+  // Only weak words, weakest first, and only what Azure measured.
+  const weak = words
+    .filter(w => typeof w.accuracy === "number" && w.accuracy < 85)
+    .sort((a, b) => a.accuracy - b.accuracy)
+    .slice(0, budget);
+  if (!weak.length) return jsonResponse({ summary: "", tips: [] }, 200, corsHeaders);
+
+  const lines = weak.map(w => {
+    const ph = (Array.isArray(w.phonemes) ? w.phonemes : [])
+      .filter(p => p && typeof p.ph === "string" && p.ph)
+      .slice(0, 12)
+      .map(p => `${p.ph.slice(0, 6)}:${Math.round(Number(p.accuracy) || 0)}`)
+      .join(" ");
+    return `${w.word.slice(0, 40)}: ${Math.round(w.accuracy)}${ph ? ` lyder [${ph}]` : " (ingen lyddata)"}`;
   }).join("\n");
 
   const payload = {
     model: COACH_MODEL,
-    max_tokens: 500,
+    max_tokens: 200,
     system: COACH_SYSTEM,
-    messages: [{ role: "user", content: `Referanse: ${referenceText}\nOrd og score:\n${lines}` }],
+    messages: [{ role: "user", content: `Nivå: ${level}. Maks ${budget} råd.\nReferanse: ${referenceText}\nSvake ord:\n${lines}` }],
   };
   let response;
   try {
     // Structured outputs guarantee schema-valid JSON; if the API rejects the
     // parameter (400), retry once without it and rely on the tolerant parser below.
     response = await callAnthropic(env, { ...payload, output_config: { format: { type: "json_schema", schema: COACH_SCHEMA } } });
-    if (response.status === 400) response = await callAnthropic(env, payload);
+    if (response.status === 400) {
+      response = await callAnthropic(env, { ...payload, system: `${COACH_SYSTEM}\nSvar KUN med JSON: {"tips":[{"word":"ordet","tip":"rådet"}]}` });
+    }
   } catch {
     return jsonResponse({ error: "Service unavailable" }, 502, corsHeaders);
   }
@@ -618,20 +649,24 @@ async function handleCoach(body, env, ctx, corsHeaders) {
 
   if (data.usage) ctx.waitUntil(recordCost(env, COACH_MODEL, data.usage.input_tokens ?? 0, data.usage.output_tokens ?? 0));
 
-  let summary = "";
   let tips = [];
   try {
     const text = (Array.isArray(data.content) ? data.content : []).find(b => b?.type === "text")?.text || "";
     const m = text.match(/\{[\s\S]*\}/);
     if (m) {
       const parsed = JSON.parse(m[0]);
-      summary = typeof parsed.summary === "string" ? parsed.summary.slice(0, 200) : "";
-      tips = (Array.isArray(parsed.tips) ? parsed.tips : []).slice(0, 3)
+      tips = (Array.isArray(parsed.tips) ? parsed.tips : [])
         .filter(t => t && typeof t.tip === "string")
-        .map(t => ({ focus: String(t.focus || "").slice(0, 40), tip: t.tip.slice(0, 200) }));
+        .map(t => {
+          const word = String(t.word || t.focus || "").slice(0, 40);
+          const tip = clampCoachTip(t.tip.slice(0, 300));
+          return { word, focus: word, tip }; // `focus` kept for older app builds
+        })
+        .filter(t => t.tip && !COACH_STRESS_ADVICE.test(t.tip))
+        .slice(0, budget);
     }
   } catch {}
-  return jsonResponse({ summary, tips }, 200, corsHeaders);
+  return jsonResponse({ summary: "", tips }, 200, corsHeaders);
 }
 
 // ── Web Push helpers ─────────────────────────────────────────────────────

@@ -54,15 +54,16 @@ export async function assessPronunciation({ wav, referenceText, signal, onDiagno
   return data;
 }
 
-// Best-effort: returns { summary, tips } or null (the UI then shows built-in tips).
-export async function fetchCoaching({ referenceText, words, signal, onDiagnostics }) {
+// Best-effort: returns { tips: [{ word, tip }] } or null (the UI then uses its own line).
+export async function fetchCoaching({ referenceText, words, level, signal, onDiagnostics }) {
   const startedAt = Date.now();
   const report = (httpStatus, tips) => {
     if (signal?.aborted) return;
     try { onDiagnostics?.({ httpStatus, ms: Date.now() - startedAt, tips }); } catch {}
   };
   try {
-    const res = await proxyFetch({ referenceText, words }, { path: "/pronounce/coach", signal, timeoutMs: 20000 });
+    // Only the level goes along: no name or other profile data.
+    const res = await proxyFetch({ referenceText, words, level: typeof level === "string" ? level : undefined }, { path: "/pronounce/coach", signal, timeoutMs: 20000 });
     if (!res.ok) { report(res.status, 0); return null; }
     const data = await res.json();
     const ok = Array.isArray(data?.tips);

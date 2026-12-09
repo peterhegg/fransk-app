@@ -455,24 +455,50 @@ describe("/pronounce debug mode", () => {
 });
 
 describe("/pronounce/coach", () => {
-  const coachBody = { referenceText: "la rue", words: [{ word: "rue", accuracy: 42, error: "Mispronunciation" }, { word: "la", accuracy: 95, error: "None" }] };
-  const coachReply = { summary: "Nesten!", tips: [{ focus: "rue", tip: "Rund leppene som for ou, men si i." }] };
+  const phon = [{ ph: "p", accuracy: 95 }, { ph: "ɔ", accuracy: 90 }, { ph: "ʁ", accuracy: 38 }, { ph: "t", accuracy: 92 }, { ph: "e", accuracy: 80 }];
+  const coachBody = { referenceText: "la rue", level: "A1/A2", words: [{ word: "rue", accuracy: 42, error: "Mispronunciation", phonemes: [{ ph: "ʁ", accuracy: 30 }, { ph: "y", accuracy: 55 }] }, { word: "la", accuracy: 95, error: "None" }] };
+  const reply = (tips, usage = { input_tokens: 200, output_tokens: 40 }) => new Response(JSON.stringify({ content: [{ type: "text", text: JSON.stringify({ tips }) }], usage }));
 
-  it("asks Haiku for Norwegian coaching and returns parsed tips", async () => {
-    upstream.mockResolvedValueOnce(new Response(JSON.stringify({
-      content: [{ type: "text", text: JSON.stringify(coachReply) }],
-      usage: { input_tokens: 200, output_tokens: 80 },
-    })));
+  it("sends only weak words with their measured sounds and the level, and returns one short tip", async () => {
+    upstream.mockResolvedValueOnce(reply([{ word: "rue", tip: "Si r-en bak i halsen, som en lett gurgling." }]));
     const kv = makeKV();
     const res = await worker.fetch(post("/pronounce/coach", coachBody), makeEnv(kv), ctx);
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual(coachReply);
+    expect(await res.json()).toEqual({ summary: "", tips: [{ word: "rue", focus: "rue", tip: "Si r-en bak i halsen, som en lett gurgling." }] });
     const sent = JSON.parse(upstream.mock.calls[0][1].body);
     expect(sent.model).toBe("claude-haiku-4-5-20251001");
     expect(sent.output_config.format.type).toBe("json_schema");
-    expect(sent.system).toContain("norsk");
-    expect(sent.messages[0].content).toContain("rue: 42 (Mispronunciation)");
+    expect(sent.output_config.format.schema.properties.tips.items.required).toEqual(["word", "tip"]);
+    expect(sent.system).toContain("Aldri råd om trykk");
+    expect(sent.messages[0].content).toContain("Nivå: A1/A2. Maks 1 råd.");
+    expect(sent.messages[0].content).toContain("rue: 42 lyder [ʁ:30 y:55]");
+    expect(sent.messages[0].content).not.toContain("la:");
     expect([...kv._m.keys()].some(k => k.startsWith("budget:"))).toBe(true);
+  });
+
+  it("enforces the tip count per level, the 12-word limit and no stress advice, whatever the model says", async () => {
+    const body = { referenceText: "porter le livre", level: "A1", words: [{ word: "porter", accuracy: 66, phonemes: phon }, { word: "livre", accuracy: 70, phonemes: phon }] };
+    const long = "Legg tungen langt bak og la r-en skrape lett i halsen mens du holder leppene helt avslappet og stille";
+    upstream.mockImplementation(async () => reply([{ word: "porter", tip: long }, { word: "porter", tip: "Legg trykk på siste stavelse: por-TÉ." }, { word: "livre", tip: "Ok." }]));
+    const a1 = await (await worker.fetch(post("/pronounce/coach", body), makeEnv(), ctx)).json();
+    expect(a1.tips).toHaveLength(1);
+    expect(a1.tips[0].tip.split(" ").filter(w => w !== "…").length).toBeLessThanOrEqual(12);
+    expect(a1.tips[0].tip.endsWith("…")).toBe(true);
+
+    const b1 = await (await worker.fetch(post("/pronounce/coach", { ...body, level: "B1" }), makeEnv(), ctx)).json();
+    expect(b1.tips.map(t => t.tip)).not.toContain("Legg trykk på siste stavelse: por-TÉ.");
+    expect(b1.tips.length).toBeLessThanOrEqual(3);
+    expect(JSON.parse(upstream.mock.calls[1][1].body).messages[0].content).toContain("Maks 3 råd");
+
+    // Unknown level strings fall back to the beginner default.
+    await worker.fetch(post("/pronounce/coach", { ...body, level: "<script>" }), makeEnv(), ctx);
+    expect(JSON.parse(upstream.mock.calls[2][1].body).messages[0].content).toContain("Nivå: A1/A2. Maks 1 råd.");
+  });
+
+  it("does not call the model when no word is weak", async () => {
+    const res = await worker.fetch(post("/pronounce/coach", { referenceText: "la", words: [{ word: "la", accuracy: 92 }] }), makeEnv(), ctx);
+    expect(await res.json()).toEqual({ summary: "", tips: [] });
+    expect(upstream).not.toHaveBeenCalled();
   });
 
   it("is gated by the Claude budget and rejects empty input", async () => {
@@ -487,10 +513,12 @@ describe("/pronounce/coach", () => {
 
   it("retries without structured outputs if the API rejects the parameter", async () => {
     upstream.mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "output_config" } }), { status: 400 }));
-    upstream.mockResolvedValueOnce(new Response(JSON.stringify({ content: [{ type: "thinking", thinking: "" }, { type: "text", text: JSON.stringify(coachReply) }] })));
+    upstream.mockResolvedValueOnce(new Response(JSON.stringify({ content: [{ type: "thinking", thinking: "" }, { type: "text", text: JSON.stringify({ tips: [{ word: "rue", tip: "Si y med runde lepper." }] }) }] })));
     const res = await worker.fetch(post("/pronounce/coach", coachBody), makeEnv(), ctx);
-    expect(await res.json()).toEqual(coachReply);
-    expect(JSON.parse(upstream.mock.calls[1][1].body).output_config).toBeUndefined();
+    expect((await res.json()).tips[0].tip).toBe("Si y med runde lepper.");
+    const second = JSON.parse(upstream.mock.calls[1][1].body);
+    expect(second.output_config).toBeUndefined();
+    expect(second.system).toContain("Svar KUN med JSON");
   });
 
   it("returns empty tips instead of failing when the model output is not JSON", async () => {

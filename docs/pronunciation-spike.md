@@ -72,6 +72,19 @@ Azure bills audio duration. Community figure ≈ US$1 per audio hour for pronunc
 
 Same origin + `X-App-Token` as other routes; own per-minute IP bucket (30/min, separate from the Claude bucket); Azure timeout 12 s with one retry; **own daily cap** (1800 s of audio and 400 calls per Oslo day, KV key `azure:<date>`) and **monthly cap** (4.5 h, KV key `azure-month:<YYYY-MM>`), both independent of the US$1 Claude budget; `/pronounce/coach` (Claude Haiku) goes through the normal Claude budget + daily IP limit.
 
+## Feedback rules (coach result view)
+
+`src/pronunciation/feedback.js` decides what is shown; the Worker enforces the same limits for Claude's text.
+
+- Three steps, words first, score small: **✓ Bra!** (≥ 85), **Nesten!** (60–84), **✗ Øv mer** (< 60), then "80 av 100". No per-word numbers on the chips (they were word accuracy, which differs from the overall PronScore and confused).
+- ≥ 85: short praise, no tips, "Neste" is the main button.
+- 60–84: ONE line about the word that pulled the score down most, max 12 words. < 60: the same plus "Hør sakte, og prøv igjen."
+- Under 85 on the first try "Prøv igjen" is the main button. A better score on the same text shows "Bedre enn sist: 66 → 80".
+- Hør / Sakte / ▶ Deg buttons sit right under the tip for that word.
+- Only measured data drives the tip. Word score only (expected for fr-FR): "Hør «porter» sakte, og si det etter. Si: portæ." (app phonetic). Claude is called only when Azure returned named phonemes for the weak word, and gets only the weak words, their phoneme scores and the profile level.
+- Profile level sets the number of tips: A1 and A1/A2 → 1, A2 → 2, higher → 3. Extra lines (more Claude tips, or a general "Vanlig for nordmenn" hint from spelling) sit behind a closed "Vis mer".
+- Never word-stress advice: filtered by regex in both Worker and app. Never more than 12 words per tip: clamped in both.
+
 ## Azure usage meter
 
 - **Counters (KV, Oslo time, value `calls,seconds`):** `azure:<YYYY-MM-DD>` per day (TTL ~25 h) and `azure-month:<YYYY-MM>` per month (TTL ~35 days). Every Azure call counts as a call, also failed ones and debug probes; audio seconds are added when Azure answers 200.
