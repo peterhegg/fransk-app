@@ -1,4 +1,5 @@
 import { proxyFetch, apiErrorText, SERVICE_UNREACHABLE_MSG } from "../api.js";
+import { tutorName } from "../hooks/useTutorPrefs.js";
 import { useState, useRef, useEffect } from "react";
 import { SESSION_KEY } from "../constants.js";
 import { BOOK_EXCERPTS } from "../content.js";
@@ -6,14 +7,13 @@ import { todayStr, renderMessage, extractSuggestions, stripSuggestions, parseLea
 import Tutor, { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 
-const SYSTEM_PROMPT = buildSystemPrompt(loadUserProfile());
 import BottomNav from "../components/BottomNav.jsx";
 
 export default function ChatScreen({ mode, words, setWords, isOnline, speak, speaking, sessionMsgs, setSessionMsgs, onBack, onShowWords, screen, showWords, onNav, tutorPrefs }) {
   const [messages, setMessages] = useState(() => {
     const starter = mode?.id === "teksthjelp"
       ? "Lim inn fransk tekst, still spørsmål om ord, eller be meg oversette noe.\n\nDu kan også velge en setning fra bøkene dine nedenfor."
-      : "Hva lurer du på om fransk? Du kan også skrive «Pierre» hvis du vil øve med en virtuell franskmann.";
+      : `Hva lurer du på om fransk? Du kan også skrive «${tutorName()}» hvis du vil øve med en virtuell franskmann.`;
     return [{ role: "assistant", content: starter, mode: mode?.id }];
   });
   const [input, setInput] = useState("");
@@ -87,7 +87,7 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
       const res = await proxyFetch({
           model: "claude-sonnet-4-6",
           max_tokens: 800,
-          system: SYSTEM_PROMPT + wordCtx + `\nModus: ${mode?.label?.toUpperCase()}`,
+          system: buildSystemPrompt(loadUserProfile()) + wordCtx + `\nModus: ${mode?.label?.toUpperCase()}`,
           messages: next.map(m => ({ role: m.role, content: m.content })),
         }, { signal: controller.signal });
       const data = await res.json();

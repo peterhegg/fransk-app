@@ -716,7 +716,7 @@ function InlineAsk({ lesson, tutorName, isOnline }) {
 // ─── Lesson detail view ───────────────────────────────────────────────────────
 
 function LessonView({ lesson, tutorPrefs, onBack, isOnline, screen, showWords, onNav }) {
-  const tutorName = tutorPrefs?.tutorName || "Pierre";
+  const tutorName = tutorPrefs?.tutorName || "Henri";
   const persona = tutorPrefs?.tutorPersona || "henri";
 
   return (
@@ -770,7 +770,7 @@ function LessonView({ lesson, tutorPrefs, onBack, isOnline, screen, showWords, o
 
 export default function GrammatikkTeoriScreen({ onBack, tutorPrefs, isOnline, screen, showWords, onNav }) {
   const [openLesson, setOpenLesson] = useState(null);
-  const tutorName = tutorPrefs?.tutorName || "Pierre";
+  const tutorName = tutorPrefs?.tutorName || "Henri";
   const persona = tutorPrefs?.tutorPersona || "henri";
 
   if (openLesson) {

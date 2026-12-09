@@ -682,7 +682,6 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
 
         {[
           { label: "Navn", key: "name", type: "text", placeholder: "Ditt fornavn" },
-          { label: "Lærernavn", key: "teacherName", type: "text", placeholder: "F.eks. Pierre" },
         ].map(f => (
           <div key={f.key} style={{ marginBottom: 14 }}>
             <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>{f.label}</div>

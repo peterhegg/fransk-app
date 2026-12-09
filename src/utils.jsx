@@ -1,4 +1,5 @@
 import { runPhoneticMigration } from "./phonetic-migration.js";
+import { tutorName } from "./hooks/useTutorPrefs.js";
 import {
   SR_INTERVALS, WORDS_KEY, GRAMMAR_WORDS_KEY, GRAMMAR_PROGRESS_KEY,
   STREAK_KEY, BEST_STREAK_KEY, DAGENS_GLOSE_KEY,
@@ -711,8 +712,9 @@ export const DEFAULT_PROFILE = {
 export function loadUserProfile() {
   try {
     const s = localStorage.getItem(USER_PROFILE_KEY);
-    if (!s) return { ...DEFAULT_PROFILE };
-    const p = { ...DEFAULT_PROFILE, ...JSON.parse(s) };
+    if (!s) return { ...DEFAULT_PROFILE, teacherName: tutorName() };
+    // The tutor name chosen in the tutor picker is the single source of truth.
+    const p = { ...DEFAULT_PROFILE, ...JSON.parse(s), teacherName: tutorName() };
     // Old default (150) was unreachable in 10–15 min/day; only the exact old default is migrated.
     if (p.dailyGoal === 150) p.dailyGoal = STREAK_ANSWERS;
     return p;
