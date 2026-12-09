@@ -117,12 +117,15 @@ export default function PronunciationCoach({ referenceText, kind = "word", onRes
     stopOwnAudio();
     ttsStop();
     try {
-      sessionRef.current = await startRecording({
+      const session = await startRecording({
         maxSeconds: kind === "word" ? 6 : 15,
         silenceMs: kind === "word" ? 1000 : 1500,
         onLevel: (l) => { if (mountedRef.current) setLevel(l); },
         onAutoStop: (p) => p.then(handleRecorded).catch(() => { if (mountedRef.current) { setMessage(MESSAGES.bad_response); setPhase("idle"); } }),
       });
+      // Left the screen while the mic prompt was open: release the microphone at once.
+      if (!mountedRef.current) { session.cancel(); return; }
+      sessionRef.current = session;
       setPhase("recording");
     } catch (e) {
       onUnavailable?.(e.code === "not-allowed" ? "mic-blocked" : e.code || "mic");

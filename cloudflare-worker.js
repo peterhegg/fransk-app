@@ -261,9 +261,10 @@ function inspectWav(bytes) {
       };
     } else if (id === "data") {
       if (!fmt || fmt.format !== 1 || fmt.channels !== 1 || fmt.rate !== 16000 || fmt.bits !== 16) return bad;
+      // Use the bytes actually present, not the declared chunk size: a header
+      // that understates its size must not shrink the duration we bill and cap on.
       const available = bytes.length - (offset + 8);
-      const dataBytes = Math.min(size, available);
-      return { ok: true, durationSec: dataBytes / 32000 };
+      return { ok: true, durationSec: available / 32000 };
     }
     offset += 8 + size + (size % 2);
   }
@@ -313,17 +314,17 @@ function normalizeAssessment(data, durationSec) {
   const best = data?.NBest?.[0];
   if (!best) return null;
   const pa = best.PronunciationAssessment || best; // scores are top-level in the short-audio API
-  const words = (best.Words || []).map(w => {
+  const words = (Array.isArray(best.Words) ? best.Words : []).slice(0, 80).map(w => {
     const wpa = w.PronunciationAssessment || w;
-    const phonemes = (w.Phonemes || [])
-      .map(p => ({ ph: String(p.Phoneme || ""), accuracy: num((p.PronunciationAssessment || p).AccuracyScore) }))
+    const phonemes = (Array.isArray(w.Phonemes) ? w.Phonemes : []).slice(0, 40)
+      .map(p => ({ ph: String(p.Phoneme || "").slice(0, 12), accuracy: num((p.PronunciationAssessment || p).AccuracyScore) }))
       .filter(p => p.ph);
     // Azure offsets are 100-ns ticks; the client wants seconds to replay one word.
     const secs = (t) => (typeof t === "number" && isFinite(t) ? Math.round(t / 1e5) / 100 : null);
     return {
-      word: String(w.Word || ""),
+      word: String(w.Word || "").slice(0, 60),
       accuracy: num(wpa.AccuracyScore),
-      error: String(wpa.ErrorType || "None"),
+      error: String(wpa.ErrorType || "None").slice(0, 30),
       phonemes: phonemes.length ? phonemes : null,
       start: secs(w.Offset),
       dur: secs(w.Duration),
@@ -332,7 +333,7 @@ function normalizeAssessment(data, durationSec) {
   const pron = num(pa.PronScore);
   if (pron === null && !words.length) return null;
   return {
-    recognized: String(best.Display || best.Lexical || data.DisplayText || ""),
+    recognized: String(best.Display || best.Lexical || data.DisplayText || "").slice(0, 600),
     scores: { pron, accuracy: num(pa.AccuracyScore), fluency: num(pa.FluencyScore), completeness: num(pa.CompletenessScore) },
     words,
     hasPhonemes: words.some(w => w.phonemes),
@@ -430,6 +431,24 @@ Regler:
 Svar KUN med gyldig JSON uten markdown:
 {"summary":"én kort setning på norsk","tips":[{"focus":"ordet eller lyden","tip":"kort råd"}]}`;
 
+const COACH_SCHEMA = {
+  type: "object",
+  properties: {
+    summary: { type: "string" },
+    tips: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: { focus: { type: "string" }, tip: { type: "string" } },
+        required: ["focus", "tip"],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ["summary", "tips"],
+  additionalProperties: false,
+};
+
 async function handleCoach(body, env, ctx, corsHeaders) {
   const referenceText = typeof body?.referenceText === "string" ? body.referenceText.trim().slice(0, MAX_REFERENCE_CHARS) : "";
   const words = Array.isArray(body?.words) ? body.words.slice(0, 30).filter(w => w && typeof w.word === "string") : [];
@@ -443,14 +462,18 @@ async function handleCoach(body, env, ctx, corsHeaders) {
     return `${w.word.slice(0, 40)}: ${Math.round(Number(w.accuracy) || 0)}${err}${ph}`;
   }).join("\n");
 
+  const payload = {
+    model: COACH_MODEL,
+    max_tokens: 500,
+    system: COACH_SYSTEM,
+    messages: [{ role: "user", content: `Referanse: ${referenceText}\nOrd og score:\n${lines}` }],
+  };
   let response;
   try {
-    response = await callAnthropic(env, {
-      model: COACH_MODEL,
-      max_tokens: 350,
-      system: COACH_SYSTEM,
-      messages: [{ role: "user", content: `Referanse: ${referenceText}\nOrd og score:\n${lines}` }],
-    });
+    // Structured outputs guarantee schema-valid JSON; if the API rejects the
+    // parameter (400), retry once without it and rely on the tolerant parser below.
+    response = await callAnthropic(env, { ...payload, output_config: { format: { type: "json_schema", schema: COACH_SCHEMA } } });
+    if (response.status === 400) response = await callAnthropic(env, payload);
   } catch {
     return jsonResponse({ error: "Service unavailable" }, 502, corsHeaders);
   }
@@ -466,7 +489,8 @@ async function handleCoach(body, env, ctx, corsHeaders) {
   let summary = "";
   let tips = [];
   try {
-    const m = (data.content?.[0]?.text || "").match(/\{[\s\S]*\}/);
+    const text = (Array.isArray(data.content) ? data.content : []).find(b => b?.type === "text")?.text || "";
+    const m = text.match(/\{[\s\S]*\}/);
     if (m) {
       const parsed = JSON.parse(m[0]);
       summary = typeof parsed.summary === "string" ? parsed.summary.slice(0, 200) : "";
@@ -778,6 +802,30 @@ export default {
   },
 };
 
+// Reads the request body as text but gives up past maxBytes, so a chunked
+// upload without Content-Length can't make the Worker buffer a huge body.
+// Returns null when the cap is exceeded.
+async function readBodyCapped(request, maxBytes) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch {}
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) { out.set(c, offset); offset += c.byteLength; }
+  return new TextDecoder().decode(out);
+}
+
 async function handleRequest(request, env, ctx) {
     const url = new URL(request.url);
     const pathname = url.pathname;
@@ -826,8 +874,8 @@ async function handleRequest(request, env, ctx) {
     }
     let body;
     try {
-      const raw = await request.text();
-      if (raw.length > maxBody) {
+      const raw = await readBodyCapped(request, maxBody);
+      if (raw === null) {
         return new Response(JSON.stringify({ error: "Payload too large", code: "too_large" }), { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       body = JSON.parse(raw);

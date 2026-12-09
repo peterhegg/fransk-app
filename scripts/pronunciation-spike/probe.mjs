@@ -1,7 +1,8 @@
 // THROWAWAY: sends a WAV straight to Azure and prints the RAW response, so the
 // real response shape (and whether fr-FR returns phoneme names) can be checked.
 //
-//   AZURE_SPEECH_KEY=... AZURE_SPEECH_REGION=westeurope \
+//   read -s AZURE_SPEECH_KEY && export AZURE_SPEECH_KEY   # keeps the key out of shell history
+//   AZURE_SPEECH_REGION=westeurope \
 //     node scripts/pronunciation-spike/probe.mjs spike.wav "Bonjour, je voudrais un café." [Phoneme|Word|FullText]
 //
 // The key is read from the environment only; nothing is stored or logged.

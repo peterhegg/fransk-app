@@ -103,7 +103,7 @@ describe("malformed input", () => {
 
 // ── Pronunciation assessment ──────────────────────────────────────────────
 
-function makeWavB64(seconds, { rate = 16000, channels = 1 } = {}) {
+function makeWavB64(seconds, { rate = 16000, channels = 1, declaredDataBytes } = {}) {
   const dataBytes = Math.round(seconds * rate) * 2 * channels;
   const buf = new Uint8Array(44 + dataBytes);
   const v = new DataView(buf.buffer);
@@ -111,7 +111,7 @@ function makeWavB64(seconds, { rate = 16000, channels = 1 } = {}) {
   tag(0, "RIFF"); v.setUint32(4, 36 + dataBytes, true); tag(8, "WAVE");
   tag(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, channels, true);
   v.setUint32(24, rate, true); v.setUint32(28, rate * 2 * channels, true); v.setUint16(32, 2 * channels, true); v.setUint16(34, 16, true);
-  tag(36, "data"); v.setUint32(40, dataBytes, true);
+  tag(36, "data"); v.setUint32(40, declaredDataBytes ?? dataBytes, true);
   let bin = "";
   for (let i = 0; i < buf.length; i += 8192) bin += String.fromCharCode(...buf.subarray(i, i + 8192));
   return btoa(bin);
@@ -194,12 +194,24 @@ describe("/pronounce", () => {
       [{ audio: makeWavB64(1, { channels: 2 }) }, 400, "audio_invalid"],
       [{ audio: makeWavB64(0.1) }, 400, "audio_too_short"],
       [{ audio: makeWavB64(20.5) }, 413, "audio_too_long"],
+      [{ audio: makeWavB64(20.5, { declaredDataBytes: 32000 }) }, 413, "audio_too_long"], // header understates its size
     ];
     for (const [over, status, code] of cases) {
       const res = await worker.fetch(post("/pronounce", pronBody(over)), azureEnv(), ctx);
       expect([res.status, (await res.json()).code]).toEqual([status, code]);
     }
     expect(azure).not.toHaveBeenCalled();
+  });
+
+  it("stops reading a chunked body without Content-Length at the cap", async () => {
+    let pulled = 0;
+    const stream = new ReadableStream({
+      pull(c) { pulled++; c.enqueue(new Uint8Array(100_000).fill(65)); if (pulled > 200) c.close(); },
+    });
+    const req = new Request("https://w.example/pronounce", { method: "POST", headers: { Origin: ORIGIN, "X-App-Token": "tok" }, body: stream, duplex: "half" });
+    const res = await worker.fetch(req, azureEnv(), ctx);
+    expect(res.status).toBe(413);
+    expect(pulled).toBeLessThan(30); // ~1.1 MB cap, not the whole 20 MB stream
   });
 
   it("rejects oversized payloads with 413 before parsing", async () => {
@@ -274,6 +286,7 @@ describe("/pronounce/coach", () => {
     expect(await res.json()).toEqual(coachReply);
     const sent = JSON.parse(upstream.mock.calls[0][1].body);
     expect(sent.model).toBe("claude-haiku-4-5-20251001");
+    expect(sent.output_config.format.type).toBe("json_schema");
     expect(sent.system).toContain("norsk");
     expect(sent.messages[0].content).toContain("rue: 42 (Mispronunciation)");
     expect([...kv._m.keys()].some(k => k.startsWith("budget:"))).toBe(true);
@@ -287,6 +300,14 @@ describe("/pronounce/coach", () => {
     expect(res.status).toBe(429);
     const bad = await worker.fetch(post("/pronounce/coach", { referenceText: "x", words: [] }), makeEnv(), ctx);
     expect(bad.status).toBe(400);
+  });
+
+  it("retries without structured outputs if the API rejects the parameter", async () => {
+    upstream.mockResolvedValueOnce(new Response(JSON.stringify({ error: { message: "output_config" } }), { status: 400 }));
+    upstream.mockResolvedValueOnce(new Response(JSON.stringify({ content: [{ type: "thinking", thinking: "" }, { type: "text", text: JSON.stringify(coachReply) }] })));
+    const res = await worker.fetch(post("/pronounce/coach", coachBody), makeEnv(), ctx);
+    expect(await res.json()).toEqual(coachReply);
+    expect(JSON.parse(upstream.mock.calls[1][1].body).output_config).toBeUndefined();
   });
 
   it("returns empty tips instead of failing when the model output is not JSON", async () => {

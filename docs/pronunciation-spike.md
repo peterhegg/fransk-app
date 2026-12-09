@@ -102,7 +102,8 @@ Paste KEY 1 at the prompt. Region is the plain var `AZURE_SPEECH_REGION` in `wra
 3. Open `http://localhost:8000/scripts/pronunciation-spike/index.html`, enter the token, record a sentence, read the JSON and the printed round-trip time.
 4. Raw Azure response (to settle the ⚠ items): download the WAV from the page, then
    ```bash
-   AZURE_SPEECH_KEY=… AZURE_SPEECH_REGION=westeurope node scripts/pronunciation-spike/probe.mjs spike.wav "Bonjour, je voudrais un café." Phoneme
+   read -s AZURE_SPEECH_KEY && export AZURE_SPEECH_KEY   # paste KEY 1, Enter — keeps it out of shell history
+   AZURE_SPEECH_REGION=westeurope node scripts/pronunciation-spike/probe.mjs spike.wav "Bonjour, je voudrais un café." Phoneme
    ```
    Check: HTTP 200? `Phoneme` accepted? Are `Words[].Phonemes[].Phoneme` non-empty? `EnableMiscue` accepted?
 
