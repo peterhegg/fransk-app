@@ -24,7 +24,7 @@ export default defineConfig({
         id: "/fransk-app/",
         categories: ["education"],
         lang: "no",
-        theme_color: "#2e6be6",
+        theme_color: "#091526",
         background_color: "#091526",
         display: "standalone",
         orientation: "portrait",

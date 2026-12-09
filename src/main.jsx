@@ -18,6 +18,7 @@ import "@fontsource/spectral/latin-500-italic.css";
 import "@fontsource-variable/lexend/wght.css";
 import App from "./App.jsx";
 import { installFeedbackAnnouncer } from "./a11y-live.js";
+import { installSystemBars } from "./system-bars.js";
 import ErrorBoundary, { installGlobalErrorLog } from "./components/ErrorBoundary.jsx";
 import { loadActiveLangId } from "./languages/index.js";
 import { loadUserProfile, applyReadingMode } from "./utils.jsx";
@@ -25,6 +26,7 @@ import { loadUserProfile, applyReadingMode } from "./utils.jsx";
 // Theme the document for the active language (CSS [data-lang="…"]).
 document.documentElement.setAttribute("data-lang", loadActiveLangId());
 applyReadingMode(loadUserProfile().readingMode);
+installSystemBars();
 
 // The service worker calls skipWaiting()/clients.claim() immediately on
 // update, which detaches an already-open tab's JS from the new precache

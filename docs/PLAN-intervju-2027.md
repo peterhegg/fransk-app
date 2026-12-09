@@ -31,6 +31,11 @@ Skrevet 2026-12-09. Mål: brukeren (A1/A2, dysleksi) skal kunne gjennomføre et 
 
 Rekkefølge: A + B først. C etter B. D → E sekvensielt. F når A er ferdig (unngå overlappende filer).
 
+## Krav lagt til underveis
+- **Systemlinjer (statuslinje øverst, navigasjonslinje nederst) skal passe med appen** (Galaxy S26, installert PWA). Før var de knallblå (#2e6be6 fra manifest + `<meta theme-color>`). Fikset 2026-12-09: `theme_color` er #091526, og `src/system-bars.js` setter `theme-color` fra `--bg` ved tema- og språkbytte. Gjenstår i økt E: sjekk på ekte enhet (lys modus, tysk tema), `viewport-fit=cover` og trygge soner (`env(safe-area-inset-*)`) for BottomNav, og at Android-nav-linjen følger fargen. WebAPK kan trenge opptil et døgn eller ominstallering før ny manifestfarge slår inn; `<meta>`-fargen virker ved neste last.
+- Ordbank-fonetikk: lagrede ord beholder gammel fonetikk etter G-opprydding → migrering som bare oppdaterer `phonetic` (aldri poeng).
+- Ekte Azure-data: debug-visning i uttalecoachen (økt B, pågår).
+
 ## Modell, effort og skills per økt
 Bruker har Max-abonnement: Opus 5.5 og Fable 5.2 er tillatt. Sonnet 5.5 kun for mekanisk arbeid. Alle økter kjører i egen worktree; ingen push.
 
