@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect, lazy, Suspense } from "react";
-import { GameHeader, GameProgress, CountPill, PromptLabel, OptionButton, PrimaryButton, GhostButton, Card } from "../components/GameUI.jsx";
+import { GameHeader, GameProgress, CountPill, PromptLabel, OptionButton, GhostButton, Card } from "../components/GameUI.jsx";
+import { PrimaryButton } from "./ui.jsx";
 import PronunciationFallback from "../components/PronunciationFallback.jsx";
 import { recordingSupported } from "../pronunciation/support.js";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";

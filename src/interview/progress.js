@@ -75,3 +75,32 @@ export function phraseOptions(target, phrases, n = 3, rng = Math.random) {
   }
   return all;
 }
+
+// ── Interview simulator sessions ─────────────────────────────────────────────
+export const SESSIONS_KEY = "fransk-interview-sessions";
+const MAX_SESSIONS = 60;
+
+export function loadInterviewSessions() {
+  const a = readJson(SESSIONS_KEY, []);
+  return Array.isArray(a) ? a.filter(isMap) : [];
+}
+
+// Pure: appends one completed session (kept newest-last, capped).
+export function appendSession(list, s) {
+  return [...list, s].slice(-MAX_SESSIONS);
+}
+
+export function logInterviewSession({ level, turns, voiceTurns = 0, corrections = 0, durationSec = 0, hadFeedback = false }, now = Date.now()) {
+  const entry = { t: now, level, turns, voiceTurns, corrections, durationSec: Math.round(durationSec), hadFeedback };
+  const next = appendSession(loadInterviewSessions(), entry);
+  writeJson(SESSIONS_KEY, next);
+  return next;
+}
+
+export function sessionStats(list) {
+  return {
+    count: list.length,
+    turns: list.reduce((n, s) => n + (s.turns || 0), 0),
+    last: list.length ? list[list.length - 1].t : null,
+  };
+}
