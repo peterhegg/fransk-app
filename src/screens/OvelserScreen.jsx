@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from "react";
 import BottomNav from "../components/BottomNav.jsx";
 import GroupButton from "../components/GroupPicker.jsx";
 import { SKILL_ROWS, exerciseImage } from "../exercises.jsx";
@@ -46,7 +47,7 @@ function ExerciseCard({ id, label, sub, big, onClick }) {
 
 function Row({ id, title, action, children }) {
   return (
-    <section className="ex-section" aria-labelledby={`row-${id}`}>
+    <section className="ex-section" id={`sec-${id}`} data-row={id} aria-labelledby={`row-${id}`}>
       <div className="ex-row-head">
         <h2 id={`row-${id}`} className="home-section-title">{title}</h2>
         {action}
@@ -74,6 +75,35 @@ export default function OvelserScreen({ onStart, okt = null, words = [], grammar
 
   const recs = recommend(recommendationInput({ okt, words, grammarWords, isFrench }))
     .filter(r => isFrench || r.id !== "intervju");
+  const rows = SKILL_ROWS.map(row => ({ ...row, items: row.items.filter(i => !i.langs || i.langs.includes(langCode)) })).filter(r => r.items.length);
+  const jumps = [{ id: "anbefalt", title: "Anbefalt" }, ...rows.map(r => ({ id: r.id, title: r.title }))];
+
+  // "Hopp til" chips: highlight the row nearest the top of the scroll area.
+  const scrollRef = useRef(null);
+  const [active, setActive] = useState("anbefalt");
+  const lockUntil = useRef(0); // ignore the observer while a chip-triggered scroll runs
+  useEffect(() => {
+    document.querySelector(".ex-chip.is-active")?.scrollIntoView?.({ inline: "nearest", block: "nearest" });
+  }, [active]);
+  useEffect(() => {
+    const root = scrollRef.current;
+    if (!root || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(entries => {
+      const top = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+      if (top && Date.now() > lockUntil.current) setActive(top.target.dataset.row);
+    }, { root, rootMargin: "0px 0px -65% 0px" });
+    root.querySelectorAll("[data-row]").forEach(el => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  const jumpTo = (id) => {
+    const el = scrollRef.current?.querySelector(`#sec-${id}`);
+    if (!el) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    scrollRef.current.scrollTo({ top: el.offsetTop - scrollRef.current.offsetTop, behavior: reduce ? "auto" : "smooth" });
+    lockUntil.current = Date.now() + 1000;
+    setActive(id);
+  };
+
   const startRec = (id) => {
     if (id !== "okt") return onStart(id);
     if (okt.session && !isFinished(okt.session)) okt.resume(); else okt.start();
@@ -85,20 +115,21 @@ export default function OvelserScreen({ onStart, okt = null, words = [], grammar
         <div style={{ fontSize: "var(--font-size-sm)", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--text-subtle)", marginBottom: 4, fontWeight: 500 }}>{brand}</div>
         <h1 style={{ margin: 0, fontFamily: "var(--font-display)", fontWeight: 500, fontSize: "var(--font-size-3xl)", letterSpacing: "-0.5px", color: "var(--text)" }}>Øv</h1>
       </div>
+      <nav aria-label="Hopp til" className="ex-jump">
+        {jumps.map(j => (
+          <button key={j.id} className={j.id === active ? "ex-chip is-active" : "ex-chip"} aria-current={j.id === active ? "true" : undefined} onClick={() => jumpTo(j.id)}>{j.title}</button>
+        ))}
+      </nav>
 
-      <div style={{ flex: 1, overflowY: "auto", overflowX: "hidden", scrollbarWidth: "none", paddingBottom: "calc(96px + env(safe-area-inset-bottom, 0px))" }}>
+      <div ref={scrollRef} style={{ position: "relative", flex: 1, overflowY: "auto", overflowX: "hidden", scrollbarWidth: "none", paddingBottom: "calc(96px + env(safe-area-inset-bottom, 0px))" }}>
         <Row id="anbefalt" title="Anbefalt for deg nå">
           {recs.map(r => <ExerciseCard key={r.id} id={r.id} label={r.label} sub={r.reason} big onClick={() => startRec(r.id)} />)}
         </Row>
-        {SKILL_ROWS.map(row => {
-          const items = row.items.filter(i => !i.langs || i.langs.includes(langCode));
-          if (!items.length) return null;
-          return (
-            <Row key={row.id} id={row.id} title={row.title} action={selectorFor(row.groupKey)}>
-              {items.map(i => <ExerciseCard key={i.id} id={i.id} label={i.label} sub={i.sub} onClick={() => onStart(i.id)} />)}
-            </Row>
-          );
-        })}
+        {rows.map(row => (
+          <Row key={row.id} id={row.id} title={row.title} action={selectorFor(row.groupKey)}>
+            {row.items.map(i => <ExerciseCard key={i.id} id={i.id} label={i.label} sub={i.sub} onClick={() => onStart(i.id)} />)}
+          </Row>
+        ))}
       </div>
 
       <BottomNav {...navProps} />

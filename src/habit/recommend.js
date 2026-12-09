@@ -19,7 +19,7 @@ export function recommend({
     const names = weakSounds.slice(0, 2).map(s => s.label || s.id).join(", ");
     out.push({ id: "si-ordet", label: "Si ordet", reason: `Øv på svake lyder: ${names}` });
   }
-  if (questionsNotReady > 0) out.push({ id: "intervju", label: "Intervjuøving", reason: `${questionsNotReady} spørsmål er ikke klare ennå` });
+  if (questionsNotReady > 0) out.push({ id: "intervju", label: "Intervju", reason: `${questionsNotReady} spørsmål er ikke klare ennå` });
   if (hasWords && newWordCount > 0) out.push({ id: "glose-tier-0", label: "Nye ord", reason: `${newWordCount} ord du ikke har lært ennå` });
   if (hasGrammar) out.push({ id: "grammatikk-ovelse", label: "Grammatikkøvelse", reason: "Hold reglene varme" });
   // Always something playful to round off the row.

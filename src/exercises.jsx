@@ -5,17 +5,15 @@ import { IcoGrid, IcoSwap, IcoList, IcoMic as IcoMicSvg, IcoPen, IcoChat as IcoC
 import { MASTERY_LABELS } from "./constants.js";
 import { photo } from "./photos.js";
 
-const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
-
 // ① Gloser — vocabulary
 export const VOCAB_EXERCISES = [
   { id: "glose",           label: "Gloseøvelse",     sub: "Glosekort med repetisjon",        Icon: IcoGrid },
   { id: "ordoversettelse", label: "Ordoversettelse", sub: "Skriv oversettelse, begge veier", Icon: IcoSwap },
   { id: "flervalg",        label: "Flervalg",        sub: "Velg riktig svar, 0,25 pt/rett",  Icon: IcoList },
   { id: "si-ordet",        label: "Si ordet",        sub: "Hør og øv på uttalen",            Icon: IcoMicSvg },
-  { id: "glose-tier-0",    label: `Øv: ${cap(MASTERY_LABELS[0])}`,                             sub: "Kun ord du ikke har lært ennå",          Icon: IcoGrid },
-  { id: "glose-tier-1-2",  label: `Øv: ${cap(MASTERY_LABELS[1])} – ${cap(MASTERY_LABELS[2])}`, sub: "Ord du kjenner litt, men ikke behersker", Icon: IcoGrid },
-  { id: "glose-tier-3-4",  label: `Øv: ${cap(MASTERY_LABELS[3])} – ${cap(MASTERY_LABELS[4])}`, sub: "Ord du kan godt — vedlikehold og mestre", Icon: IcoGrid },
+  { id: "glose-tier-0",    label: "Nye ord",    sub: `Bare ord som er «${MASTERY_LABELS[0]}»`,                        Icon: IcoGrid },
+  { id: "glose-tier-1-2",  label: "Ord på vei", sub: `Ord som er «${MASTERY_LABELS[1]}» eller «${MASTERY_LABELS[2]}»`, Icon: IcoGrid },
+  { id: "glose-tier-3-4",  label: "Kjente ord", sub: `Vedlikehold ord som er «${MASTERY_LABELS[3]}» eller bedre`,   Icon: IcoGrid },
 ];
 
 // ② Setninger & grammatikk — production + rules
@@ -65,19 +63,19 @@ const IMG = {
 };
 export const exerciseImage = (id) => (IMG[id] ? photo(IMG[id]) : null);
 
-const INTERVIEW_CARD = { id: "intervju", label: "Intervju", sub: "Øv spørsmål til forfatteren", Icon: IcoMicSvg, langs: ["fr"] };
-const byId = Object.fromEntries([...VOCAB_EXERCISES, ...SENTENCE_GRAMMAR_EXERCISES, ...GAME_EXERCISES, INTERVIEW_CARD].map(e => [e.id, e]));
+const byId = Object.fromEntries([...VOCAB_EXERCISES, ...SENTENCE_GRAMMAR_EXERCISES, ...GAME_EXERCISES].map(e => [e.id, e]));
 const pick = (...ids) => ids.map(id => byId[id]);
 
-// Øv tab rows, grouped by skill, in display order. Every exercise appears once.
-// groupKey ties a row to its focus-group selector ("vocab" / "grammar"); null = none.
+// Øv tab rows: few skill groups, in display order. Every exercise appears exactly once;
+// the default/most used one comes first. Conversation (Snakk fritt, Rollespill,
+// Intervju) lives in the Snakk tab only. groupKey ties a row to its focus-group
+// selector ("vocab" / "grammar"); null = none.
 export const SKILL_ROWS = [
-  { id: "vocab",   title: "Ordforråd",        groupKey: "vocab",   items: pick("glose", "flervalg", "glose-tier-0", "glose-tier-1-2", "glose-tier-3-4", "kategorisortering") },
-  { id: "speak",   title: "Snakke og uttale", groupKey: null,      items: pick("si-ordet", "si-setningen", "intervju") },
-  { id: "listen",  title: "Lytte",            groupKey: null,      items: pick("lyttedetektiv", "historiediktat") },
-  { id: "write",   title: "Skrive",           groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "ordstokken", "oversett-grammatikken") },
-  { id: "grammar", title: "Grammatikk",       groupKey: "grammar", items: pick("grammatikk-ovelse", "artikkel-ovelse", "bøying-ovelse", "boyningstabell", "grammatikk-flervalg", "generert-flervalg", "grammatikk-teori") },
-  { id: "games",   title: "Spill",            groupKey: null,      items: pick("memory-match", "tidspress", "kryssord", "sudoku") },
+  { id: "vocab",   title: "Ordforråd",         groupKey: "vocab",   items: pick("glose", "flervalg", "glose-tier-0", "glose-tier-1-2", "glose-tier-3-4") },
+  { id: "speak",   title: "Uttale og lytting", groupKey: null,      items: pick("si-ordet", "si-setningen", "lyttedetektiv", "historiediktat") },
+  { id: "write",   title: "Skrive",            groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "ordstokken", "oversett-grammatikken") },
+  { id: "grammar", title: "Grammatikk",        groupKey: "grammar", items: pick("grammatikk-ovelse", "artikkel-ovelse", "bøying-ovelse", "boyningstabell", "grammatikk-flervalg", "generert-flervalg", "grammatikk-teori") },
+  { id: "games",   title: "Spill",             groupKey: null,      items: pick("memory-match", "tidspress", "kategorisortering", "kryssord", "sudoku") },
 ];
 
 // Snakk hub — conversation with the tutor
