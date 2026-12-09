@@ -13,7 +13,7 @@ export default function BankScreen({ words, grammarWords, onGoOrdbanken, onGoGra
       gap: 18, cursor: "pointer", fontFamily: "var(--font-body)", textAlign: "left",
       boxShadow: "var(--shadow-md)", transition: "border-color 0.15s",
     }}>
-      <div style={{ fontSize: 32, lineHeight: 1 }}>{icon}</div>
+      <div style={{ fontSize: 32, lineHeight: 1, color: "var(--cream)" }}>{icon}</div>
       <div style={{ flex: 1 }}>
         <div style={{ fontSize: 17, fontWeight: 600, color: "var(--text)", marginBottom: 4 }}>{title}</div>
         <div style={{ fontSize: 13, color: "var(--text-subtle)", lineHeight: 1.5 }}>{subtitle}</div>

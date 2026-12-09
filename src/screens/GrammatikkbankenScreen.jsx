@@ -192,13 +192,13 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
                 const active = filterTier === i;
                 return (
                   <button key={i} onClick={() => setFilterTier(active ? null : i)}
-                    style={{ background: active ? MASTERY_COLORS[i] + "22" : "none", border: `1px solid ${active ? MASTERY_COLORS[i] : "transparent"}`, borderRadius: 20, padding: "3px 10px", cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 11, letterSpacing: 1, textTransform: "uppercase", color: active ? MASTERY_COLORS[i] : "var(--text-subtle)" }}>
+                    style={{ background: active ? MASTERY_COLORS[i] + "22" : "none", border: `1px solid ${active ? MASTERY_COLORS[i] : "transparent"}`, borderRadius: 20, padding: "3px 12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 11, letterSpacing: 1, textTransform: "uppercase", color: active ? MASTERY_COLORS[i] : "var(--text-subtle)" }}>
                     <span style={{ color: MASTERY_COLORS[i] }}>●</span> {label} ({count})
                   </button>
                 );
               })}
               {filterTier !== null && (
-                <button onClick={() => setFilterTier(null)} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 20, padding: "3px 10px", cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 11, color: "var(--text-subtle)" }}>✕ Vis alle</button>
+                <button onClick={() => setFilterTier(null)} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 20, padding: "3px 12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 11, color: "var(--text-subtle)" }}>✕ Vis alle</button>
               )}
             </div>
 
@@ -209,7 +209,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
                 return (
                   <div key={topic.id}>
                     <button onClick={() => toggleSection(topic.id)}
-                      style={{ width: "100%", background: "none", border: "none", borderBottom: "1px solid var(--border)", padding: "6px 0", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", fontFamily: "var(--font-body)", color: "var(--text-subtle)", fontSize: 12, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: open ? 8 : 0 }}>
+                      style={{ width: "100%", background: "none", border: "none", borderBottom: "1px solid var(--border)", padding: "6px 0", minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", fontFamily: "var(--font-body)", color: "var(--text-subtle)", fontSize: 12, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: open ? 8 : 0 }}>
                       <span>{topic.title} <span style={{ color: "var(--text-muted)" }}>({sortedGw.length})</span></span>
                       <span style={{ fontSize: 10, color: "var(--text-muted)" }}>{open ? "▾" : "▸"}</span>
                     </button>
@@ -224,7 +224,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
               {ungroupedGrammar.length > 0 && (
                 <div>
                   <button onClick={() => toggleSection("_ungrouped")}
-                    style={{ width: "100%", background: "none", border: "none", borderBottom: "1px solid var(--border)", padding: "6px 0", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", fontFamily: "var(--font-body)", color: "var(--text-subtle)", fontSize: 12, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: openSections.has("_ungrouped") ? 8 : 0 }}>
+                    style={{ width: "100%", background: "none", border: "none", borderBottom: "1px solid var(--border)", padding: "6px 0", minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", fontFamily: "var(--font-body)", color: "var(--text-subtle)", fontSize: 12, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: openSections.has("_ungrouped") ? 8 : 0 }}>
                     <span>Andre <span style={{ color: "var(--text-muted)" }}>({ungroupedGrammar.length})</span></span>
                     <span style={{ fontSize: 10, color: "var(--text-muted)" }}>{openSections.has("_ungrouped") ? "▾" : "▸"}</span>
                   </button>

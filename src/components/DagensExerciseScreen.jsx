@@ -125,7 +125,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
 
         {!checked && (
           <button onClick={skip}
-            style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 12, cursor: "pointer", fontFamily: "var(--font-body)", opacity: 0.6, textDecoration: "underline", padding: "2px 8px" }}>
+            style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 12, cursor: "pointer", fontFamily: "var(--font-body)", opacity: 0.6, textDecoration: "underline", padding: "2px 8px", minHeight: 44 }}>
             Hopp over — kan dette allerede
           </button>
         )}

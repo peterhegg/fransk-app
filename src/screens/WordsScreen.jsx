@@ -313,19 +313,19 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
     <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 66 }}>
       <div style={{ borderBottom: "1px solid var(--border)", background: "var(--surface)", boxShadow: "var(--shadow-sm)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px 10px" }}>
-          <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)" }}>← Banken</button>
+          <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px 0 0" }}>← Banken</button>
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
             <span style={{ color: "var(--cream)" }}>◈</span> Ordbanken
           </div>
           <div style={{ width: 70 }} />
         </div>
-        <div style={{ display: "flex", gap: 8, padding: "0 16px 12px" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "0 16px 12px" }}>
           <button onClick={() => setCatManageOpen(true)}
-            style={{ background: "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 14px", cursor: "pointer", fontFamily: "var(--font-body)" }}>Kategorier</button>
+            style={{ background: "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 12px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>Kategorier</button>
           <button onClick={() => { setImportOpen(o => !o); setAddOpen(false); }}
-            style={{ background: importOpen ? "rgba(230,211,168,0.18)" : "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 14px", cursor: "pointer", fontFamily: "var(--font-body)" }}>↑ Importer/eksporter</button>
+            style={{ background: importOpen ? "rgba(230,211,168,0.18)" : "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 12px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>↑ Import/eksport</button>
           <button onClick={() => { setAddOpen(o => !o); setImportOpen(false); }}
-            style={{ background: addOpen ? "rgba(230,211,168,0.18)" : "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 14px", cursor: "pointer", fontFamily: "var(--font-body)" }}>+ Legg til</button>
+            style={{ background: addOpen ? "rgba(230,211,168,0.18)" : "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 12px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>+ Legg til</button>
         </div>
       </div>
 
@@ -388,13 +388,13 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
                 const active = filterTier === i;
                 return (
                   <button key={i} onClick={() => setFilterTier(active ? null : i)}
-                    style={{ background: active ? MASTERY_COLORS[i] + "22" : "none", border: `1px solid ${active ? MASTERY_COLORS[i] : "transparent"}`, borderRadius: 20, padding: "3px 10px", cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 11, letterSpacing: 1, textTransform: "uppercase", color: active ? MASTERY_COLORS[i] : "var(--text-subtle)" }}>
+                    style={{ background: active ? MASTERY_COLORS[i] + "22" : "none", border: `1px solid ${active ? MASTERY_COLORS[i] : "transparent"}`, borderRadius: 20, padding: "3px 12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 11, letterSpacing: 1, textTransform: "uppercase", color: active ? MASTERY_COLORS[i] : "var(--text-subtle)" }}>
                     <span style={{ color: MASTERY_COLORS[i] }}>●</span> {label} ({count})
                   </button>
                 );
               })}
               {filterTier !== null && (
-                <button onClick={() => setFilterTier(null)} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 20, padding: "3px 10px", cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 11, color: "var(--text-subtle)" }}>✕ Vis alle</button>
+                <button onClick={() => setFilterTier(null)} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 20, padding: "3px 12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 11, color: "var(--text-subtle)" }}>✕ Vis alle</button>
               )}
             </div>
 
@@ -408,7 +408,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
                 return (
                   <div key={cat}>
                     <button onClick={() => toggleSection(cat)}
-                      style={{ width: "100%", background: "none", border: "none", borderBottom: "1px solid var(--border)", padding: "6px 0", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", fontFamily: "var(--font-body)", color: "var(--text-subtle)", fontSize: 12, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: open ? 8 : 0 }}>
+                      style={{ width: "100%", background: "none", border: "none", borderBottom: "1px solid var(--border)", padding: "6px 0", minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", fontFamily: "var(--font-body)", color: "var(--text-subtle)", fontSize: 12, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: open ? 8 : 0 }}>
                       <span>{cat} <span style={{ color: "var(--text-muted)" }}>({catWords.length})</span></span>
                       <span style={{ fontSize: 10, color: "var(--text-muted)" }}>{open ? "▾" : "▸"}</span>
                     </button>

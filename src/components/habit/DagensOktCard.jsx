@@ -17,7 +17,7 @@ export default function DagensOktCard({ session, dueCount, dagensDone, hasQuesti
         <div style={{ ...card, alignItems: "center", textAlign: "center" }} role="status">
           <div style={{ fontFamily: "var(--font-display)", fontSize: "var(--font-size-2xl)", color: "var(--text)" }}>Ferdig for i dag ✓</div>
           <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-subtle)", lineHeight: 1.5 }}>
-            {streak > 0 ? `${streak} dager på rad. ` : ""}Du kan øve mer under Øv, eller komme tilbake i morgen.
+            {streak > 0 ? `${streak} ${streak === 1 ? "dag" : "dager"} på rad. ` : ""}Du kan øve mer under Øv, eller komme tilbake i morgen.
           </div>
         </div>
       </div>

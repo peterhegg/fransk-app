@@ -197,7 +197,7 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
             <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 4, fontFamily: "var(--font-body)", lineHeight: 1.4 }}>Hør AI-setning,<br />velg norsk</div>
           </button>
         </div>
-        <button onClick={onBack} className="press" style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)" }}>Tilbake</button>
+        <button onClick={onBack} className="press" style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>Tilbake</button>
       </div>
       {nav}
     </div>

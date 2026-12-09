@@ -192,6 +192,9 @@ export function TierPop({ tierAfter, onDone }) {
   );
 }
 
+// Tier 0 uses a theme token so it stays readable in light and dark.
+const tierColor = (tier) => (tier === 0 ? "var(--text-subtle)" : MASTERY_COLORS[tier]);
+
 export default function PointsBadge({ pointsInfo }) {
   if (!pointsInfo) return null;
   const { pts, ptsBefore, tierBefore, tierAfter } = pointsInfo;
@@ -212,15 +215,15 @@ export default function PointsBadge({ pointsInfo }) {
       </div>
 
       {tierChanged ? (
-        <div style={{ fontSize: 11, display: "flex", alignItems: "center", gap: 5 }}>
-          <span style={{ color: MASTERY_COLORS[tierBefore], textDecoration: "line-through", opacity: 0.7 }}>{MASTERY_LABELS[tierBefore]}</span>
+        <div style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 5 }}>
+          <span style={{ color: tierColor(tierBefore), textDecoration: "line-through", opacity: 0.7 }}>{MASTERY_LABELS[tierBefore]}</span>
           <span style={{ color: "var(--text-subtle)" }}>→</span>
-          <span style={{ color: isMastered ? "var(--color-success)" : MASTERY_COLORS[tierAfter], fontWeight: 600 }}>
+          <span style={{ color: isMastered ? "var(--color-success)" : tierColor(tierAfter), fontWeight: 600 }}>
             {isMastered ? "★ mestret!" : MASTERY_LABELS[tierAfter]}
           </span>
         </div>
       ) : (
-        <div style={{ fontSize: 11, color: MASTERY_COLORS[tierAfter] }}>
+        <div style={{ fontSize: 13, color: tierColor(tierAfter) }}>
           {isMastered ? "★ mestret" : MASTERY_LABELS[tierAfter]}
         </div>
       )}

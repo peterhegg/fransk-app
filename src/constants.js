@@ -1078,7 +1078,7 @@ export const CHAT_MODES = ["teksthjelp", "fri"];
 
 export const MASTERY_LABELS = ["ikke lært", "kjennskap", "bekjent", "lært", "godt lært", "mestret"];
 export const MASTERY_COLORS = [
-  "rgba(26,18,16,0.25)",
+  "#8a8794",
   "#c8783a",
   "#c8a03a",
   "#7ab050",

@@ -219,7 +219,7 @@ export default function OrdmesterTeller({ masteredCount, onEdit }) {
         </div>
         {onEdit && (
           <button onClick={onEdit}
-            style={{ background: "transparent", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream)", fontSize: 11, fontWeight: 500, padding: "4px 10px", cursor: "pointer", fontFamily: "var(--font-body)" }}>
+            style={{ background: "transparent", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream)", fontSize: 11, fontWeight: 500, padding: "4px 12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
             Tilpass
           </button>
         )}
