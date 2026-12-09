@@ -31,6 +31,20 @@ Skrevet 2026-12-09. Mål: brukeren (A1/A2, dysleksi) skal kunne gjennomføre et 
 
 Rekkefølge: A + B først. C etter B. D → E sekvensielt. F når A er ferdig (unngå overlappende filer).
 
+## Modell, effort og skills per økt
+Bruker har Max-abonnement: Opus 5.5 og Fable 5.2 er tillatt. Sonnet 5.5 kun for mekanisk arbeid. Alle økter kjører i egen worktree; ingen push.
+
+| Økt | Modell | Effort | Skills |
+|---|---|---|---|
+| A Hygiene | Sonnet 5.5 | medium | `run`, `engineering:testing-strategy` |
+| B Uttalecoach | Fable 5.2 | high | `claude-api`, `security-review`/`sikkerhetsanalyse`, `bugreview`, `run` |
+| C Intervjumodus | Fable 5.2 | high | `claude-api`, `design:ux-copy`; fransk innhold kvalitetssjekkes separat før det blir pensum |
+| D Vaneløkke | Opus 5.5 | medium | `design:ux-copy`, `run`, `engineering:testing-strategy` |
+| E Design | Opus 5.5 | high | `design:design-critique`, `design:design-system`, `design:accessibility-review`, `run` |
+| F Læringskvalitet | Opus 5.5 | medium | `simplify`, `bugreview`, `code-review` |
+
+Plugins er ikke valgt; katalogen er ikke søkt. Skills brukes bare hvis økten får beskjed i briefen.
+
 ## Uttalecoach — design (økt B)
 1. Opptak i klient (MediaRecorder → 16 kHz mono WAV, lazy-lastet).
 2. Worker `/pronounce` videresender til Azure REST med `Pronunciation-Assessment`-header (referansetekst, `fr-FR`, ord-nivå; fonem-nivå hvis eksponert for fr-FR — **verifiser i spike**, eldre kilder sier fr-FR ikke gir fonemnavn).
