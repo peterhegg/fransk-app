@@ -3,9 +3,9 @@ import { PROXY_URL, APP_TOKEN } from "./constants.js";
 const DEFAULT_TIMEOUT_MS = 45000;
 
 // POSTs a Claude request body to the Worker proxy. Returns the raw Response so
-// callers keep their own parsing. Adds the app token and a timeout (with the
+// callers keep their own parsing. `path` selects a Worker route (e.g. "/pronounce"). Adds the app token and a timeout (with the
 // caller's optional AbortSignal honoured) in one place.
-export function proxyFetch(body, { signal, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+export function proxyFetch(body, { signal, timeoutMs = DEFAULT_TIMEOUT_MS, path = "" } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const onAbort = () => controller.abort();
@@ -13,7 +13,7 @@ export function proxyFetch(body, { signal, timeoutMs = DEFAULT_TIMEOUT_MS } = {}
     if (signal.aborted) controller.abort();
     else signal.addEventListener("abort", onAbort, { once: true });
   }
-  return fetch(PROXY_URL, {
+  return fetch(PROXY_URL + path, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-App-Token": APP_TOKEN },
     signal: controller.signal,

@@ -1,0 +1,86 @@
+// Microphone capture with simple silence auto-stop. Returns 16 kHz mono WAV.
+import { blobToWav, wavDurationSec } from "./wav.js";
+
+const SPEECH_RMS = 0.02;   // above this counts as speech
+const POLL_MS = 80;
+
+// Rejects with an Error whose `code` is "not-allowed" | "audio-capture" | "unsupported".
+export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel, onAutoStop } = {}) {
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    throw Object.assign(new Error("unsupported"), { code: "unsupported" });
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+  } catch (e) {
+    const denied = e?.name === "NotAllowedError" || e?.name === "SecurityError";
+    throw Object.assign(new Error(e?.message || "mic"), { code: denied ? "not-allowed" : "audio-capture" });
+  }
+
+  const chunks = [];
+  const recorder = new MediaRecorder(stream);
+  recorder.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
+
+  // Level meter + silence detection run on a separate analysis context.
+  const Ctx = window.AudioContext || window.webkitAudioContext;
+  const actx = new Ctx();
+  const analyser = actx.createAnalyser();
+  analyser.fftSize = 1024;
+  actx.createMediaStreamSource(stream).connect(analyser);
+  const buf = new Float32Array(analyser.fftSize);
+
+  let heardSpeech = false;
+  let lastSpeechAt = Date.now();
+  let finished = false;
+  const startedAt = Date.now();
+
+  const cleanup = () => {
+    clearInterval(poll);
+    clearTimeout(maxTimer);
+    stream.getTracks().forEach(t => t.stop());
+    actx.close?.();
+  };
+
+  const finish = () => new Promise((resolve, reject) => {
+    if (finished) { reject(new Error("already-stopped")); return; }
+    finished = true;
+    cleanup();
+    recorder.onstop = async () => {
+      try {
+        const blob = new Blob(chunks, { type: recorder.mimeType || "audio/webm" });
+        if (!blob.size) throw new Error("empty");
+        const wav = await blobToWav(blob);
+        resolve({ wav, durationSec: wavDurationSec(wav), heardSpeech });
+      } catch (e) { reject(e); }
+    };
+    if (recorder.state !== "inactive") recorder.stop(); else recorder.onstop();
+  });
+
+  let autoPromise = null;
+  const autoStop = () => {
+    if (finished) return;
+    autoPromise = finish();
+    autoPromise.catch(() => {});
+    onAutoStop?.(autoPromise);
+  };
+
+  const poll = setInterval(() => {
+    analyser.getFloatTimeDomainData(buf);
+    let sum = 0;
+    for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+    const rms = Math.sqrt(sum / buf.length);
+    onLevel?.(Math.min(1, rms * 6));
+    if (rms > SPEECH_RMS) { heardSpeech = true; lastSpeechAt = Date.now(); }
+    else if (heardSpeech && Date.now() - lastSpeechAt >= silenceMs) autoStop();
+    else if (!heardSpeech && Date.now() - startedAt > 4000 + silenceMs) autoStop(); // never spoke
+  }, POLL_MS);
+  const maxTimer = setTimeout(autoStop, maxSeconds * 1000);
+
+  recorder.start();
+
+  return {
+    // Resolves with { wav, durationSec, heardSpeech }; if auto-stop already fired, returns that result.
+    stop: () => (autoPromise || finish()),
+    cancel: () => { if (!finished) { finished = true; cleanup(); try { recorder.stop(); } catch {} } },
+  };
+}
