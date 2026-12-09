@@ -34,6 +34,9 @@ export function useTutorPrefs() {
   return [prefs, updatePrefs];
 }
 
+// Name of the tutor the user has chosen, for UI text outside React state.
+export const tutorName = () => loadTutorPrefs().tutorName || DEFAULTS.tutorName;
+
 export function tutorVisible(prefs) {
   return prefs.tutorVisibility !== "hidden";
 }

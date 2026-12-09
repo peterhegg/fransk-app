@@ -1,4 +1,5 @@
 import { proxyFetch, SERVICE_UNREACHABLE_MSG } from "../api.js";
+import { tutorName } from "../hooks/useTutorPrefs.js";
 import { useState, useRef, useEffect } from "react";
 import { loadUserProfile, logGameSession, logDailyAnswer } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
@@ -165,7 +166,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
       <div style={{ padding: "56px 22px 20px" }}>
         <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", marginBottom: 12, padding: "0 8px 0 0", minHeight: 44 }}>← Tilbake</button>
         <div style={{ fontFamily: "var(--font-display)", fontSize: 28, fontWeight: 500, color: "var(--text)", letterSpacing: "-0.5px" }}>Rollespill</div>
-        <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginTop: 4 }}>Velg en situasjon og snakk med Pierre</div>
+        <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginTop: 4 }}>Velg en situasjon og snakk med {tutorName()}</div>
       </div>
       <div style={{ flex: 1, padding: "0 22px 100px", display: "flex", flexDirection: "column", gap: 10 }}>
         {SCENARIOS.map(sc => (
@@ -189,7 +190,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
       <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32 }}>
           <span style={{ fontSize: 52 }}>{scenario?.icon}</span>
-          <div style={{ fontSize: 14, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center" }}>Kunne ikke koble til Pierre 😔</div>
+          <div style={{ fontSize: 14, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center" }}>Kunne ikke koble til {tutorName()} 😔</div>
           {loadErrorMsg && <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center", maxWidth: 320 }}>{loadErrorMsg}</div>}
           <PrimaryButton onClick={() => startScenario(scenario)}>Prøv igjen</PrimaryButton>
           <GhostButton onClick={() => setPhase("select")} style={{ padding: "10px 20px", fontSize: 13 }}>← Velg scenario</GhostButton>
@@ -197,7 +198,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
         {nav}
       </div>
     );
-    return <LoadingState icon={scenario?.icon} label="Pierre forbereder seg…" bottomNav={nav} />;
+    return <LoadingState icon={scenario?.icon} label={`${tutorName()} forbereder seg…`} bottomNav={nav} />;
   }
 
   // ── Result ──────────────────────────────────────────────────────────────────

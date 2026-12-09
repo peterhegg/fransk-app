@@ -11,6 +11,7 @@ import BottomNav from "../components/BottomNav.jsx";
 import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "../components/PointsBadge.jsx";
 import { AutoPlayToggle, SpeakButton } from "../components/AudioControls.jsx";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
+import { tutorName } from "../hooks/useTutorPrefs.js";
 
 const ICON = "✦";
 
@@ -131,7 +132,7 @@ export default function DagensRettelseScreen({
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, textAlign: "center", gap: 16 }}>
         <div style={{ fontSize: 36, opacity: 0.3 }}>{ICON}</div>
         <p style={{ color: "var(--text-subtle)", lineHeight: 1.9, fontFamily: "var(--font-body)" }}>
-          Ingen feil registrert ennå.<br />Gjør noen øvelser, så vil Pierre notere hva du sliter med.
+          Ingen feil registrert ennå.<br />Gjør noen øvelser, så vil {tutorName()} notere hva du sliter med.
         </p>
       </div>
       <BottomNav screen={screen} showWords={showWords} onNav={onNav} />

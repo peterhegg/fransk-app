@@ -146,7 +146,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
               );
             })}
           </div>
-          <div style={{ fontSize: 10, color: "var(--text-subtle)" }}>{idx + 1} av {allCards.length} totalt</div>
+          <div style={{ fontSize: 10, color: "var(--text-subtle)" }}>Ord {idx % words.length + 1} av {words.length}</div>
         </div>
       </div>
       <BottomNav screen={screen} showWords={showWords} onNav={onNav} />

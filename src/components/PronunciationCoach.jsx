@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, lazy, Suspense } from "react";
+import { tutorName } from "../hooks/useTutorPrefs.js";
 import { startRecording } from "../pronunciation/recorder.js";
 import { assessPronunciation, fetchCoaching, shouldFallBack } from "../pronunciation/client.js";
 import { summarize, wordLevel, LEVEL_UI } from "../pronunciation/scoring.js";
@@ -311,7 +312,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", phone
         ) : (
           <div style={{ width: "100%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "14px 16px", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 10, alignItems: "center" }}>
             {coaching === null ? (
-              <div style={{ ...text, color: "var(--text-subtle)" }}>Pierre lytter …</div>
+              <div style={{ ...text, color: "var(--text-subtle)" }}>{tutorName()} lytter …</div>
             ) : fb.main && (
               <div style={{ ...text, textAlign: "center" }}>{fb.main}</div>
             )}
