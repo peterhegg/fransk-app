@@ -796,6 +796,23 @@ async function handlePushSubscribe(body, env, corsHeaders) {
   return new Response("OK", { status: 200, headers: corsHeaders });
 }
 
+// Diagnostic: send one notification right now and report exactly where it fails.
+export async function handlePushTest(body, env, corsHeaders) {
+  const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+  if (!body?.endpoint || !isPushEndpoint(body.endpoint)) return json({ ok: false, code: "bad_request" }, 400);
+  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return json({ ok: false, code: "no_vapid" });
+  const key = `push:sub:${b64urlEncode(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.endpoint))))}`;
+  let sub = null;
+  try { const raw = await env.RATE_LIMIT_KV.get(key); sub = raw ? JSON.parse(raw) : null; } catch { return json({ ok: false, code: "storage" }, 503); }
+  if (!sub) return json({ ok: false, code: "not_subscribed" });
+  try {
+    const res = await sendPush(sub, { title: sub.brand || "L'Atelier", body: "Testvarsel: påminnelser fungerer.", icon: "/fransk-app/icon-192.png" }, env);
+    if (res.status === 404 || res.status === 410) { await env.RATE_LIMIT_KV.delete(key); return json({ ok: false, code: "expired" }); }
+    if (res.status >= 200 && res.status < 300) return json({ ok: true, code: "sent" });
+    return json({ ok: false, code: "push_rejected", status: res.status });
+  } catch { return json({ ok: false, code: "send_failed" }); }
+}
+
 async function handlePushUnsubscribe(body, env, corsHeaders) {
   if (!body?.endpoint) return new Response("Bad request", { status: 400, headers: corsHeaders });
   const key = `push:sub:${b64urlEncode(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body.endpoint))))}`;
@@ -1084,6 +1101,7 @@ async function handleRequest(request, env, ctx) {
     // Routes that never call the Anthropic API — dispatch before budget/rate
     // gating so they can't be blocked by AI usage limits that don't apply to them.
     if (pathname === "/push/subscribe") return handlePushSubscribe(body, env, corsHeaders);
+    if (pathname === "/push/test") return handlePushTest(body, env, corsHeaders);
     if (pathname === "/push/unsubscribe") return handlePushUnsubscribe(body, env, corsHeaders);
     if (pathname === "/widget/sync") return handleWidgetSync(body, env, corsHeaders);
 

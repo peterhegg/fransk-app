@@ -2,7 +2,7 @@ import { speak as ttsSpeak } from "../tts.js";
 import { useState, useRef, useEffect } from "react";
 import Tutor, { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
-import { usePushSubscription, syncPushSubscription } from "../hooks/usePushSubscription.js";
+import { usePushSubscription, syncPushSubscription, sendTestPush } from "../hooks/usePushSubscription.js";
 import OnboardingScreen from "./OnboardingScreen.jsx";
 import { MODES, DAGENS_GLOSE_KEY, MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
 import { GRAMMAR_TOPICS, VOCAB_GOALS, VOCAB_CAT_ORDER, VOCAB_CAT_MAP, ORDMESTER_GOALS, dateLocale, greeting, brand, modeImages as MODE_IMAGES, goalImages } from "../content.js";
@@ -592,6 +592,7 @@ function BackupSection() {
 function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggleTutorVisibility }) {
   const [profile, setProfile] = useState(() => loadUserProfile());
   const set = (k, v) => setProfile(p => ({ ...p, [k]: v }));
+  const [pushTest, setPushTest] = useState("");
   const { enabled: pushEnabled, loading: pushLoading, supported: pushSupported, error: pushError, toggle: togglePush } = usePushSubscription();
 
   return (
@@ -633,6 +634,13 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
               </button>
             </div>
             {pushError && <div role="alert" style={{ fontSize: 12, color: "var(--color-error)", marginTop: 8 }}>{pushError}</div>}
+            {pushEnabled && (
+              <div style={{ marginTop: 10 }}>
+                <button onClick={async () => { setPushTest("Sender …"); setPushTest(await sendTestPush()); }}
+                  style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 14, cursor: "pointer" }}>Send testvarsel nå</button>
+                {pushTest && <div role="status" style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 6, lineHeight: 1.4 }}>{pushTest}</div>}
+              </div>
+            )}
             <div style={{ marginTop: 10 }}>
               <div style={{ fontSize: 11, color: "var(--text-subtle)", marginBottom: 6 }}>Tidspunkt</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>

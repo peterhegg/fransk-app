@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import worker, { dayIsDone, reminderBody, daysToInterview } from "./cloudflare-worker.js";
+import worker, { handlePushTest, dayIsDone, reminderBody, daysToInterview } from "./cloudflare-worker.js";
 
 const ORIGIN = "https://peterhegg.github.io";
 
@@ -526,6 +526,24 @@ describe("/pronounce/coach", () => {
     upstream.mockResolvedValueOnce(new Response(JSON.stringify({ content: [{ type: "text", text: "Bra jobbet!" }] })));
     const res = await worker.fetch(post("/pronounce/coach", coachBody), makeEnv(), ctx);
     expect(await res.json()).toEqual({ summary: "", tips: [] });
+  });
+});
+
+describe("push test diagnostic", () => {
+  const cors = {};
+  const ep = "https://fcm.googleapis.com/fcm/send/abc";
+  it("reports missing VAPID secrets", async () => {
+    const r = await handlePushTest({ endpoint: ep }, makeEnv(), cors);
+    expect((await r.json()).code).toBe("no_vapid");
+  });
+  it("reports an unknown subscription", async () => {
+    const env = { ...makeEnv(), VAPID_PUBLIC_KEY: "x", VAPID_PRIVATE_KEY: "y" };
+    const r = await handlePushTest({ endpoint: ep }, env, cors);
+    expect((await r.json()).code).toBe("not_subscribed");
+  });
+  it("rejects non-push endpoints", async () => {
+    const r = await handlePushTest({ endpoint: "https://evil.example/x" }, makeEnv(), cors);
+    expect(r.status).toBe(400);
   });
 });
 

@@ -38,6 +38,33 @@ export async function syncPushSubscription() {
   } catch {}
 }
 
+const TEST_MESSAGES = {
+  sent: "Sendt. Varselet skal dukke opp om et øyeblikk.",
+  no_vapid: "Serveren mangler VAPID-nøklene (Worker-secrets).",
+  not_subscribed: "Serveren kjenner ikke denne telefonen. Slå påminnelser av og på igjen.",
+  expired: "Abonnementet var utløpt. Slå påminnelser av og på igjen.",
+  push_rejected: "Push-tjenesten avviste varselet. Nøklene i appen og serveren passer trolig ikke sammen.",
+  send_failed: "Kunne ikke sende varselet.",
+};
+
+// Asks the Worker to push one notification now; resolves to a Norwegian status line.
+export async function sendTestPush() {
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    if (!sub) return "Ingen aktivt abonnement på denne telefonen. Slå påminnelser av og på igjen.";
+    if (typeof Notification !== "undefined" && Notification.permission !== "granted") return "Varsler er ikke tillatt for appen i telefonens innstillinger.";
+    const res = await fetch(`${PROXY_URL}/push/test`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-App-Token": APP_TOKEN },
+      body: JSON.stringify({ endpoint: sub.endpoint }),
+    });
+    const d = await res.json().catch(() => ({}));
+    const base = TEST_MESSAGES[d.code] || `Uventet svar fra serveren (${res.status}).`;
+    return d.status ? `${base} (kode ${d.status})` : base;
+  } catch { return "Fikk ikke kontakt med serveren."; }
+}
+
 export function usePushSubscription() {
   const [error, setError] = useState(null);
   const [enabled, setEnabled] = useState(() => localStorage.getItem(STORAGE_KEY) === "true");
