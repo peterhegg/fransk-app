@@ -35,8 +35,15 @@ export function getActiveGoal(words, goalOrder) {
 }
 
 // --- Text helpers ---
+// Typographic apostrophes (iOS smart punctuation types U+2019) become a plain '.
+function foldApostrophes(s) {
+  return s.replace(/[\u2018\u2019\u02BC]/g, "'");
+}
+
+// Lenient comparison: ignores case, accents, spacing and apostrophe style;
+// the œ ligature (hard to type) matches "oe".
 export function normalizeAnswer(s) {
-  return s.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
+  return foldApostrophes(s.trim().toLowerCase()).replace(/\u0153/g, "oe").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ");
 }
 
 function stripParticles(s) {
@@ -56,7 +63,7 @@ function levenshtein(a, b) {
 
 // Accent-sensitive comparison: keeps diacritics (é/è, ä/a) that normalizeAnswer strips.
 function normalizeKeepAccents(s) {
-  return s.trim().toLowerCase().normalize("NFC").replace(/\s+/g, " ");
+  return foldApostrophes(s.trim().toLowerCase()).normalize("NFC").replace(/\s+/g, " ");
 }
 
 // Accent slips count as "close" (not "correct") when answering in the target
@@ -531,7 +538,7 @@ export function selectExerciseWords(words, count = 20) {
 }
 
 export function scheduleNext(level, correct) {
-  const newLevel = correct ? Math.min(level + 1, SR_INTERVALS.length - 1) : 0;
+  const newLevel = correct ? Math.min((level || 0) + 1, SR_INTERVALS.length - 1) : 0;
   return { level: newLevel, nextReview: Date.now() + SR_INTERVALS[newLevel] * 86400000 };
 }
 

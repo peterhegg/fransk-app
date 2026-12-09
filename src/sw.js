@@ -1,6 +1,7 @@
 import { precacheAndRoute, cleanupOutdatedCaches } from "workbox-precaching";
 import { registerRoute, NavigationRoute } from "workbox-routing";
-import { NetworkFirst } from "workbox-strategies";
+import { CacheFirst } from "workbox-strategies";
+import { ExpirationPlugin } from "workbox-expiration";
 import { createHandlerBoundToURL } from "workbox-precaching";
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -8,6 +9,12 @@ self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
+
+// Decorative photos are not precached (keeps the precache small): cache on first view.
+registerRoute(
+  ({ url }) => /\/img\/photos\/[^/]+\.webp$/.test(url.pathname),
+  new CacheFirst({ cacheName: "photos-v1", plugins: [new ExpirationPlugin({ maxEntries: 60 })] })
+);
 
 // SPA fallback
 const handler = createHandlerBoundToURL("/fransk-app/index.html");
