@@ -10,13 +10,34 @@ export class PronounceError extends Error {
 const FALLBACK_CODES = new Set(["azure_unconfigured", "azure_daily_limit", "azure_error", "network", "too_large"]);
 export const shouldFallBack = (code) => FALLBACK_CODES.has(code);
 
-export async function assessPronunciation({ wav, referenceText, signal }) {
+// `onDiagnostics` (optional) switches on the Worker's debug mode and receives one
+// report per call, on success and on failure. A Worker without debug mode just
+// ignores the flag; the report then has `worker: null`.
+export async function assessPronunciation({ wav, referenceText, signal, onDiagnostics }) {
+  const debug = typeof onDiagnostics === "function";
+  const startedAt = Date.now();
+  const audio = bytesToBase64(wav);
+  const report = (httpStatus, code, data) => {
+    if (!debug) return;
+    try {
+      onDiagnostics({
+        client: { outcome: code ? "error" : "ok", httpStatus, code: code || null, ms: Date.now() - startedAt },
+        audio: { wavBytes: wav.length, seconds: Math.round((wav.length - 44) / 320) / 100, base64Chars: audio.length },
+        worker: data?.debug && typeof data.debug === "object" ? data.debug : null,
+        result: data?.ok && Array.isArray(data.words)
+          ? { scores: data.scores, recognized: data.recognized, words: data.words.length, hasPhonemes: !!data.hasPhonemes }
+          : null,
+      });
+    } catch {}
+  };
+
   let res;
   try {
-    res = await proxyFetch({ referenceText, audio: bytesToBase64(wav) }, { path: "/pronounce", signal, timeoutMs: 28000 });
+    res = await proxyFetch(debug ? { referenceText, audio, debug: true } : { referenceText, audio }, { path: "/pronounce", signal, timeoutMs: 28000 });
   } catch (e) {
     // Only the caller's own abort (unmount) is passed on; a timeout is a network failure.
     if (signal?.aborted) throw e;
+    report(0, "network", null);
     throw new PronounceError("network", 0);
   }
   let data = null;
@@ -25,17 +46,27 @@ export async function assessPronunciation({ wav, referenceText, signal }) {
     // A reply without a `code` did not come from the /pronounce route (e.g. the
     // Worker has not been redeployed yet) → treat as unavailable so the UI falls back.
     const code = data?.code || (res.status === 429 ? "azure_daily_limit" : "azure_error");
+    report(res.status, code, data);
     throw new PronounceError(code, res.status);
   }
+  report(res.status, null, data);
+  if (data.debug) delete data.debug; // diagnostics only; keep the result shape unchanged
   return data;
 }
 
 // Best-effort: returns { summary, tips } or null (the UI then shows built-in tips).
-export async function fetchCoaching({ referenceText, words, signal }) {
+export async function fetchCoaching({ referenceText, words, signal, onDiagnostics }) {
+  const startedAt = Date.now();
+  const report = (httpStatus, tips) => {
+    if (signal?.aborted) return;
+    try { onDiagnostics?.({ httpStatus, ms: Date.now() - startedAt, tips }); } catch {}
+  };
   try {
     const res = await proxyFetch({ referenceText, words }, { path: "/pronounce/coach", signal, timeoutMs: 20000 });
-    if (!res.ok) return null;
+    if (!res.ok) { report(res.status, 0); return null; }
     const data = await res.json();
-    return Array.isArray(data?.tips) ? data : null;
-  } catch { return null; }
+    const ok = Array.isArray(data?.tips);
+    report(res.status, ok ? data.tips.length : 0);
+    return ok ? data : null;
+  } catch { report(0, 0); return null; }
 }

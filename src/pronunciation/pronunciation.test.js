@@ -4,6 +4,7 @@ import { soundsOfWord, hasLiaison, soundOfPhoneme, collectSoundSamples } from ".
 import { levelOf, wordLevel, summarize } from "./scoring.js";
 import { applyAttempt, weakSounds, weakWords, loadLog, logAttempt, LOG_KEY } from "./log.js";
 import { shouldFallBack, assessPronunciation } from "./client.js";
+import { DEBUG_KEY, debugEnabled, setDebugEnabled, recordDiagnostics, latestDiagnostics, clearDiagnostics, diagnosticRows, diagnosticsJson, copyText } from "./debug.js";
 
 describe("wav", () => {
   it("encodes a 16 kHz mono 16-bit PCM header and clamps samples", () => {
@@ -155,6 +156,106 @@ describe("assessPronunciation", () => {
     expect((await assessPronunciation({ wav, referenceText: "rue" }).catch(e => e)).code).toBe("no_speech");
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ ok: true, scores: {} }), { status: 200 })));
     expect((await assessPronunciation({ wav, referenceText: "rue" }).catch(e => e)).code).toBe("azure_error");
+  });
+});
+
+describe("diagnostics (hidden debug mode)", () => {
+  const wav = new Uint8Array(44 + 32000);
+  const WORKER_DEBUG = {
+    version: 1, workerMs: 640, azure: { status: 200, ms: 590, attempts: 1 }, probes: [],
+    accepted: { phonemeGranularity: true, enableMiscue: true },
+    found: { recognitionStatus: "Success", scoresAt: "NBest[0]", words: 2, wordsWithPhonemes: 2, phonemes: 5, phonemesWithName: 0, phonemesWithScore: 5, wordsWithSyllables: 0, wordsWithOffsets: 2, errorTypes: ["None"] },
+    raw: { RecognitionStatus: "Success", NBest: [{ PronScore: 80 }] },
+  };
+  const okReply = (extra = {}) => new Response(JSON.stringify({ ok: true, recognized: "la rue", scores: { pron: 80 }, words: [{ word: "la", accuracy: 90 }], hasPhonemes: false, ...extra }), { status: 200 });
+  beforeEach(() => clearDiagnostics());
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("is off by default and toggled by the localStorage flag", () => {
+    expect(debugEnabled()).toBe(false);
+    setDebugEnabled(true);
+    expect(localStorage.getItem(DEBUG_KEY)).toBe("1");
+    expect(debugEnabled()).toBe(true);
+    setDebugEnabled(false);
+    expect(localStorage.getItem(DEBUG_KEY)).toBeNull();
+  });
+
+  it("asks the Worker for debug only when a diagnostics callback is given", async () => {
+    const fetchMock = vi.fn(async () => okReply({ debug: WORKER_DEBUG }));
+    vi.stubGlobal("fetch", fetchMock);
+    await assessPronunciation({ wav, referenceText: "la rue" });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).debug).toBeUndefined();
+
+    const seen = [];
+    const data = await assessPronunciation({ wav, referenceText: "la rue", onDiagnostics: (d) => seen.push(d) });
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).debug).toBe(true);
+    expect(data.debug).toBeUndefined(); // result shape unchanged
+    expect(seen).toHaveLength(1);
+    expect(seen[0].client).toMatchObject({ outcome: "ok", httpStatus: 200, code: null });
+    expect(seen[0].audio).toMatchObject({ wavBytes: 32044, seconds: 1 });
+    expect(seen[0].worker.azure.status).toBe(200);
+    expect(seen[0].result).toMatchObject({ words: 1, hasPhonemes: false });
+  });
+
+  it("still works against a Worker without debug mode, and reports failures", async () => {
+    const seen = [];
+    vi.stubGlobal("fetch", vi.fn(async () => okReply()));
+    await assessPronunciation({ wav, referenceText: "la rue", onDiagnostics: (d) => seen.push(d) });
+    expect(seen[0].worker).toBeNull();
+    expect(diagnosticRows({ ...seen[0], referenceText: "la rue" }).find(r => r.label === "Worker debug").value).toContain("deployes");
+
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ error: "x", code: "azure_error", debug: { ...WORKER_DEBUG, azure: { status: 400, ms: 80, attempts: 1, errorBody: "bad header" }, accepted: null, found: undefined, raw: undefined } }), { status: 502 })));
+    await assessPronunciation({ wav, referenceText: "la rue", onDiagnostics: (d) => seen.push(d) }).catch(() => {});
+    expect(seen[1].client).toMatchObject({ outcome: "error", httpStatus: 502, code: "azure_error" });
+    const rows = diagnosticRows(seen[1]);
+    expect(rows.find(r => r.label === "Azure HTTP")).toMatchObject({ state: "bad" });
+    expect(rows.find(r => r.label === "Azure-feil").value).toBe("bad header");
+
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+    await assessPronunciation({ wav, referenceText: "la rue", onDiagnostics: (d) => seen.push(d) }).catch(() => {});
+    expect(seen[2].client).toMatchObject({ httpStatus: 0, code: "network" });
+  });
+
+  it("turns one attempt into readable rows", () => {
+    const rows = diagnosticRows({
+      referenceText: "la rue", client: { outcome: "ok", httpStatus: 200, code: null, ms: 910 },
+      audio: { wavBytes: 57644, seconds: 1.8, base64Chars: 76860 }, worker: WORKER_DEBUG,
+      recorder: { mimeType: "audio/mp4", blobBytes: 20480, meterWorked: true, heardSpeech: true },
+      result: { scores: { pron: 80 }, words: 2, hasPhonemes: false }, coach: { httpStatus: 200, ms: 1200, tips: 2 },
+    });
+    const get = (label) => rows.find(r => r.label === label);
+    expect(get("Worker HTTP")).toMatchObject({ value: "200", state: "ok" });
+    expect(get("Azure HTTP").value).toBe("200 · 1 forsøk");
+    expect(get("Phoneme-granularitet godtatt").value).toBe("ja");
+    expect(get("Words[].Phonemes")).toMatchObject({ value: "fylt · 2/2 ord · 0/5 med navn · 5/5 med score", state: "info" });
+    expect(get("EnableMiscue godtatt").value).toBe("ja · ErrorType: None");
+    expect(get("Forsinkelse").value).toBe("klient 910 ms · Worker 640 ms · Azure 590 ms");
+    expect(get("Lyd").value).toBe("1.8 s · 56 kB WAV · 75 kB base64");
+    expect(get("Opptak").value).toContain("audio/mp4");
+    expect(get("Coach (Claude)").value).toBe("200 · 1200 ms · 2 tips");
+    expect(diagnosticRows({ client: { outcome: "skipped", reason: "hørte ingen tale lokalt" }, audio: {} })[0]).toMatchObject({ label: "Sendt til Worker", state: "bad" });
+  });
+
+  it("builds compact JSON with raw fields only for the latest of the last three attempts", () => {
+    for (let i = 0; i < 4; i++) recordDiagnostics({ referenceText: `t${i}`, client: { httpStatus: 200 }, worker: { ...WORKER_DEBUG } });
+    const out = JSON.parse(diagnosticsJson());
+    expect(out.kind).toBe("pronunciation-diagnostics");
+    expect(out.attempts.map(a => a.referenceText)).toEqual(["t1", "t2", "t3"]);
+    expect(out.attempts.map(a => !!a.worker.raw)).toEqual([false, false, true]);
+    expect(latestDiagnostics().referenceText).toBe("t3");
+    expect(diagnosticsJson()).not.toContain("\n");
+  });
+
+  it("copies with the Clipboard API and reports failure when nothing works", async () => {
+    const writeText = vi.fn(async () => {});
+    vi.stubGlobal("navigator", { clipboard: { writeText }, userAgent: "test" });
+    expect(await copyText("abc")).toBe(true);
+    expect(writeText).toHaveBeenCalledWith("abc");
+    vi.stubGlobal("navigator", { clipboard: { writeText: async () => { throw new Error("denied"); } }, userAgent: "test" });
+    document.execCommand = vi.fn(() => false);
+    expect(await copyText("abc")).toBe(false);
+    document.execCommand = vi.fn(() => true);
+    expect(await copyText("abc")).toBe(true);
   });
 });
 

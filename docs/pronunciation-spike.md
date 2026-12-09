@@ -119,11 +119,42 @@ npx wrangler deploy
 
 - Chromium, fake microphone stream → `MediaRecorder` → `decodeAudioData` → WAV: header is RIFF/WAVE, 1 channel, 16000 Hz, 16-bit; a ~3 s clip is ≈ 96 KB (≈ 128 KB base64). Silence auto-stop fires.
 - Full UI flow against **mocked** `/pronounce` + `/pronounce/coach` responses: consent notice → record → word chips → per-word replay (Web Audio, so the page CSP needs no `media-src`) → coaching → weak-sounds panel → fallback banner on `azure_daily_limit`.
-- Worker routes: 16 unit tests with mocked Azure/Anthropic `fetch` (`cloudflare-worker.test.js`).
+- Worker routes: unit tests with mocked Azure/Anthropic `fetch` (`cloudflare-worker.test.js`), including the debug mode.
+- Diagnostics box: checked in Chromium with a fake microphone and mocked Worker replies (debug reply, Worker without debug, Azure 400 with probes, copy to clipboard).
 - Review findings and fixes: `docs/uttalecoach-review.md`.
 - **Not verified:** real Azure request/response, real scores, latency, iOS Safari recording (mp4/AAC path), real Claude coaching text.
 
-## Verified against real Azure (fill in after step C)
+## In-app diagnostics (no terminal, no DevTools)
+
+Hidden, off by default. Needs a Worker deployed with the `debug` mode of `/pronounce` (`npx wrangler deploy`).
+
+1. Open **Si ordet** or **Si setningen** in the app.
+2. Hold a finger on the line "🔒 Opptaket sendes til Microsoft Azure …" for 2 seconds → a "🛠 Diagnostikk" box appears. (Same as setting localStorage `fransk-debug-pronunciation` = `1`.)
+3. Record one word, then one sentence. For the last row of the table: say one sentence badly on purpose.
+4. Tap **📋 Kopier diagnostikk** and paste the text into the chat. It holds the last three attempts; raw Azure fields only for the latest. No keys, tokens or headers are in it.
+5. **Slå av** in the box turns it off again.
+
+What it shows per attempt: Worker HTTP status, Azure HTTP status and attempts, whether Azure accepted `Granularity: Phoneme` and `EnableMiscue`, whether `Words[].Phonemes` is empty or filled (and whether the phonemes have names), where the scores sit, latency (client round trip / Worker / Azure), audio length and size, recorder format, coach call status, and the trimmed raw Azure JSON.
+
+How it works:
+- Client sends `debug: true` in the `/pronounce` body only while the flag is on. Same token/origin/rate limit/daily cap as normal calls.
+- Worker adds `debug: { sent, azure: { status, ms, attempts, errorBody? }, accepted, probes, audio, found, raw, workerMs }` to its normal reply (also on errors). `raw` is the Azure JSON cut to 8 items per array and 80 characters per string.
+- Only in debug mode: if Azure answers 400, the Worker retries up to three simpler requests (without `EnableMiscue`, `Granularity: Word`, both) to show which parameter Azure rejects. Each counts against the daily call cap. Normal mode never does this.
+- Against a Worker without debug mode the box says "Worker debug mangler" and still shows the client-side numbers.
+- While the box is on, a failing call does not switch to the "Ikke uttalescore" fallback, so the failure stays readable.
+
+### What to change in the coach, depending on the result (not done yet)
+
+| Diagnostics say | Change |
+|---|---|
+| `Words[].Phonemes` filled with names | Nothing in the Worker. Weak sounds then come from real phoneme scores (`soundOfPhoneme` already handles this); check that its phoneme table matches the names Azure uses. |
+| Phonemes filled, scores but **no names** (expected for fr-FR) | Keep word-level colouring. Optional: use the lowest phoneme score's position inside the word to point at "start / middle / end of the word". Otherwise send `Granularity: Word` to make replies smaller. |
+| `Words[].Phonemes` empty | Send `Granularity: Word`; drop the phoneme branch in `normalizeAssessment`. Weak sounds stay spelling-based. |
+| `EnableMiscue` rejected (probe "without EnableMiscue" is the one that works) | Remove it from `ASSESSMENT_PARAMS`; omitted/inserted words are then not reported, so the coach should compare `recognized` with the reference text itself. |
+| Scores in `NBest[0].PronunciationAssessment` instead of `NBest[0]` | Nothing: `normalizeAssessment` reads both. |
+| Azure latency above ~3 s for a word | Lower `AZURE_TIMEOUT_MS`, drop the retry for words. |
+
+## Verified against real Azure (fill in from the pasted diagnostics)
 
 | Item | Result |
 |---|---|
