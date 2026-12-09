@@ -3,8 +3,8 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { shuffle, getQuizOptions, logGameSession, loadUserProfile } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { ListeningSpeedControl, useListeningSpeed } from "../components/AudioControls.jsx";
-import { listeningRate } from "../tts.js";
+import { ListeningSpeedControl } from "../components/AudioControls.jsx";
+import { useListeningSpeed } from "../hooks/useListeningSpeed.js";
 import { GameHeader, GameProgress, GameResult, LoadingState, OptionButton, AudioButton, Dock, PrimaryButton, GhostButton } from "../components/GameUI.jsx";
 
 const ROUNDS = 8;
@@ -85,7 +85,7 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
   const lockedRef = useRef(false);
   const hasSpokenRef = useRef(false);
   const abortRef = useRef(null);
-  const [speed, setSpeed] = useListeningSpeed();
+  const [speed, setSpeed, rate] = useListeningSpeed();
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -93,8 +93,8 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
   const current = rounds[idx] || null;
 
   const playAudio = useCallback(() => {
-    if (current) speak(current.fr, listeningRate(speed));
-  }, [current, speak, speed]);
+    if (current) speak(current.fr, rate);
+  }, [current, speak, rate]);
 
   useEffect(() => {
     if (phase === "play" && current && !hasSpokenRef.current) {

@@ -7,6 +7,7 @@ import BottomNav from "./BottomNav.jsx";
 import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.jsx";
 import Tutor, { TutorAnimated } from "./Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
+import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 
 
 // Shared screen for Gloseøvelse AND Grammatikkøvelse
@@ -52,20 +53,9 @@ export default function QuizExerciseScreen({
     }).catch(() => {}).finally(() => setAiHintLoading(false));
   };
 
-  useEffect(() => {
-    if (autoPlay && card?.fr && !card.reverse) {
-      const t = setTimeout(() => speak(card.fr), 400);
-      return () => clearTimeout(t);
-    }
-  }, [card?.fr, card?.reverse, autoPlay, speak]);
+  useAutoSpeak(speak, card?.fr, autoPlay && !card?.reverse);
 
-  useEffect(() => {
-    if (checked && autoPlay && isReverse && card?.fr && (result === "correct" || result === "close")) {
-      const t = setTimeout(() => speak(card.fr), 300);
-      return () => clearTimeout(t);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- speak the answer once, at the moment it is checked
-  }, [checked]);
+  useAutoSpeak(speak, card?.fr, checked && autoPlay && !!card?.reverse && (result === "correct" || result === "close"), 300);
   const total = stats.correct + stats.wrong + queue.length;
   const done = stats.correct + stats.wrong;
   const isFromBank = !!card?.id;

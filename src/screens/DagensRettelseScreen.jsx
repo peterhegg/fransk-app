@@ -10,6 +10,7 @@ import { langCode } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
 import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "../components/PointsBadge.jsx";
 import { AutoPlayToggle, SpeakButton } from "../components/AudioControls.jsx";
+import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 
 const ICON = "✦";
 
@@ -56,20 +57,9 @@ export default function DagensRettelseScreen({
     if (!checked && inputRef.current) inputRef.current.focus();
   }, [card, checked]);
 
-  useEffect(() => {
-    if (autoPlay && card?.fr && !isReverse) {
-      const t = setTimeout(() => speak(card.fr), 400);
-      return () => clearTimeout(t);
-    }
-  }, [card?.fr, isReverse, autoPlay, speak]);
+  useAutoSpeak(speak, card?.fr, autoPlay && !card?.reverse);
 
-  useEffect(() => {
-    if (checked && autoPlay && isReverse && card?.fr && result !== "wrong") {
-      const t = setTimeout(() => speak(card.fr), 300);
-      return () => clearTimeout(t);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- speak the answer once, at the moment it is checked
-  }, [checked]);
+  useAutoSpeak(speak, card?.fr, checked && autoPlay && !!card?.reverse && result !== "wrong", 300);
 
   const requestHint = () => {
     if (!card || !PROXY_URL || aiHintLoading || aiHint) return;

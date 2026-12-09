@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { LISTENING_SPEEDS, loadListeningSpeed, saveListeningSpeed } from "../tts.js";
+import { LISTENING_SPEEDS } from "../tts.js";
 
 export function AutoPlayToggle({ autoPlay, onToggle }) {
   if (!onToggle) return <div style={{ width: 40 }} />;
@@ -21,13 +20,7 @@ export function SpeakButton({ onClick, slow, label }) {
   );
 }
 
-// Slow / normal / fast toggle for listening exercises; the choice is remembered.
-export function useListeningSpeed() {
-  const [speed, setSpeed] = useState(loadListeningSpeed);
-  const choose = (id) => { setSpeed(id); saveListeningSpeed(id); };
-  return [speed, choose];
-}
-
+// Slow / normal / fast toggle for listening exercises (state: hooks/useListeningSpeed.js).
 export function ListeningSpeedControl({ speed, onChange }) {
   return (
     <div role="radiogroup" aria-label="Taletempo" style={{ display: "flex", gap: 4, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: 3 }}>

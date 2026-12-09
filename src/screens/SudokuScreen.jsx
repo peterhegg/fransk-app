@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from "react";
+import { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import { logDailyAnswer, logGameSession } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { PrimaryButton, GhostButton } from "../components/GameUI.jsx";
@@ -187,7 +187,7 @@ function computeConflicts(board) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 export default function SudokuScreen({ onBack, screen, showWords, onNav, onGameComplete }) {
-  const RANGES = getRanges(getActiveLang().id);
+  const RANGES = useMemo(() => getRanges(getActiveLang().id), []);
   const [difficulty, setDifficulty] = useState("middels");
   const [rangeId, setRangeId]       = useState(null);
   const [puzzleIdx, setPuzzleIdx]   = useState(0);
@@ -225,8 +225,7 @@ export default function SudokuScreen({ onBack, screen, showWords, onNav, onGameC
     setInputVal("");
     setConflicts(new Set());
     setCompleted(false);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- RANGES depends only on the active language, fixed for the page lifetime
-  }, []);
+  }, [RANGES]);
 
   const resumeGame = () => {
     const s = loadSave();

@@ -1,6 +1,7 @@
 import { proxyFetch } from "../api.js";
-import { speak as ttsSpeak, stop as ttsStop, listeningRate } from "../tts.js";
-import { ListeningSpeedControl, useListeningSpeed } from "../components/AudioControls.jsx";
+import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
+import { ListeningSpeedControl } from "../components/AudioControls.jsx";
+import { useListeningSpeed } from "../hooks/useListeningSpeed.js";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { getActiveLang } from "../languages/index.js";
 import { loadUserProfile, getActiveGoal, loadGoalOrder, logDailyAnswer, logSentenceAnswer, logGameSession } from "../utils.jsx";
@@ -70,7 +71,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
   const [inputs, setInputs]   = useState([]);
   const [results, setResults] = useState([]);
   const [playing, setPlaying] = useState(false);
-  const [speed, setSpeed] = useListeningSpeed();
+  const [speed, setSpeed, rate] = useListeningSpeed();
   const inputRefs = useRef([]);
   const abortRef = useRef(null);
   const profile = loadUserProfile();
@@ -111,7 +112,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
   const playStory = () => {
     if (!story) return;
     setPlaying(true);
-    ttsSpeak(story.full, { rate: listeningRate(speed), onEnd: () => setPlaying(false) });
+    ttsSpeak(story.full, { rate, onEnd: () => setPlaying(false) });
   };
 
   const stopPlay = () => { ttsStop(); setPlaying(false); };

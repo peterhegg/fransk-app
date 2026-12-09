@@ -5,6 +5,7 @@ import { langCode } from "../content.js";
 import { checkQuizAnswer, updateWordPoints, incrementAnswerCount, scheduleNext, logDailyAnswer, logVocabSession, logWordAnswer, selectExerciseWords, getWordTier } from "../utils.jsx";
 import BottomNav from "./BottomNav.jsx";
 import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.jsx";
+import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 
 
 // Input-only translation exercise (no multiple choice).
@@ -38,20 +39,9 @@ export default function TranslationExerciseScreen({
     if (!checked && inputRef.current) inputRef.current.focus();
   }, [card, checked]);
 
-  useEffect(() => {
-    if (autoPlay && card?.fr && !card.reverse) {
-      const t = setTimeout(() => speak(card.fr), 400);
-      return () => clearTimeout(t);
-    }
-  }, [card?.fr, card?.reverse, autoPlay, speak]);
+  useAutoSpeak(speak, card?.fr, autoPlay && !card?.reverse);
 
-  useEffect(() => {
-    if (checked && autoPlay && isReverse && card?.fr && (result === "correct" || result === "close")) {
-      const t = setTimeout(() => speak(card.fr), 300);
-      return () => clearTimeout(t);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- speak the answer once, at the moment it is checked
-  }, [checked]);
+  useAutoSpeak(speak, card?.fr, checked && autoPlay && !!card?.reverse && (result === "correct" || result === "close"), 300);
 
   const handleFocus = () => {
     setTimeout(() => {

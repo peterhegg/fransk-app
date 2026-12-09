@@ -155,4 +155,4 @@ export function saveListeningSpeed(id) {
   try { localStorage.setItem(LISTENING_SPEED_KEY, id); } catch { /* storage unavailable */ }
 }
 
-export const listeningRate = (id) => (LISTENING_SPEEDS.find(s => s.id === id) || LISTENING_SPEEDS[1]).rate;
+export const listeningRate = (id) => LISTENING_SPEEDS.find(s => s.id === id)?.rate ?? 1.0;

@@ -6,6 +6,8 @@ import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.js
 import { AutoPlayToggle, SpeakButton } from "./AudioControls.jsx";
 import Tutor, { TutorAnimated } from "./Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
+import { useLatest } from "../hooks/useLatest.js";
+import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 
 // Build the phase-0 queue: one "meet" card per word (see + hear), then recall rounds with a
 // single input. The first of several rounds asks for the meaning (recognition), the rest ask
@@ -14,13 +16,18 @@ function buildIntroCards(words, rounds) {
   const meet = words.map(w => ({ ...w, mode: "meet" }));
   const recall = Array.from({ length: rounds }, (_, r) => {
     const reverse = !(r === 0 && rounds > 1);
-    return shuffle([...words]).map(w => ({ ...w, mode: "recall", reverse, round: r + 1 }));
+    return shuffle([...words]).map(w => ({ ...w, mode: "recall", reverse, round: r + 1, retries: 0 }));
   }).flat();
   return [...meet, ...recall];
 }
 
 const MAX_RETRIES = 2;
 const RETRY_GAP = 3;
+const FEEDBACK_STYLE = {
+  correct: { bg: "var(--color-success-bg)", border: "var(--color-success-border)", color: "var(--color-success)" },
+  close: { bg: "rgba(212,165,116,0.08)", border: "rgba(212,165,116,0.3)", color: "var(--amber)" },
+  wrong: { bg: "var(--color-error-bg)", border: "var(--color-error-border)", color: "var(--color-error)" },
+};
 
 function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, showWords, onNav, exerciseRounds = 5, autoPlay, onToggleAutoPlay, onSkipWord }) {
   const [cards, setCards] = useState(() => buildIntroCards(words, exerciseRounds));
@@ -32,6 +39,8 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
   const isLast = idx === cards.length - 1;
   const isMeet = card.mode === "meet";
   const checked = !!result;
+  const revealed = isMeet || checked;          // word + meaning are visible
+  const showFrench = revealed || !card.reverse; // French is the prompt or already revealed
   const meetCount = cards.filter(c => c.mode === "meet").length;
 
   const inputRef = useRef(null);
@@ -48,7 +57,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
     const remaining = cards.slice(idx + 1).filter(c => c.fr !== skipFr);
     // A replacement word is introduced right away and recalled once at the end.
     const upcoming = replacement
-      ? [{ ...replacement, mode: "meet" }, ...remaining, { ...replacement, mode: "recall", reverse: true, round: exerciseRounds }]
+      ? [{ ...replacement, mode: "meet" }, ...remaining, { ...replacement, mode: "recall", reverse: true, round: exerciseRounds, retries: 0 }]
       : remaining;
     if (upcoming.length === 0) { onDone(); return; }
     setInput(""); setResult("");
@@ -57,11 +66,11 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
 
   const grade = (res) => {
     setResult(res);
-    if (res === "wrong" && (card.retries || 0) < MAX_RETRIES) {
+    if (res === "wrong" && card.retries < MAX_RETRIES) {
       // Re-ask a missed word a few cards later (spaced retrieval) instead of moving on.
       setCards(prev => {
         const at = Math.min(idx + 1 + RETRY_GAP, prev.length);
-        return [...prev.slice(0, at), { ...card, retries: (card.retries || 0) + 1 }, ...prev.slice(at)];
+        return [...prev.slice(0, at), { ...card, retries: card.retries + 1 }, ...prev.slice(at)];
       });
     }
     if (autoPlay && card.reverse) speak(card.fr);
@@ -74,19 +83,17 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
 
   // Auto-play the French word when it is on screen; never before a French-production answer.
   useEffect(() => {
-    if (autoPlay && card?.fr && !card.reverse) {
+    if (autoPlay && !card.reverse) {
       const t = setTimeout(() => speak(card.fr), 400);
       return () => clearTimeout(t);
     }
-  }, [idx, card?.fr, card?.reverse, autoPlay, speak]);
+  }, [idx, card.fr, card.reverse, autoPlay, speak]);
 
   // Enter advances when the "Neste" button is shown. A listener (not autoFocus on the button)
   // keeps the Enter that submitted an answer from also skipping its feedback.
-  const canAdvance = isMeet || checked;
-  const nextRef = useRef(next);
-  nextRef.current = next;
+  const nextRef = useLatest(next);
   useEffect(() => {
-    if (!canAdvance) return;
+    if (!revealed) return;
     const onKey = (e) => {
       if (e.key !== "Enter" || e.repeat || e.target.closest?.("button, input, textarea")) return;
       e.preventDefault();
@@ -94,13 +101,13 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [canAdvance, idx]);
+  }, [revealed, nextRef]);
 
   const stageLabel = isMeet
     ? `Bli kjent · ${idx + 1} av ${meetCount}`
     : exerciseRounds > 1 ? `Husk ordet · runde ${card.round} av ${exerciseRounds}` : "Husk ordet";
 
-  const feedbackColor = result === "correct" ? "var(--color-success)" : result === "close" ? "var(--amber)" : "var(--color-error)";
+  const feedback = FEEDBACK_STYLE[result];
   const answer = card.reverse ? card.fr : card.no;
 
   return (
@@ -120,7 +127,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
         <div style={{ fontSize: 12, color: "var(--text-muted)", letterSpacing: 1 }}>{stageLabel}</div>
 
         <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "24px 28px", textAlign: "center", width: "100%", maxWidth: 340, boxShadow: "var(--shadow-md)" }}>
-          {isMeet || checked || !card.reverse ? (
+          {showFrench ? (
             <>
               <div style={{ fontSize: 28, color: "var(--text)", fontStyle: "italic", fontFamily: "var(--font-display)", marginBottom: 2 }}>{card.fr}</div>
               {card.phonetic && <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 4 }}>({card.phonetic})</div>}
@@ -128,9 +135,9 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
           ) : (
             <div style={{ fontSize: 24, color: "var(--text)", marginBottom: 4 }}>{card.no}</div>
           )}
-          {(isMeet || checked) && <div style={{ fontSize: 18, color: "var(--text-subtle)", marginBottom: 10 }}>{card.no}</div>}
+          {revealed && <div style={{ fontSize: 18, color: "var(--text-subtle)", marginBottom: 10 }}>{card.no}</div>}
 
-          {(isMeet || checked || !card.reverse) && (
+          {showFrench && (
             <div style={{ display: "flex", gap: 10, justifyContent: "center", margin: "8px 0 16px" }}>
               <SpeakButton onClick={() => speak(card.fr)} />
               <SpeakButton onClick={() => speak(card.fr, 0.4)} slow />
@@ -154,13 +161,10 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
               </button>
               <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
                 {card.reverse && (
-                  <button onClick={() => speak(card.fr, 0.6)}
-                    style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text-subtle)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)", padding: "8px 12px", minHeight: 40 }}>
-                    🔊 Hør hint
-                  </button>
+                  <SpeakButton onClick={() => speak(card.fr, 0.6)} label="Hør hint" />
                 )}
                 <button onClick={() => grade("wrong")}
-                  style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text-subtle)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)", padding: "8px 12px", minHeight: 40 }}>
+                  style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text-subtle)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)", padding: "6px 14px", minHeight: 36 }}>
                   Vis svaret
                 </button>
               </div>
@@ -170,9 +174,8 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
           {checked && (
             <div role="status" style={{
               borderRadius: 10, padding: "10px 12px", marginTop: 4,
-              background: result === "correct" ? "rgba(0,184,148,0.10)" : result === "close" ? "rgba(212,165,116,0.08)" : "rgba(225,112,85,0.08)",
-              border: `1px solid ${result === "correct" ? "rgba(0,184,148,0.35)" : result === "close" ? "rgba(212,165,116,0.3)" : "rgba(225,112,85,0.3)"}`,
-              fontSize: 15, color: feedbackColor, fontWeight: 500,
+              background: feedback.bg, border: `1px solid ${feedback.border}`,
+              fontSize: 15, color: feedback.color, fontWeight: 500,
             }}>
               {result === "correct" ? `✓ Riktig: ${answer}`
                 : result === "close" ? `Nesten! ${input} → ${answer}`
@@ -189,7 +192,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
           </button>
         )}
 
-        {(isMeet || checked) && (
+        {revealed && (
           <button onClick={next} className="btn-shine"
             style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 48px", cursor: "pointer", boxShadow: "0 4px 16px rgba(230,211,168,0.12)" }}>
             {isLast ? "Start testing →" : isMeet && cards[idx + 1]?.mode !== "meet" ? "Test deg selv →" : "Neste →"}
@@ -216,7 +219,7 @@ export default function DagensExerciseScreen({
   onStartExercise,
   onSubmit, onNext,
   onBack,
-  speak, speaking,
+  speak,
   screen, showWords, onNav,
   exerciseRounds = 5,
   pointsInfo,
@@ -235,20 +238,9 @@ export default function DagensExerciseScreen({
   const [topicIntroDone, setTopicIntroDone] = useState(false);
   useEffect(() => { setTopicIntroDone(false); }, [topic?.id, phase]);
 
-  useEffect(() => {
-    if (autoPlay && card?.fr && !card.reverse) {
-      const t = setTimeout(() => speak(card.fr), 400);
-      return () => clearTimeout(t);
-    }
-  }, [card?.fr, card?.reverse, autoPlay, speak]);
+  useAutoSpeak(speak, card?.fr, autoPlay && !card?.reverse);
 
-  useEffect(() => {
-    if (checked && autoPlay && card?.reverse && card?.fr && (result === "correct" || result === "close")) {
-      const t = setTimeout(() => speak(card.fr), 300);
-      return () => clearTimeout(t);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- speak the answer once, at the moment it is checked
-  }, [checked]);
+  useAutoSpeak(speak, card?.fr, checked && autoPlay && !!card?.reverse && (result === "correct" || result === "close"), 300);
 
   const isReverse = card?.reverse;
   const totalCards = queue.length + stats.correct + stats.wrong;
