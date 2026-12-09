@@ -814,11 +814,11 @@ function currentOsloHourLabel() {
 }
 
 // Keep in sync with src/habit/readiness.js (INTERVIEW_DATE).
-const INTERVIEW_DATE = "2027-05-31";
+const INTERVIEW_DATE = "2027-05-30";
 
-export function daysToInterview(today = osloDateStr()) {
+export function daysToInterview(today = osloDateStr(), date = INTERVIEW_DATE) {
   const t = (d) => { const [y, m, day] = d.split("-").map(Number); return Date.UTC(y, m - 1, day); };
-  return Math.round((t(INTERVIEW_DATE) - t(today)) / 86400000);
+  return Math.round((t(date) - t(today)) / 86400000);
 }
 
 // Last synced widget data for a subscriber (or null). Only trusted for "today".
@@ -839,7 +839,7 @@ export function dayIsDone(w) {
 
 // Reminder text. Varies by day so it does not read like the same nag every evening.
 export function reminderBody(w, today = osloDateStr()) {
-  const days = daysToInterview(today);
+  const days = daysToInterview(today, /^\d{4}-\d{2}-\d{2}$/.test(w?.interviewDate) ? w.interviewDate : INTERVIEW_DATE);
   const streak = w?.streak || 0;
   const dayNo = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86400000);
   const countdown = days > 1 ? `${days} dager til intervjuet.` : days === 1 ? "1 dag til intervjuet." : "";
@@ -880,7 +880,7 @@ async function sendStreakReminders(env) {
 // ── Widget ────────────────────────────────────────────────────────────────────
 
 async function handleWidgetSync(body, env, corsHeaders) {
-  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone } = body || {};
+  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone, interviewDate } = body || {};
   if (!uuid || !/^[a-f0-9]{24}$/.test(uuid)) {
     return new Response(JSON.stringify({ error: "Bad request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
@@ -890,6 +890,7 @@ async function handleWidgetSync(body, env, corsHeaders) {
     dailyGoal: Math.max(1, parseInt(dailyGoal) || 20),
     dagensDone: !!dagensDone,
     sessionDone: sessionDone === true,
+    interviewDate: /^\d{4}-\d{2}-\d{2}$/.test(interviewDate) ? interviewDate : undefined,
     updatedAt: Date.now(),
   };
   try {

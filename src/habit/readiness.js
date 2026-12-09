@@ -1,9 +1,9 @@
 // Countdown to the interview and an "interview readiness" percentage.
 // Everything here is pure; callers pass values read from existing stores.
 
-// Interview happens at the end of May 2027. Override with localStorage
+// Interview is expected on 30 May 2027 (not confirmed). Adjustable in the UI (Hjem countdown). Override with localStorage
 // "fransk-interview-date" (YYYY-MM-DD) without a code change.
-export const INTERVIEW_DATE = "2027-05-31";
+export const INTERVIEW_DATE = "2027-05-30";
 export const INTERVIEW_DATE_KEY = "fransk-interview-date";
 
 export function interviewDate() {
@@ -12,6 +12,13 @@ export function interviewDate() {
     if (v && /^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
   } catch { /* storage blocked */ }
   return INTERVIEW_DATE;
+}
+
+export function saveInterviewDate(v) {
+  try {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) localStorage.setItem(INTERVIEW_DATE_KEY, v);
+    else localStorage.removeItem(INTERVIEW_DATE_KEY);
+  } catch { /* storage blocked */ }
 }
 
 export function daysUntil(target, today) {

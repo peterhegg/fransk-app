@@ -531,8 +531,9 @@ describe("/pronounce/coach", () => {
 
 describe("push reminder content", () => {
   it("counts days to the interview", () => {
-    expect(daysToInterview("2027-05-30")).toBe(1);
-    expect(daysToInterview("2026-12-09")).toBe(173);
+    expect(daysToInterview("2027-05-29")).toBe(1);
+    expect(daysToInterview("2026-12-09")).toBe(172)
+    expect(daysToInterview("2026-12-09", "2027-06-05")).toBe(178);
   });
   it("treats a finished session or a reached answer goal as done", () => {
     expect(dayIsDone(null)).toBe(false);

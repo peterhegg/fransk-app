@@ -123,7 +123,7 @@ describe("session progress", () => {
 describe("countdown and readiness", () => {
   beforeEach(() => localStorage.clear());
   it("counts days and labels them", () => {
-    expect(daysUntil("2027-05-31", "2026-12-09")).toBe(173);
+    expect(daysUntil("2027-05-30", "2026-12-09")).toBe(172);
     expect(countdownLabel(1)).toBe("1 dag til intervjuet");
     expect(countdownLabel(-3)).toBe("");
   });

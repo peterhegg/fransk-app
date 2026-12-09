@@ -86,6 +86,7 @@ function speak(text, rate = 0.85) {
 
 import useDagensOkt from "./hooks/useDagensOkt.js";
 import { sessionDoneToday } from "./habit/dagensOkt.js";
+import { interviewDate } from "./habit/readiness.js";
 import { streakGoalMet } from "./habit/streak.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 
@@ -800,6 +801,7 @@ export default function App() {
         dailyGoal: profile.dailyGoal || 20,
         dagensDone,
         sessionDone: sessionDoneToday(todayStr()),
+        interviewDate: interviewDate(),
       };
       fetch(PROXY_URL + "/widget/sync", {
         method: "POST",
