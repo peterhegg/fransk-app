@@ -29,7 +29,7 @@ export const CORE2_AID_ROWS = [
   ["renforcer", "💪", "re-force", "Å styrke – mer force."],
   ["reprocher", "", "re-prosjekt", "Å bebreide – re-proach."],
   ["confirmer", "✅", "konfirmere", "Å bekrefte – konfirmasjon bekrefter troen."],
-  ["néanmoins", "", "ne-åm-wæ", "Ikke desto mindre – likevel."],
+  ["néanmoins", "", "ne-å-mwæ", "Ikke desto mindre – likevel."],
   ["cependant", "", "sepp-ådå", "Imidlertid – sepp (seppel) nevnes."],
   ["quoique", "", "kvak", "Selv om anda sier «kvak»."],
   ["comportement", "", "komportere", "Oppførselen – hvordan du komporterer deg."],

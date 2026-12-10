@@ -5,11 +5,13 @@
 import { STATIC_VOCAB } from "./static_vocab.js";
 
 export const PHONETIC_MIGRATION_KEY = "fransk-phonetic-migration";
-export const PHONETIC_MIGRATION_VERSION = 1;
+export const PHONETIC_MIGRATION_VERSION = 2;
 
 // fr -> old (typo/wrong) gloss that was fixed in static_vocab.js. A stored gloss
 // is only replaced if it still equals the old one, so edited glosses survive.
 const LEGACY_GLOSS = {
+  "chute": "veltet / fallet",
+  "bordure": "kantvindbryteren / echelon",
   "porte": "døren",
   "faible": "svak",
   "sept": "sju",
