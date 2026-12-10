@@ -1,13 +1,19 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import BottomNav from "../components/BottomNav.jsx";
 import { ListeningSpeedControl } from "../components/AudioControls.jsx";
 import { GameHeader, GameProgress, GameResult, OptionButton, AudioButton, PrimaryButton } from "../components/GameUI.jsx";
 import { useListeningSpeed } from "../hooks/useListeningSpeed.js";
 import { useSpeechSynthesis } from "../hooks/useSpeechSynthesis.jsx";
-import { logGameSession } from "../utils.jsx";
+import { logGameSession, updateWordPoints, incrementAnswerCount, logWordAnswer } from "../utils.jsx";
 import { revealOnMount } from "../reveal.js";
 import { TOUR_COMMENTARY } from "../tour/commentary.js";
 import { LEVELS, LEVEL_LABELS, ROUND_SIZE, OKT_ROUND_SIZE, rateFor, loadTourLog, logTourAnswer, suggestedLevel, buildRound } from "../tour/progress.js";
+import { loadGenerated, generateCommentary, needsGeneration } from "../tour/generate.js";
+
+// Hand-written lines plus cached AI lines built from the word bank.
+const pool = () => [...TOUR_COMMENTARY, ...loadGenerated()];
+// A right answer is passive recognition, so bank words get the same small credit as Flervalg.
+const POINTS_PER_CORRECT = 0.25;
 
 const SLOW_RATE = 0.6;
 const page = { minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" };
@@ -15,10 +21,10 @@ const textBtn = { background: "none", border: "none", color: "var(--text-subtle)
 
 // "Tour-kommentar": hear a short French commentator line, answer a question in Norwegian.
 // `short` = the listening step of Dagens økt: a 4-item round at the suggested level, started at once.
-export default function TourKommentarScreen({ onBack, short = false, screen, showWords, onNav }) {
+export default function TourKommentarScreen({ onBack, short = false, words = [], setWords, isOnline = true, screen, showWords, onNav }) {
   const [level, setLevel] = useState(() => suggestedLevel(loadTourLog().answers));
   const [phase, setPhase] = useState(short ? "play" : "pick");
-  const [rounds, setRounds] = useState(() => (short ? buildRound(TOUR_COMMENTARY, level, OKT_ROUND_SIZE, loadTourLog().answers) : []));
+  const [rounds, setRounds] = useState(() => (short ? buildRound(pool(), level, OKT_ROUND_SIZE, loadTourLog().answers, words) : []));
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState(null);
   const [revealed, setRevealed] = useState(false);
@@ -28,7 +34,25 @@ export default function TourKommentarScreen({ onBack, short = false, screen, sho
   const { speak, stop, isSpeaking } = useSpeechSynthesis();
   const current = rounds[idx] || null;
 
-  useEffect(() => () => stop(), [stop]);
+  const [generating, setGenerating] = useState(false);
+  const genRef = useRef(null);
+
+  useEffect(() => () => { stop(); genRef.current?.abort(); }, [stop]);
+
+  // Make new lines from the word bank in the background for the next round. Failures are
+  // ignored: the hand-written lines always work offline.
+  const prefetch = useCallback((lvl) => {
+    if (!isOnline || !words.length || genRef.current || !needsGeneration(lvl, loadTourLog().answers)) return;
+    const ctrl = new AbortController();
+    genRef.current = ctrl;
+    setGenerating(true);
+    generateCommentary(lvl, words, { signal: ctrl.signal })
+      .catch(() => {})
+      .finally(() => { if (genRef.current === ctrl) { genRef.current = null; setGenerating(false); } });
+  }, [isOnline, words]);
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- once on open, for the suggested level
+  useEffect(() => { prefetch(level); }, []);
 
   const play = useCallback((rate) => {
     if (!current) return;
@@ -46,7 +70,8 @@ export default function TourKommentarScreen({ onBack, short = false, screen, sho
 
   const start = (lvl) => {
     setLevel(lvl);
-    setRounds(buildRound(TOUR_COMMENTARY, lvl, ROUND_SIZE, loadTourLog().answers));
+    setRounds(buildRound(pool(), lvl, ROUND_SIZE, loadTourLog().answers, words));
+    prefetch(lvl);
     setIdx(0); setSelected(null); setRevealed(false); setPeeked(false); setScore(0);
     setPhase("play");
   };
@@ -57,6 +82,19 @@ export default function TourKommentarScreen({ onBack, short = false, screen, sho
     setSelected(opt);
     if (ok) setScore(s => s + 1);
     logTourAnswer({ id: current.id, level, ok, peek: peeked });
+    if (ok && !peeked) creditWords(current.bankWords);
+  };
+
+  // Right answer without peeking: the word-bank words in the line get a small mastery credit,
+  // logged like other exercises. Wrong answers do not cost points: missing the question says
+  // little about one particular word.
+  const creditWords = (ids) => {
+    if (!setWords || !ids?.length) return;
+    const gc = incrementAnswerCount();
+    const credit = (w) => { const { _srOverride: _, ...u } = updateWordPoints(w, "correct", gc, POINTS_PER_CORRECT); return u; };
+    // Log outside the state updater (updaters must stay pure; StrictMode runs them twice).
+    for (const w of words) if (ids.includes(w.id ?? w.fr)) logWordAnswer(w.fr, w.no, w.phonetic, w.points || 0, credit(w).points, "correct");
+    setWords(prev => prev.map(w => (ids.includes(w.id ?? w.fr) ? credit(w) : w)));
   };
 
   const toggleReveal = () => {
@@ -93,6 +131,7 @@ export default function TourKommentarScreen({ onBack, short = false, screen, sho
               </button>
             ))}
           </div>
+          {generating && <div role="status" style={{ fontSize: "var(--font-size-base)", color: "var(--text-subtle)", textAlign: "center" }}>Lager nye setninger med ord fra ordbanken din …</div>}
           <button onClick={onBack} style={textBtn}>Tilbake</button>
         </div>
         {nav}
@@ -182,6 +221,11 @@ export default function TourKommentarScreen({ onBack, short = false, screen, sho
             <div lang="fr" style={{ fontSize: "var(--font-size-lg)", fontWeight: 600, color: "var(--text)" }}>{current.fr}</div>
             <div style={{ fontSize: "var(--font-size-md)", color: "var(--text-subtle)" }}>Uttale: [{current.p}]</div>
             <div style={{ fontSize: "var(--font-size-md)", color: "var(--text)" }}>{current.no}</div>
+            {current.bankWords?.length > 0 && (
+              <div style={{ fontSize: "var(--font-size-base)", color: "var(--text-subtle)" }}>
+                Ord fra ordbanken din: {words.filter(w => current.bankWords.includes(w.id ?? w.fr)).map(w => w.fr).join(", ")}
+              </div>
+            )}
           </div>
         )}
 

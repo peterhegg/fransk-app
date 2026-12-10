@@ -1053,7 +1053,7 @@ export default function App() {
   );
 
   if (screen === "tour-kommentar") return (
-    <TourKommentarScreen key={oktTour ? "okt" : "hub"} short={oktTour} onBack={backToHub} {...navProps} />
+    <TourKommentarScreen key={oktTour ? "okt" : "hub"} short={oktTour} words={gloseWords} setWords={setWords} isOnline={isOnline} onBack={backToHub} {...navProps} />
   );
 
   if (screen === "bygg-setningen") return (
