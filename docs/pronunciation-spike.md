@@ -59,6 +59,7 @@ Microsoft Q&A threads (e.g. "Phonemes are not available for pronunciation recogn
 
 - Short-audio REST: ≤ 60 s for recognition, **≤ 30 s for pronunciation assessment** (Microsoft docs). Worker caps at **20 s** (`MAX_AUDIO_SECONDS`) and **≥ 0.3 s**; 16 kHz mono 16-bit = 32 KB/s → ≤ 640 KB, ≈ 854 KB as base64 inside the JSON body (body cap 1.1 MB for all POST routes, read with a streaming cap).
 - Client recording: words auto-stop after 1 s of silence / 6 s max; sentences after 1.5 s / 15 s max.
+- Recognition vs. reference: with `EnableMiscue: true` Azure's free recognition decides what was said, so a word it hears as something else («train» → "trin") is an Omission scored 0, or the take is NoMatch. The Worker therefore scores single words against the reference (`EnableMiscue: false`, `interactive` endpoint), and retries a sentence once that way when it comes back NoMatch or with every word omitted (the retry counts as a call).
 - Short words: the client pads every clip with 0.3 s silence before and 0.5 s after, and sends any take whose peak level passed 0.005 (speech threshold 0.012), so a quick, soft word like «train» is left to Azure instead of being dropped as silence. `no_speech` replies carry Azure's `recognitionStatus`; `NoMatch` gets its own message («fant ikke ordet») instead of «hørte ikke noe».
 
 ## Latency ⚠ (not measured)

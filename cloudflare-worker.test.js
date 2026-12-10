@@ -130,6 +130,7 @@ const AZURE_OK = {
 const azureEnv = (kv) => ({ ...makeEnv(kv), AZURE_SPEECH_KEY: "azkey", AZURE_SPEECH_REGION: "westeurope" });
 const pronBody = (over = {}) => ({ referenceText: "bonjour", audio: makeWavB64(1.5), ...over });
 const isAzure = (url) => String(url).includes("stt.speech.microsoft.com");
+const sentParams = (call) => JSON.parse(atob(call[1].headers["Pronunciation-Assessment"]));
 
 describe("/pronounce", () => {
   let azure;
@@ -259,6 +260,25 @@ describe("/pronounce", () => {
     expect(voice.status).toBe(200);
   });
 
+  it("scores a single word against the reference (no miscue, interactive mode)", async () => {
+    await worker.fetch(post("/pronounce", pronBody({ referenceText: "train" })), azureEnv(), ctx);
+    const [url] = azure.mock.calls[0];
+    expect(url).toContain("/speech/recognition/interactive/");
+    expect(sentParams(azure.mock.calls[0])).toMatchObject({ ReferenceText: "train", EnableMiscue: false });
+  });
+
+  it("retries a sentence against the reference when Azure matched nothing", async () => {
+    const words = [{ Word: "la", PronunciationAssessment: { AccuracyScore: 80, ErrorType: "None" } }, { Word: "rue", PronunciationAssessment: { AccuracyScore: 60, ErrorType: "None" } }];
+    azure.mockResolvedValueOnce(new Response(JSON.stringify({ RecognitionStatus: "NoMatch" }), { status: 200 }));
+    azure.mockResolvedValueOnce(new Response(JSON.stringify({ RecognitionStatus: "Success", NBest: [{ PronScore: 70, AccuracyScore: 70, Words: words }] }), { status: 200 }));
+    const res = await worker.fetch(post("/pronounce", pronBody({ referenceText: "la rue" })), azureEnv(), ctx);
+    expect(res.status).toBe(200);
+    expect((await res.json()).words.map(w => w.word)).toEqual(["la", "rue"]);
+    expect(azure).toHaveBeenCalledTimes(2);
+    expect(sentParams(azure.mock.calls[0]).EnableMiscue).toBe(true);
+    expect(sentParams(azure.mock.calls[1]).EnableMiscue).toBe(false);
+  });
+
   it("maps no-speech, auth failures and upstream errors to JSON codes", async () => {
     azure.mockResolvedValueOnce(new Response(JSON.stringify({ RecognitionStatus: "NoMatch" }), { status: 200 }));
     let res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);
@@ -382,7 +402,6 @@ describe("/pronounce debug mode", () => {
     azure = vi.fn(async () => new Response(JSON.stringify(AZURE_OK), { status: 200 }));
     vi.stubGlobal("fetch", vi.fn((url, init) => (isAzure(url) ? azure(url, init) : upstream(url, init))));
   });
-  const sentParams = (call) => JSON.parse(atob(call[1].headers["Pronunciation-Assessment"]));
 
   it("adds nothing unless asked", async () => {
     const res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(), ctx);
