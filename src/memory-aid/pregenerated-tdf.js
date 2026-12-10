@@ -8,7 +8,7 @@ export const TDF_AID_ROWS = [
   ["sprint", "⚡", "sprint", "Spurten – sprint."],
   ["attaque", "", "attakk", "Angrepet – attakk!"],
   ["attaquer", "", "attakkere", "Å angripe – attakkere."],
-  ["fuite", "", "fwit", "Utbryterne flykter – fvitt, borte!"],
+  ["fuite", "", "fwit", "Utbryterne flykter – fwit, borte!"],
   ["classement", "", "klassement", "Stillingen – klassementet."],
   ["grimpeur", "🧗", "grimpe", "Klatreren griper fjellet."],
   ["sprinter", "", "sprinter", "Spurteren – sprinter."],
@@ -120,5 +120,5 @@ export const TDF_AID_ROWS = [
   ["infatigable", "", "in-fatigue", "Utrettelig – uten fatigue."],
   ["épuisé", "", "e-pwi-se", "Utmattet – puh!"],
   ["déterminé", "", "determinert", "Bestemt – determinert."],
-  ["redoutable", "", "re-dut", "Formidabel – du tvil (doute) på deg selv."],
+  ["redoutable", "", "re-dut", "Formidabel – du tviler (doute) på deg selv."],
 ];
