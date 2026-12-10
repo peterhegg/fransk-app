@@ -830,10 +830,12 @@ function currentOsloHourLabel() {
   return `${hh}:00`;
 }
 
-// Keep in sync with src/habit/readiness.js (INTERVIEW_DATE).
-const INTERVIEW_DATE = "2027-05-30";
+// Keep in sync with src/habit/readiness.js (GOAL_DATE): start of the 2027 Tour de France.
+const GOAL_DATE = "2027-07-02";
+// Default of the cancelled interview; clients that still send it get the Tour date instead.
+const OLD_INTERVIEW_DATE = "2027-05-30";
 
-export function daysToInterview(today = osloDateStr(), date = INTERVIEW_DATE) {
+export function daysToGoal(today = osloDateStr(), date = GOAL_DATE) {
   const t = (d) => { const [y, m, day] = d.split("-").map(Number); return Date.UTC(y, m - 1, day); };
   return Math.round((t(date) - t(today)) / 86400000);
 }
@@ -856,10 +858,12 @@ export function dayIsDone(w) {
 
 // Reminder text. Varies by day so it does not read like the same nag every evening.
 export function reminderBody(w, today = osloDateStr()) {
-  const days = daysToInterview(today, /^\d{4}-\d{2}-\d{2}$/.test(w?.interviewDate) ? w.interviewDate : INTERVIEW_DATE);
+  // Widget field is still called interviewDate (client compatibility); it now holds the Tour date.
+  const sent = /^\d{4}-\d{2}-\d{2}$/.test(w?.interviewDate) && w.interviewDate !== OLD_INTERVIEW_DATE ? w.interviewDate : GOAL_DATE;
+  const days = daysToGoal(today, sent);
   const streak = w?.streak || 0;
   const dayNo = Math.floor(Date.parse(`${today}T00:00:00Z`) / 86400000);
-  const countdown = days > 1 ? `${days} dager til intervjuet.` : days === 1 ? "1 dag til intervjuet." : "";
+  const countdown = days > 1 ? `${days} dager til Tour de France.` : days === 1 ? "1 dag til Tour de France." : "";
   if (streak >= 2 && dayNo % 2 === 0) return `Streaken din på ${streak} dager trenger dagens økt. 10 minutter holder.`;
   if (countdown) return `${countdown} Dagens økt tar 10–15 minutter.`;
   return "Dagens økt venter. 10–15 minutter holder.";

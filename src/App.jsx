@@ -48,6 +48,7 @@ const GrammatikkTeoriScreen = lazy(() => import("./screens/GrammatikkTeoriScreen
 const MemoryMatchScreen = lazy(() => import("./screens/MemoryMatchScreen.jsx"));
 const TidspressScreen = lazy(() => import("./screens/TidspressScreen.jsx"));
 const LyttedetektivScreen = lazy(() => import("./screens/LyttedetektivScreen.jsx"));
+const TourKommentarScreen = lazy(() => import("./screens/TourKommentarScreen.jsx"));
 const ByggSetningenScreen = lazy(() => import("./screens/ByggSetningenScreen.jsx"));
 const KategorisorteringScreen = lazy(() => import("./screens/KategorisorteringScreen.jsx"));
 const OrdstokkenScreen = lazy(() => import("./screens/OrdstokkenScreen.jsx"));
@@ -86,7 +87,7 @@ function speak(text, rate = 0.85) {
 
 import useDagensOkt from "./hooks/useDagensOkt.js";
 import { sessionDoneToday } from "./habit/dagensOkt.js";
-import { interviewDate } from "./habit/readiness.js";
+import { goalDate } from "./habit/readiness.js";
 import { streakGoalMet } from "./habit/streak.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 
@@ -115,6 +116,7 @@ export default function App() {
   const gloseWords = (() => { const p = gloseGroup ? words.filter(w => (w.goal || "core") === gloseGroup) : words; return p.length ? p : words; })();
   const gramWords = (() => { const p = gramGroup ? grammarWords.filter(w => w.topicId === gramGroup) : grammarWords; return p.length ? p : grammarWords; })();
   const [oktIntervju, setOktIntervju] = useState(false); // Dagens økt opened the interview practice
+  const [oktTour, setOktTour] = useState(false); // Dagens økt opened the short Tour-kommentar round
   const [streak, setStreak] = useState(() => loadStreak().current);
   const [sessionMsgs, setSessionMsgs] = useState(() => { try { const s = JSON.parse(localStorage.getItem("fransk-session-msgs") || "{}"); return s.date === todayStr() ? (s.count || 0) : 0; } catch { return 0; } });
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -527,6 +529,8 @@ export default function App() {
   const startMode = id => {
     if (id === "okt-due") startGloseDue();
     else if (id === "okt-question") { setOktIntervju(true); setScreen("intervju"); }
+    else if (id === "okt-listen") { setOktTour(true); setScreen("tour-kommentar"); }
+    else if (id === "tour-kommentar") { setOktTour(false); setScreen("tour-kommentar"); }
     else if (id === "dagens-glose") startDagensGlose();
     else if (id === "glose") startGlose();
     else if (id === "glose-tier-0") startGloseTier([0]);
@@ -801,7 +805,7 @@ export default function App() {
         dailyGoal: profile.dailyGoal || 20,
         dagensDone,
         sessionDone: sessionDoneToday(todayStr()),
-        interviewDate: interviewDate(),
+        interviewDate: goalDate(), // field name kept for the Worker; now the Tour de France date
       };
       fetch(PROXY_URL + "/widget/sync", {
         method: "POST",
@@ -1046,6 +1050,10 @@ export default function App() {
 
   if (screen === "lyttedetektiv") return (
     <LyttedetektivScreen words={gloseWords} grammarWords={gramWords} onBack={backToHub} speak={speak} speaking={speaking} isOnline={isOnline} {...navProps} />
+  );
+
+  if (screen === "tour-kommentar") return (
+    <TourKommentarScreen key={oktTour ? "okt" : "hub"} short={oktTour} words={gloseWords} setWords={setWords} isOnline={isOnline} onBack={backToHub} {...navProps} />
   );
 
   if (screen === "bygg-setningen") return (

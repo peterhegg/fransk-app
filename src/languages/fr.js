@@ -56,11 +56,13 @@ export function vocabGenPrompt(activeGoal, knownWords) {
 }
 
 // The interview goal is injected here so constants.js (whose goal order is edited on other
-// branches) stays untouched. It is matched by id, never by index: it goes right after "core2"
-// (else after "core"), and is not added twice if constants.js ever grows its own entry.
+// branches) stays untouched. It is matched by id, never by index. The interview was cancelled
+// (main goal is now Tour de France), so it goes right after "tdf" (else after "core2", else
+// after "core"), and is not added twice if constants.js ever grows its own entry.
 export function goalsWithInterview(goals) {
   if (goals.some(g => g.id === INTERVIEW_GOAL_ID)) return goals;
-  let at = goals.findIndex(g => g.id === "core2");
+  let at = goals.findIndex(g => g.id === "tdf");
+  if (at === -1) at = goals.findIndex(g => g.id === "core2");
   if (at === -1) at = goals.findIndex(g => g.id === "core");
   const insertAt = at === -1 ? goals.length : at + 1;
   return [...goals.slice(0, insertAt), INTERVIEW_GOAL, ...goals.slice(insertAt)];

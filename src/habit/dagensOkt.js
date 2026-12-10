@@ -5,23 +5,23 @@
 export const OKT_KEY = "fransk-dagens-okt";
 export const DUE_TARGET = 8;          // answers needed to finish the repetition step
 export const DUE_MAX = 10;            // cards queued for it
+export const LISTEN_TARGET = 4;       // Tour-kommentar answers needed to finish the listening step
 
-// Order is fixed: repeat → new words → speak → interview question.
+// Order is fixed: repeat → new words → speak → listen (Tour de France commentary).
 export const STEP_DEFS = [
   { id: "due",      label: "Repetisjon",       hint: "Ord du skal repetere nå",       minutes: 4, mode: "okt-due" },
   { id: "glose",    label: "Dagens gloser",    hint: "Fem nye ord",                    minutes: 4, mode: "dagens-glose" },
   { id: "say",      label: "Si ordet",         hint: "Si et ord høyt og få uttalescore", minutes: 2, mode: "si-ordet" },
-  { id: "question", label: "Intervjuspørsmål", hint: "Svar på ett spørsmål på fransk", minutes: 3, mode: "okt-question" },
+  { id: "listen",   label: "Lytt: Tour de France", hint: "Hør kort sykkelkommentar og svar", minutes: 2, mode: "okt-listen" },
 ];
 
 // Which steps the session contains today. Steps with nothing to do are dropped
 // so the session never shows an empty exercise.
-export function planSession({ dueCount = 0, dagensDone = false, hasWords = true, hasQuestion = true } = {}) {
+export function planSession({ dueCount = 0, dagensDone = false, hasWords = true } = {}) {
   return STEP_DEFS.filter(s => {
     if (s.id === "due") return dueCount > 0;
     if (s.id === "glose") return !dagensDone;
     if (s.id === "say") return hasWords;
-    if (s.id === "question") return hasQuestion;
     return true;
   }).map(s => s.id);
 }
@@ -51,14 +51,17 @@ export function stepCompleted(id, now, since) {
   if (id === "due") return d("answers") >= DUE_TARGET;
   if (id === "glose") return !!now.dagensDone;
   if (id === "say") return d("pronAttempts") >= 1;
-  if (id === "question") return d("practiceAttempts") >= 1;
+  if (id === "listen") return d("listenAnswers") >= LISTEN_TARGET;
   return false;
 }
 
 const readJson = () => { try { return JSON.parse(localStorage.getItem(OKT_KEY)); } catch { return null; } };
 export function loadSession(today) {
   const s = readJson();
-  return s && s.date === today && Array.isArray(s.ids) ? { done: [], skipped: [], ...s } : null;
+  if (!(s && s.date === today && Array.isArray(s.ids))) return null;
+  // Sessions saved before the switch to Tour de France had an interview "question" step: map it to "listen".
+  const m = (id) => (id === "question" ? "listen" : id);
+  return { ...s, ids: s.ids.map(m), done: (s.done || []).map(m), skipped: (s.skipped || []).map(m), current: s.current ? m(s.current) : s.current };
 }
 export function saveSession(s) { try { localStorage.setItem(OKT_KEY, JSON.stringify(s)); } catch { /* quota or private mode */ } }
 export const sessionDoneToday = (today) => isFinished(loadSession(today));

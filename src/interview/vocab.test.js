@@ -47,10 +47,11 @@ describe("interview vocabulary", () => {
 });
 
 describe("interview goal wiring", () => {
-  it("is in the French goals exactly once, directly after core2", () => {
+  it("is in the French goals exactly once, directly after tdf and before houellebecq", () => {
     const ids = fr.goals.map(g => g.id);
     expect(ids.filter(id => id === INTERVIEW_GOAL_ID)).toHaveLength(1);
-    expect(ids[ids.indexOf("core2") + 1]).toBe(INTERVIEW_GOAL_ID);
+    expect(ids[ids.indexOf("tdf") + 1]).toBe(INTERVIEW_GOAL_ID);
+    expect(ids.indexOf("houellebecq")).toBeGreaterThan(ids.indexOf("tdf"));
     expect(fr.goals).toHaveLength(VOCAB_GOALS.length + 1);
   });
   it("static vocab is wired to the goal and the base vocab is untouched", () => {
@@ -64,6 +65,8 @@ describe("interview goal wiring", () => {
     expect(out.map(g => g.id)).toEqual(["core", "identity", "core2", INTERVIEW_GOAL_ID, "abstract"]);
     expect(goalsWithInterview([{ id: "core" }, { id: "x" }]).map(g => g.id)).toEqual(["core", INTERVIEW_GOAL_ID, "x"]);
     expect(goalsWithInterview([{ id: "x" }]).map(g => g.id)).toEqual(["x", INTERVIEW_GOAL_ID]);
+    expect(goalsWithInterview([{ id: "core" }, { id: "core2" }, { id: "tdf" }, { id: "houellebecq" }]).map(g => g.id))
+      .toEqual(["core", "core2", "tdf", INTERVIEW_GOAL_ID, "houellebecq"]);
     expect(goalsWithInterview(out)).toBe(out);
     expect(base).toHaveLength(4);
   });

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { applyStreakTouch, lostStreak, streakGoalMet, isoWeekKey, daysBetween, addDays, STREAK_ANSWERS } from "./streak.js";
-import { planSession, newSession, completeStep, stepCompleted, isFinished, totalMinutes, saveSession, loadSession, DUE_TARGET } from "./dagensOkt.js";
-import { computeReadiness, daysUntil, countdownLabel, pronunciationAverage, interviewDate, INTERVIEW_DATE, INTERVIEW_DATE_KEY } from "./readiness.js";
+import { planSession, newSession, completeStep, stepCompleted, isFinished, totalMinutes, saveSession, loadSession, DUE_TARGET, LISTEN_TARGET, OKT_KEY } from "./dagensOkt.js";
+import { computeReadiness, daysUntil, countdownLabel, listeningScore, goalDate, saveGoalDate, migrateGoalDate, GOAL_DATE, GOAL_DATE_KEY, OLD_INTERVIEW_DATE, LISTEN_VOLUME_TARGET } from "./readiness.js";
 
 describe("streak goal", () => {
   it("is met by finishing the session or by a reachable answer count", () => {
@@ -78,10 +78,10 @@ describe("lostStreak", () => {
 
 describe("planSession", () => {
   it("has all four steps in fixed order on a normal day", () => {
-    expect(planSession({ dueCount: 12 })).toEqual(["due", "glose", "say", "question"]);
+    expect(planSession({ dueCount: 12 })).toEqual(["due", "glose", "say", "listen"]);
   });
   it("drops steps with nothing to do", () => {
-    expect(planSession({ dueCount: 0, dagensDone: true, hasQuestion: false })).toEqual(["say"]);
+    expect(planSession({ dueCount: 0, dagensDone: true, hasWords: false })).toEqual(["listen"]);
   });
   it("stays within 10–15 minutes when complete", () => {
     const m = totalMinutes(planSession({ dueCount: 5 }));
@@ -110,7 +110,8 @@ describe("session progress", () => {
     expect(stepCompleted("due", { answers: 20 }, { answers: 15 })).toBe(false);
     expect(stepCompleted("say", { pronAttempts: 3 }, { pronAttempts: 3 })).toBe(false);
     expect(stepCompleted("say", { pronAttempts: 4 }, { pronAttempts: 3 })).toBe(true);
-    expect(stepCompleted("question", { practiceAttempts: 1 }, { practiceAttempts: 0 })).toBe(true);
+    expect(stepCompleted("listen", { listenAnswers: LISTEN_TARGET }, { listenAnswers: 0 })).toBe(true);
+    expect(stepCompleted("listen", { listenAnswers: LISTEN_TARGET - 1 }, { listenAnswers: 0 })).toBe(false);
     expect(stepCompleted("glose", { dagensDone: true }, {})).toBe(true);
   });
   it("persists per day only", () => {
@@ -118,31 +119,59 @@ describe("session progress", () => {
     expect(loadSession("2026-12-09")?.ids).toEqual(["due"]);
     expect(loadSession("2026-12-10")).toBeNull();
   });
+  it("maps a saved interview step to the listening step", () => {
+    localStorage.setItem(OKT_KEY, JSON.stringify({ date: "2026-12-10", ids: ["due", "question"], done: ["due"], skipped: [], current: "question", base: null, startedAt: 1, finishedAt: null }));
+    const s = loadSession("2026-12-10");
+    expect(s.ids).toEqual(["due", "listen"]);
+    expect(s.current).toBe("listen");
+    expect(s.done).toEqual(["due"]);
+  });
 });
 
 describe("countdown and readiness", () => {
   beforeEach(() => localStorage.clear());
-  it("counts days and labels them", () => {
-    expect(daysUntil("2027-05-30", "2026-12-09")).toBe(172);
-    expect(countdownLabel(1)).toBe("1 dag til intervjuet");
+  it("counts days to the Tour de France and labels them", () => {
+    expect(GOAL_DATE).toBe("2027-07-02");
+    expect(daysUntil(GOAL_DATE, "2026-12-10")).toBe(204);
+    expect(countdownLabel(204)).toBe("204 dager til Tour de France");
+    expect(countdownLabel(1)).toBe("1 dag til Tour de France");
+    expect(countdownLabel(0)).toBe("Tour de France starter i dag");
     expect(countdownLabel(-3)).toBe("");
   });
-  it("lets storage override the date", () => {
-    expect(interviewDate()).toBe(INTERVIEW_DATE);
-    localStorage.setItem(INTERVIEW_DATE_KEY, "2027-06-05");
-    expect(interviewDate()).toBe("2027-06-05");
-    localStorage.setItem(INTERVIEW_DATE_KEY, "garbage");
-    expect(interviewDate()).toBe(INTERVIEW_DATE);
+  it("defaults to the Tour start and lets storage override the date", () => {
+    expect(goalDate()).toBe(GOAL_DATE);
+    saveGoalDate("2027-07-05");
+    expect(goalDate()).toBe("2027-07-05");
+    localStorage.setItem(GOAL_DATE_KEY, "garbage");
+    expect(goalDate()).toBe(GOAL_DATE);
   });
-  it("weights the parts and clamps", () => {
+  it("migrates the old interview default once", () => {
+    localStorage.setItem(GOAL_DATE_KEY, OLD_INTERVIEW_DATE);
+    expect(goalDate()).toBe(GOAL_DATE);
+    expect(localStorage.getItem(GOAL_DATE_KEY)).toBe(GOAL_DATE);
+    // A later deliberate choice of 30 May is kept.
+    saveGoalDate(OLD_INTERVIEW_DATE);
+    migrateGoalDate();
+    expect(goalDate()).toBe(OLD_INTERVIEW_DATE);
+  });
+  it("keeps a user-chosen date that is not the old default", () => {
+    localStorage.setItem(GOAL_DATE_KEY, "2027-07-03");
+    expect(goalDate()).toBe("2027-07-03");
+  });
+  it("scores listening from volume and recent accuracy, ignoring peeks", () => {
+    expect(listeningScore([])).toBe(0);
+    expect(listeningScore([{ ok: true, peek: true }])).toBe(0);
+    // 10 answers, all right: volume 10/200 = 5 %, accuracy 100 % -> 52.5
+    expect(listeningScore(Array.from({ length: 10 }, () => ({ ok: true })))).toBeCloseTo(52.5);
+    // Full volume, half right recently -> 75
+    const many = Array.from({ length: LISTEN_VOLUME_TARGET }, (_, i) => ({ ok: i % 2 === 0 }));
+    expect(listeningScore(many)).toBeCloseTo(75);
+  });
+  it("weights listening 60 % and vocab 40 %, and clamps", () => {
     expect(computeReadiness({}).percent).toBe(0);
-    expect(computeReadiness({ questions: 100, vocab: 100, pronunciation: 100, phrases: 100 }).percent).toBe(100);
-    expect(computeReadiness({ questions: 100 }).percent).toBe(35);
-    expect(computeReadiness({ questions: 500, vocab: -5, pronunciation: null }).parts).toMatchObject({ questions: 100, vocab: 0, pronunciation: 0 });
-  });
-  it("averages the latest pronunciation scores", () => {
-    expect(pronunciationAverage([])).toBeNull();
-    expect(pronunciationAverage([{ pron: 60 }, { pron: null }, { pron: 80 }])).toBe(70);
-    expect(pronunciationAverage(Array.from({ length: 20 }, (_, i) => ({ pron: i < 5 ? 0 : 100 })), 15)).toBe(100);
+    expect(computeReadiness({ listening: 100, vocab: 100 }).percent).toBe(100);
+    expect(computeReadiness({ listening: 100 }).percent).toBe(60);
+    expect(computeReadiness({ vocab: 100 }).percent).toBe(40);
+    expect(computeReadiness({ listening: 500, vocab: -5 }).parts).toEqual({ listening: 100, vocab: 0 });
   });
 });

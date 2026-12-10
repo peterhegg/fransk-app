@@ -7,7 +7,7 @@ const linkBtn = { background: "none", border: "none", color: "var(--text-subtle)
 const stepName = (id) => STEP_DEFS.find(s => s.id === id)?.label || id;
 
 // Compact home card: one big button for the whole daily session.
-export default function DagensOktCard({ session, dueCount, dagensDone, hasQuestion, hasWords, streak, onStart, onResume, onSkip }) {
+export default function DagensOktCard({ session, dueCount, dagensDone, hasWords, streak, onStart, onResume, onSkip }) {
   const finished = isFinished(session);
   const running = !!session && !finished;
 
@@ -24,7 +24,7 @@ export default function DagensOktCard({ session, dueCount, dagensDone, hasQuesti
     );
   }
 
-  const ids = running ? session.ids : planSession({ dueCount, dagensDone, hasWords, hasQuestion });
+  const ids = running ? session.ids : planSession({ dueCount, dagensDone, hasWords });
   const minutes = totalMinutes(ids);
 
   return (
