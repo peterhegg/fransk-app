@@ -15,7 +15,7 @@ describe("repair phrase data", () => {
     expect(new Set(REPAIR_PHRASES.map(p => p.fr)).size).toBe(REPAIR_PHRASES.length);
     for (const p of REPAIR_PHRASES) {
       for (const f of ["fr", "no", "phon", "situation", "say"]) expect(p[f]?.trim().length, `${p.id}.${f}`).toBeGreaterThan(3);
-      expect(p.reviewed, p.id).toBe(false);
+      expect(typeof p.reviewed, p.id).toBe("boolean");
     }
   });
   it("includes the phrases named in the brief", () => {

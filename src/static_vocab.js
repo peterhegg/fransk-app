@@ -778,7 +778,7 @@ export const STATIC_VOCAB = {
     { fr:"transfert",no:"forflytning mellom etapper",p:"tråsfær",forms:[["le transfert","n","forflytning mellom etapper"],["les transferts","np","forflytningene (flertall)"]] },
     { fr:"autobus",no:"gruppen som kjemper mot tidsskjema",p:"otobys",forms:[["l'autobus","n","gruppen som kjemper mot tidsskjema"]] },
     { fr:"tête de course",no:"tetgruppen / ledende gruppe",p:"tæt də kurs",forms:[["la tête de course","n","tetgruppen"]] },
-    { fr:"puncheur",no:"puncherspesialisten",p:"påsjør",forms:[["le puncheur","n","puncherspesialisten"],["les puncheurs","np","puncherspesialistene (flertall)"]] },
+    { fr:"puncheur",no:"puncherspesialisten",p:"pønsjør",forms:[["le puncheur","n","puncherspesialisten"],["les puncheurs","np","puncherspesialistene (flertall)"]] },
     { fr:"baroudeur",no:"angriper / eventyrer",p:"barudør",forms:[["le baroudeur","n","angriperen"],["les baroudeurs","np","angriperne (flertall)"]] },
     { fr:"dénivelé",no:"høydemeter / høydedifferanse",p:"denivelæ",forms:[["le dénivelé","n","høydemetrene"],["les dénivelés","np","høydedifferansene (flertall)"]] },
     { fr:"ascension",no:"klatringen / bestigningen",p:"asåsjå",forms:[["l'ascension","n","klatringen"],["les ascensions","np","klatringene (flertall)"]] },
