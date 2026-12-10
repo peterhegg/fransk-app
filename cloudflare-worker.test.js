@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import worker, { handlePushTest, dayIsDone, reminderBody, daysToInterview } from "./cloudflare-worker.js";
+import worker, { handlePushTest, dayIsDone, reminderBody, daysToGoal } from "./cloudflare-worker.js";
 
 const ORIGIN = "https://peterhegg.github.io";
 
@@ -548,10 +548,14 @@ describe("push test diagnostic", () => {
 });
 
 describe("push reminder content", () => {
-  it("counts days to the interview", () => {
-    expect(daysToInterview("2027-05-29")).toBe(1);
-    expect(daysToInterview("2026-12-09")).toBe(172)
-    expect(daysToInterview("2026-12-09", "2027-06-05")).toBe(178);
+  it("counts days to the Tour de France start", () => {
+    expect(daysToGoal("2027-07-01")).toBe(1);
+    expect(daysToGoal("2026-12-10")).toBe(204);
+    expect(daysToGoal("2026-12-09", "2027-06-05")).toBe(178);
+  });
+  it("replaces the old interview default with the Tour date", () => {
+    expect(reminderBody({ streak: 0, interviewDate: "2027-05-30" }, "2026-12-10")).toContain("204 dager til Tour de France");
+    expect(reminderBody({ streak: 0, interviewDate: "2027-07-10" }, "2027-07-01")).toContain("9 dager til Tour de France");
   });
   it("treats a finished session or a reached answer goal as done", () => {
     expect(dayIsDone(null)).toBe(false);
@@ -563,9 +567,9 @@ describe("push reminder content", () => {
     const w = { streak: 9 };
     const bodies = new Set(["2026-12-08", "2026-12-09"].map(d => reminderBody(w, d)));
     expect([...bodies].some(b => b.includes("9 dager"))).toBe(true);
-    expect([...bodies].some(b => b.includes("dager til intervjuet"))).toBe(true);
+    expect([...bodies].some(b => b.includes("dager til Tour de France"))).toBe(true);
   });
-  it("falls back to a plain nudge after the interview date", () => {
-    expect(reminderBody(null, "2027-06-10")).toBe("Dagens økt venter. 10–15 minutter holder.");
+  it("falls back to a plain nudge after the start date", () => {
+    expect(reminderBody(null, "2027-07-10")).toBe("Dagens økt venter. 10–15 minutter holder.");
   });
 });

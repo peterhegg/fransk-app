@@ -21,14 +21,15 @@ export function SpeakButton({ onClick, slow, label }) {
 }
 
 // Slow / normal / fast toggle for listening exercises (state: hooks/useListeningSpeed.js).
-export function ListeningSpeedControl({ speed, onChange }) {
+// `large` gives 44px touch targets (opt-in so existing screens keep their look).
+export function ListeningSpeedControl({ speed, onChange, large = false }) {
   return (
     <div role="radiogroup" aria-label="Taletempo" style={{ display: "flex", gap: 4, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: 3 }}>
       {LISTENING_SPEEDS.map(s => {
         const active = s.id === speed;
         return (
           <button key={s.id} role="radio" aria-checked={active} onClick={() => onChange(s.id)}
-            style={{ background: active ? "var(--cream)" : "none", color: active ? "var(--on-accent)" : "var(--text-subtle)", border: "none", borderRadius: 9, padding: "8px 14px", minHeight: 36, fontSize: 13, fontWeight: active ? 600 : 400, cursor: "pointer", fontFamily: "var(--font-body)" }}>
+            style={{ background: active ? "var(--cream)" : "none", color: active ? "var(--on-accent)" : "var(--text-subtle)", border: "none", borderRadius: 9, padding: "8px 14px", minHeight: large ? 44 : 36, fontSize: 13, fontWeight: active ? 600 : 400, cursor: "pointer", fontFamily: "var(--font-body)" }}>
             {s.label}
           </button>
         );

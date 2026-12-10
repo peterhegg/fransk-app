@@ -32,6 +32,7 @@ export const SENTENCE_GRAMMAR_EXERCISES = [
   { id: "si-setningen",          label: "Si setningen!",         sub: "Hør og si hele setningen høyt",      Icon: IcoMicSvg },
   { id: "bygg-setningen",        label: "Bygg setningen",        sub: "Sett ordene i riktig rekkefølge",    Icon: IcoPen },
   { id: "historiediktat",        label: "Historiediktat",        sub: "Hør historien, fyll inn ordene",     Icon: IcoMicSvg },
+  { id: "tour-kommentar",        label: "Tour-kommentar",        sub: "Hør sykkelkommentar, svar på norsk", Icon: IcoMicSvg },
 ];
 
 // ③ Spill — playful drilling
@@ -61,7 +62,7 @@ const IMG = {
   "tidspress": "1517649763962-0c623066013b", "lyttedetektiv": "1534787238916-9ba6764efd4f",
   "kategorisortering": "1549144511-f099e773c147", "ordstokken": "1488646953014-85cb44e25828",
   "kryssord": "1504711434969-e33886168f5c", "sudoku": "1527668752968-14dc70a27c95",
-  "intervju": "1476514525535-07fb3b4ae5f1",
+  "intervju": "1476514525535-07fb3b4ae5f1", "tour-kommentar": "1571068316344-75bc76f77890",
 };
 export const exerciseImage = (id) => (IMG[id] ? photo(IMG[id]) : null);
 
@@ -74,7 +75,7 @@ const pick = (...ids) => ids.map(id => byId[id]);
 // selector ("vocab" / "grammar"); null = none.
 export const SKILL_ROWS = [
   { id: "vocab",   title: "Ordforråd",         groupKey: "vocab",   items: pick("glose-tier-0", "glose-tier-1-2", "glose-tier-3-4", "glose", "flervalg") },
-  { id: "speak",   title: "Uttale og lytting", groupKey: null,      items: pick("si-ordet", "si-setningen", "lyttedetektiv", "historiediktat") },
+  { id: "speak",   title: "Uttale og lytting", groupKey: null,      items: pick("si-ordet", "si-setningen", "lyttedetektiv", "historiediktat", "tour-kommentar") },
   { id: "write",   title: "Skrive",            groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "ordstokken", "oversett-grammatikken") },
   { id: "grammar", title: "Grammatikk",        groupKey: "grammar", items: pick("grammatikk-ovelse", "artikkel-ovelse", "bøying-ovelse", "boyningstabell", "grammatikk-flervalg", "generert-flervalg", "grammatikk-teori") },
   { id: "games",   title: "Spill",             groupKey: null,      items: pick("memory-match", "tidspress", "kategorisortering", "kryssord", "sudoku") },
@@ -84,6 +85,7 @@ export const SKILL_ROWS = [
 export const CONVERSATION_CHOICES = [
   { id: "fri",        label: "Snakk fritt",  sub: "Snakk med læreren din om hva som helst", Icon: IcoSpeak },
   { id: "rollespill", label: "Rollespill",   sub: "Øv på situasjoner — kafé, butikk, hotell", Icon: IcoSpeak },
-  { id: "intervju",   label: "Intervju",     sub: "Øv på å intervjuere en forfatter på fransk", Icon: IcoMicSvg, langs: ["fr"] },
   { id: "teksthjelp", label: "Teksthjelpen", sub: "Lim inn eller spør om en tekst",         Icon: IcoChatSvg },
+  // Interview practice stays available but sits last: the interview was cancelled (main goal is now Tour de France).
+  { id: "intervju",   label: "Intervju",     sub: "Øv på å intervjuere en forfatter på fransk", Icon: IcoMicSvg, langs: ["fr"] },
 ];

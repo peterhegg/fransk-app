@@ -18,7 +18,7 @@ import { exportBackup, parseBackup, restoreBackup } from "../backup.js";
 import { photo } from "../photos.js";
 import { formatAidStats } from "../memory-aid/index.js";
 import DagensOktCard from "../components/habit/DagensOktCard.jsx";
-import InterviewCountdown from "../components/habit/InterviewCountdown.jsx";
+import TourCountdown from "../components/habit/TourCountdown.jsx";
 
 // MODE_IMAGES now comes from the active language (imported above).
 // Goals without an entry (or whose image fails to load) fall back to a CSS gradient.
@@ -1164,9 +1164,9 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
 
         {okt && (
           <>
-            <DagensOktCard session={okt.session} dueCount={dueCount} dagensDone={!!dagensDone} hasWords={words.length > 0} hasQuestion streak={streak}
+            <DagensOktCard session={okt.session} dueCount={dueCount} dagensDone={!!dagensDone} hasWords={words.length > 0} streak={streak}
               onStart={okt.start} onResume={okt.resume} onSkip={okt.skip} />
-            <InterviewCountdown words={words} />
+            <TourCountdown words={words} />
           </>
         )}
 
