@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { shuffle, logDailyAnswer, logSentenceAnswer, loadUserProfile } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
+import { revealOnMount } from "../reveal.js";
 
 function levelInstructions(level) {
   const l = level || "A1/A2";
@@ -333,7 +334,7 @@ export default function SentenceTranslationScreen({
                 <AiHintBlock loading={aiHintLoading} hint={aiHint} />
               </div>
             )}
-            <button onClick={next} className="btn-shine"
+            <button ref={revealOnMount} onClick={next} className="btn-shine"
               style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 40px", cursor: "pointer" }}>
               {idx >= sentences.length - 1 ? "Se resultat" : "Neste setning →"}
             </button>

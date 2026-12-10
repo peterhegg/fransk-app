@@ -8,6 +8,7 @@ import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.js
 import Tutor, { TutorAnimated } from "./Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
+import { revealOnMount } from "../reveal.js";
 
 
 // Shared screen for Gloseøvelse AND Grammatikkøvelse
@@ -257,7 +258,7 @@ export default function QuizExerciseScreen({
                 ) : null}
               </div>
             )}
-            <button onClick={onNext} className="btn-shine"
+            <button ref={revealOnMount} onClick={onNext} className="btn-shine"
               style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 40px", cursor: "pointer", boxShadow: "0 4px 16px rgba(230,211,168,0.12)" }}>
               {queue.length <= 1 ? "Ferdig!" : "Neste ord →"}
             </button>

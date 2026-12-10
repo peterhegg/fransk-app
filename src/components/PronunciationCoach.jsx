@@ -10,6 +10,7 @@ import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
 import { debugEnabled, setDebugEnabled, recordDiagnostics, latestDiagnostics } from "../pronunciation/debug.js";
 import { noteAzureAttempt, invalidateAzureUsage } from "../pronunciation/usage.js";
 import AzureUsageMeter from "./AzureUsageMeter.jsx";
+import { revealOnMount } from "../reveal.js";
 
 const PronunciationDebug = lazy(() => import("./PronunciationDebug.jsx"));
 const DEBUG_PRESS_MS = 1500; // long press on the privacy line toggles the diagnostics panel
@@ -363,7 +364,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", phone
         )}
 
         <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%" }}>
-          <button onClick={primary.act} style={btn(true)}>{primary.label}</button>
+          <button ref={revealOnMount} onClick={primary.act} style={btn(true)}>{primary.label}</button>
           {secondary && <button onClick={secondary.act} style={btn(false)}>{secondary.label}</button>}
         </div>
         {privacy}

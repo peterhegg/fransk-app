@@ -4,6 +4,7 @@ import BottomNav from "../components/BottomNav.jsx";
 import { useVoiceRecognition, micErrorText } from "../hooks/useVoiceRecognition.jsx";
 import { recordingSupported } from "../pronunciation/support.js";
 import PronunciationFallback from "../components/PronunciationFallback.jsx";
+import { revealOnMount } from "../reveal.js";
 
 // Recording + scoring code only loads when this screen actually shows the coach.
 const PronunciationCoach = lazy(() => import("../components/PronunciationCoach.jsx"));
@@ -240,7 +241,7 @@ export default function SayWordScreen({ words, onBack, speak, speaking, screen, 
 
         {/* Action buttons */}
         {result === "correct" ? (
-          <button onClick={next} className="btn-shine"
+          <button ref={revealOnMount} onClick={next} className="btn-shine"
             style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)", border: "none", borderRadius: 14, color: "white", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 16, padding: "16px 48px", cursor: "pointer", boxShadow: "0 4px 16px rgba(34,197,94,0.35)" }}>
             {idx >= queue.length - 1 ? "Ferdig 🎉" : "Neste ord →"}
           </button>

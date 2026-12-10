@@ -5,6 +5,7 @@ import { langCode, formLabels } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { AutoPlayToggle } from "../components/AudioControls.jsx";
 import AiFeedback from "../components/AiFeedback.jsx";
+import { revealOnMount } from "../reveal.js";
 
 const ARTICLE_OPTIONS = ["le", "la", "les", "l'"];
 
@@ -184,7 +185,7 @@ export function ArticleExerciseScreen({ words, grammarWords = [], onBack, speak,
                 </button>
               ))}
             </div>
-            <button onClick={next} style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "14px 40px", cursor: "pointer", width: "100%", maxWidth: 380 }}>
+            <button ref={revealOnMount} onClick={next} style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "14px 40px", cursor: "pointer", width: "100%", maxWidth: 380 }}>
               {queue.length <= 1 ? "Fullfør" : "Neste →"}
             </button>
           </>
@@ -341,7 +342,7 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
                 }}
               />
             )}
-            <button onClick={next} style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "14px", cursor: "pointer", width: "100%" }}>
+            <button ref={revealOnMount} onClick={next} style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "14px", cursor: "pointer", width: "100%" }}>
               {queue.length <= 1 ? "Fullfør" : "Neste →"}
             </button>
           </div>

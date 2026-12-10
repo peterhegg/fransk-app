@@ -684,3 +684,6 @@ body {
 }
 .ma-error { font-size: 13px; color: var(--color-error); margin-top: 6px; }
 :root[data-reading="easy"] .ma-text, :root[data-reading="easy"] .ma-textarea { line-height: 1.7; }
+
+/* Next buttons scrolled into view after an answer: stay clear of the fixed bottom nav */
+.reveal-target { scroll-margin-bottom: calc(108px + env(safe-area-inset-bottom, 0px)); scroll-margin-top: 80px; }

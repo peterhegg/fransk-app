@@ -12,6 +12,7 @@ import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "../components/Po
 import { AutoPlayToggle, SpeakButton } from "../components/AudioControls.jsx";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import { tutorName } from "../hooks/useTutorPrefs.js";
+import { revealOnMount } from "../reveal.js";
 
 const ICON = "✦";
 
@@ -285,7 +286,7 @@ export default function DagensRettelseScreen({
 
         {checked && (
           <div style={{ padding: "12px 0 108px" }}>
-            <button onClick={next} style={{ width: "100%", padding: "15px", background: "var(--cream)", color: "var(--bg)", border: "none", borderRadius: 14, fontSize: 16, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-body)" }}>
+            <button ref={revealOnMount} onClick={next} style={{ width: "100%", padding: "15px", background: "var(--cream)", color: "var(--bg)", border: "none", borderRadius: 14, fontSize: 16, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-body)" }}>
               {queue.length <= 1 ? "Ferdig" : result === "wrong" ? "Prøv igjen" : "Neste →"}
             </button>
           </div>

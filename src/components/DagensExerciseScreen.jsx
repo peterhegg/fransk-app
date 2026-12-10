@@ -9,6 +9,7 @@ import { tutorVisible } from "../hooks/useTutorPrefs.js";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import { isMemoryAidEnabled } from "../memory-aid/index.js";
 import { GenderedWord, MemoryAidPicture, MemoryAidHook } from "../memory-aid/MemoryAid.jsx";
+import { revealOnMount } from "../reveal.js";
 
 function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, showWords, onNav, exerciseRounds = 5, autoPlay, onToggleAutoPlay, onSkipWord, memoryAid = false }) {
   const [, setAidVersion] = useState(0);
@@ -136,7 +137,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
         )}
 
         {checked && (
-          <button onClick={next} className="btn-shine"
+          <button ref={revealOnMount} onClick={next} className="btn-shine"
             style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 48px", cursor: "pointer", boxShadow: "0 4px 16px rgba(230,211,168,0.12)" }}>
             {isLast ? "Start testing →" : "Neste →"}
           </button>
@@ -410,7 +411,7 @@ export default function DagensExerciseScreen({
                 )}
               </>
             )}
-            <button onClick={onNext} className="btn-shine"
+            <button ref={revealOnMount} onClick={onNext} className="btn-shine"
               style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 40px", cursor: "pointer", boxShadow: "0 4px 16px rgba(230,211,168,0.12)" }}>
               {queue.length <= 1 && phase === 2 ? "Fullfør!" : queue.length <= 1 ? "Del 2 →" : result === "wrong" ? "Prøv igjen →" : "Neste →"}
             </button>

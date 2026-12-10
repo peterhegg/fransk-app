@@ -6,6 +6,7 @@ import { checkQuizAnswer, updateWordPoints, incrementAnswerCount, scheduleNext, 
 import BottomNav from "./BottomNav.jsx";
 import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.jsx";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
+import { revealOnMount } from "../reveal.js";
 
 
 // Input-only translation exercise (no multiple choice).
@@ -217,7 +218,7 @@ export default function TranslationExerciseScreen({
                 <PointsBadge pointsInfo={pointsInfo} />
               </div>
             )}
-            <button onClick={next} className="btn-shine"
+            <button ref={revealOnMount} onClick={next} className="btn-shine"
               style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 40px", cursor: "pointer", boxShadow: "0 4px 16px rgba(230,211,168,0.12)" }}>
               {queue.length <= 1 ? "Ferdig!" : "Neste ord →"}
             </button>

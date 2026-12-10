@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import BottomNav from "../components/BottomNav.jsx";
 import { logDailyAnswer, logGrammarSession } from "../utils.jsx";
 import { formLabels } from "../content.js";
+import { revealOnMount } from "../reveal.js";
 
 // French defaults; the active language may override (e.g. German tenses + komp/sup).
 const FORM_TYPE_LABELS = formLabels || {
@@ -346,7 +347,7 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
               )}
             </div>
           )}
-          <button onClick={handleNext}
+          <button ref={revealOnMount} onClick={handleNext}
             style={{ width: "100%", background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", padding: "12px", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14, cursor: "pointer" }}>
             Neste →
           </button>

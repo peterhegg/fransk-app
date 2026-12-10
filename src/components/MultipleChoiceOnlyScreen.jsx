@@ -5,6 +5,7 @@ import { shuffle, getQuizOptions, checkQuizAnswer, getDue, updateWordPoints, inc
 import BottomNav from "./BottomNav.jsx";
 import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.jsx";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
+import { revealOnMount } from "../reveal.js";
 
 
 // Multiple-choice-only exercise with 0.25 pts correct / -2 pts wrong.
@@ -224,7 +225,7 @@ export default function MultipleChoiceOnlyScreen({
                 <PointsBadge pointsInfo={pointsInfo} />
               </div>
             )}
-            <button onClick={next} className="btn-shine"
+            <button ref={revealOnMount} onClick={next} className="btn-shine"
               style={{ background: selected ? "var(--cream)" : "rgba(230,211,168,0.08)", border: "none", borderRadius: 14, color: selected ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 40px", cursor: "pointer" }}>
               {idx >= queue.length - 1 ? "Se resultat" : "Neste →"}
             </button>
