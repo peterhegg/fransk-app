@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { shuffle, logGameSession, logSentenceAnswer } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
+import { capitalise, germanNouns, isGermanNoun } from "./german-nouns.js";
 
 const ROUNDS = 10;
 const MIN_LEN = 4;
@@ -44,11 +45,16 @@ function buildRounds(words, langId) {
   const pool = words.filter(w => eligible(w, langId));
   if (pool.length < 3) return null;
   const chosen = shuffle(pool).slice(0, ROUNDS);
+  const lang = getActiveLang();
+  const nouns = langId === "de-CH"
+    ? germanNouns([...words, ...Object.values(lang.staticVocab).filter(Array.isArray).flat()])
+    : null;
   return chosen.map((w, i) => {
-    const base = getBase(w.fr, langId);
+    const stored = getBase(w.fr, langId);
+    const base = nouns && isGermanNoun(w, nouns) ? capitalise(stored) : stored;
     return {
       id: i,
-      word: w,
+      word: { ...w, fr: w.fr.replace(stored, base) },
       base,
       letters: scramble(base).map((ch, j) => ({ id: `${i}-${j}`, ch })),
     };

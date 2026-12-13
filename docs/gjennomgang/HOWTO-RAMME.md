@@ -1,0 +1,99 @@
+# HOWTO: flytte en øvelse til felles ramme
+
+For områdeledere. Alt ligger i `src/components/frame/` (import fra `./frame/index.js` eller `../components/frame/index.js`). Bevis å se på: `components/QuizExerciseScreen.jsx` (Gloseøvelse), `MultipleChoiceOnlyScreen.jsx` (Flervalg), `TranslationExerciseScreen.jsx` (Ordoversettelse), `screens/KategorisorteringScreen.jsx` (spill).
+
+## Regler
+- **Bare utseende.** Ikke rør svarsjekk (`checkQuizAnswer`), poeng (`updateWordPoints`), repetisjon (`scheduleNext`) eller rekkefølge/kø. Eksisterende tester skal være grønne uendret.
+- Behold lagringsnøkler. Ingen nye nøkler uten migrering + test.
+- Rett/feil: kun `FeedbackBox` (grønn + hake, rød + kryss, nøytral for «nesten»). Ingen egne farger, ingen `#hex`/`rgba` for rett/feil.
+- Telling: kun `ProgressBar` (via `progress`-prop). **Ingen prikker.** `done` = besvarte kort, `total` = besvarte + igjen.
+- Tekst: `instruction("…")`, `FEEDBACK_TEXT`, `BUTTON_TEXT` fra `instructions.js`. Mangler en oppgavetype: legg den til der (én kort norsk setning, `{lang}` for språknavn).
+- Fremmedord: `SpeakableWord` (trykk = hør). `lang`-attributt på fremmedord.
+- Svarfelt: `AnswerInput` (autokorrektur, stor forbokstav og stavekontroll er av).
+- Test lys og mørk, fransk og tysk. Kontrasttesten må være grønn.
+
+## Vanlig øvelse
+
+```jsx
+import { ExerciseFrame, PromptCard, PromptText, Phonetic, AnswerInput, ChoiceGrid, FeedbackBox, AnswerLine,
+  ResultScreen, EmptyState, PrimaryButton, SpeakableWord, useRetryOnce, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT } from "../components/frame/index.js";
+
+<ExerciseFrame
+  title="Ordoversettelse" icon={<Icon />} onBack={onBack}
+  right={<AutoPlayToggle … />}                    // valgfritt høyre-felt
+  progress={{ done: answered, total }}            // tynn linje
+  answered={answered}                             // > 0 → «Vil du avslutte øvelsen?» ved Tilbake
+  instruction={instruction("translateToNorwegian")}
+  bottomNav={<BottomNav … />}>
+  <PromptCard>
+    <SpeakableWord text={card.fr} speak={speak}><PromptText>{card.fr}</PromptText></SpeakableWord>
+    <Phonetic>{card.phonetic}</Phonetic>
+  </PromptCard>
+  {/* svarfelt, så FeedbackBox, så Neste */}
+  <AnswerInput value={input} onChange={setInput} onSubmit={submit} placeholder="Skriv på norsk…" lang="no" />
+  <PrimaryButton onClick={submit} disabled={!input.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
+</ExerciseFrame>
+```
+
+Etter svar:
+```jsx
+<FeedbackBox kind="correct" effectKey={cardKey} />                       // «Riktig!» + hake, glimt, lyd, vibrasjon
+<FeedbackBox kind="wrong" effectKey={cardKey}>
+  <AnswerLine label={FEEDBACK_TEXT.yourAnswer}>{input}</AnswerLine>
+  <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong lang={langCode}>{card.fr}</AnswerLine>
+</FeedbackBox>
+<PrimaryButton reveal onClick={next}>{isLast ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next}</PrimaryButton>
+```
+`effectKey` skal være unik per kort og trinn (f.eks. `${cardKey}|${retry.stage}`), så effektene spilles én gang per svar.
+
+Tom bank: `<EmptyState icon={icon} message={emptyMsg} />` inne i rammen.
+Slutt: vis `ResultScreen` inne i rammen med `confirmExit={false}`:
+```jsx
+<ResultScreen stats={[{ label: RESULT_TEXT.correct, value: c, tone: "success" }, { label: RESULT_TEXT.wrong, value: w, tone: "error" }]}
+  primary={{ label: BUTTON_TEXT.finish, onClick: finish }} />
+```
+Har øvelsen avsluttende logikk i `onNext`/`onFinish` (logg, streak): kall den fra «Ferdig», og la Tilbake på resultatskjermen gjøre det samme.
+
+## Prøv igjen én gang
+
+Peters regel: første feil → prøv igjen; andre feil → vis riktig svar. **Forsøk 2 teller som et vanlig svar** (poeng, repetisjon, daglig mål), men fremdrift, riktig/feil-telling og køen følger forsøk 1.
+
+- **På**: der man skriver svaret selv.
+- **Av**: flervalg (lett å gjette), spill med tid, og vernede øvelser (Dagens gloser fase 0, Daglig grammatikk, Oversett grammatikken, Grammatikkflervalg, Generert flervalg). Hovedøkt tar flaggene til Peter.
+
+```js
+const cardKey = `${card.id ?? card.fr}|${answered}`;          // ny verdi per kort
+const retry = useRetryOnce({ enabled: retryOnce, firstResult: checked ? result : null, resetKey: cardKey });
+// retry.stage: "answer" → vis svarfelt; "retry" → FeedbackBox kind="retry" + nytt svarfelt; "done" → vis retry.result
+const submitSecond = () => {
+  const r2 = checkQuizAnswer(secondInput, card, isReverse);   // samme sjekk som forsøk 1
+  retry.submitSecond(r2, secondInput);
+  scoreAnswer(r2);                                             // samme poengfunksjon som forsøk 1
+};
+```
+Del submit i to: `submit` (setter checked/result/stats/history) og `scoreAnswer(res)` (poeng, repetisjon, logg). Forsøk 2 kaller bare `scoreAnswer`. Se `TranslationExerciseScreen.jsx`. Ligger poengene i `App.jsx` (Gloseøvelse): skjermen tar imot `onRetryScore(result)`.
+
+## Spill
+
+```jsx
+<GameShell title="Kategorisortering" icon="🗂️" onBack={onBack} bottomNav={…}
+  progress={{ done: answered, total }} answered={answered}
+  right={<span>{score}/{total}</span>}
+  confirmExit={!timed}>                                        // spill med tid: false
+  <Instruction>{instruction("sortCategory")}</Instruction>
+  … spillets eget oppsett …
+  <FeedbackBox kind={ok ? "correct" : "wrong"} effectKey={idx} />
+</GameShell>
+```
+Knapper i spill: `OptionButton`/`Chip` fra `GameUI.jsx` bruker de samme fargene (`--fb-*`). Egne valgknapper: klassen `ex-option`, og ved rett/feil `--fb-correct*`/`--fb-wrong*` + `fb-anim-correct`/`fb-anim-wrong`. Uten `FeedbackBox`: kall `useFeedbackEffects(kind, key)` for lyd og vibrasjon.
+
+## Effekter og innstillinger
+- Tre brytere i profilarket (Hjem → profil): Animasjon, Lyd, Vibrasjon. Lagret i `fransk-user-profile` som `fxAnimation`, `fxSound`, `fxVibration` (standard på).
+- Lyd er stille mens TTS snakker. Vibrasjon sjekker `navigator.vibrate`. Animasjon er av ved `prefers-reduced-motion`.
+- `FeedbackBox` gjør alt dette selv.
+
+## Lesbarhet
+Bruk tokens, ikke faste px: `--ex-instruction-size`, `--ex-body-size`, `--ex-small-size` (minste tekst i en øvelse, 15 px), `--ex-prompt-size`, `--ex-line`, `--ex-gap`, `--ex-touch` (52 px). Med «Lesevennlig tekst» på (Lexend) blir alle større automatisk.
+
+## Sjekk før merge
+`npm test` (kontrast + språk + ramme), `npm run lint`, `npm run build`, skjermbilder lys/mørk på fransk og tysk.

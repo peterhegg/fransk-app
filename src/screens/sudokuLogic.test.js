@@ -94,3 +94,13 @@ describe("repairSave", () => {
     expect(fixed.clues).toEqual(p.clues);
   });
 });
+
+describe("Tallsudoku number words per language", () => {
+  it("fr and de-CH have the same ranges, each with 9 words", async () => {
+    const fr = (await import("../languages/fr.js")).default.numberRanges;
+    const de = (await import("../languages/de-ch.js")).default.numberRanges;
+    expect(de.map(r => r.id)).toEqual(fr.map(r => r.id));
+    for (const r of [...fr, ...de]) expect(r.words).toHaveLength(9);
+    expect(de.flatMap(r => r.words).some(w => w.includes("ß"))).toBe(false);
+  });
+});

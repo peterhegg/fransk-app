@@ -37,13 +37,13 @@ export const SENTENCE_GRAMMAR_EXERCISES = [
 
 // ③ Spill — playful drilling
 export const GAME_EXERCISES = [
-  { id: "memory-match",      label: "Memory",          sub: "Match norsk og fransk — 8 par",  Icon: IcoGrid },
+  { id: "memory-match",      label: "Memory",          sub: "Finn ordparene — 8 par",           Icon: IcoGrid },
   { id: "tidspress",         label: "Tidspress",       sub: "Oversett flest mulig på 60 sek", Icon: IcoFlame },
   { id: "lyttedetektiv",     label: "Lyttedetektiv",   sub: "Hør og velg riktig svar",        Icon: IcoMicSvg },
   { id: "kategorisortering", label: "Kategorisortering", sub: "Sorter ord i riktig kategori", Icon: IcoList },
-  { id: "ordstokken",        label: "Ordstokken",      sub: "Stav det franske ordet",         Icon: IcoSwap },
-  { id: "kryssord",          label: "Kryssord",        sub: "Fyll inn franske ord fra ordbanken", Icon: IcoGrid },
-  { id: "sudoku",            label: "Tallsudoku",      sub: "Sudoku — skriv tallene på fransk", Icon: IcoGrid },
+  { id: "ordstokken",        label: "Ordstokken",      sub: "Stav ordet",                    Icon: IcoSwap },
+  { id: "kryssord",          label: "Kryssord",        sub: "Fyll inn ord fra ordbanken", Icon: IcoGrid },
+  { id: "sudoku",            label: "Tallsudoku",      sub: "Sudoku — skriv tallene med ord", Icon: IcoGrid },
 ];
 
 // Decorative local photos for the Øv cards (public/img/photos, see photos.js).

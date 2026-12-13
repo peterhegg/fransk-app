@@ -79,11 +79,26 @@ function accentStrict(reverse) {
   return getActiveLang().id !== "fr" || !!loadUserProfile().strictAccents;
 }
 
-export function checkQuizAnswer(input, card, reverse = false) {
+// Leading article or subject pronoun of an answer, used by the strict grammar check.
+const LEADING_PARTICLE = /^(de la |de l'|l'|j'|(le|la|les|un|une|des|du|der|die|das|ein|eine|je|tu|il|elle|on|nous|vous|ils|elles|ich|er|sie|es|wir|ihr) )/;
+function leadingParticle(s) {
+  const m = s.match(LEADING_PARTICLE);
+  if (!m) return "";
+  return m[1] === "j'" ? "je" : m[1].trim();
+}
+
+// strictParticles (grammar exercises only, target-language answers): the article or
+// person must match too, so "la chat" for "le chat" and "il parle" for "je parle" are wrong.
+export function checkQuizAnswer(input, card, reverse = false, { strictParticles = false } = {}) {
   const inp = normalizeAnswer(input);
   const field = reverse ? card.fr : card.no;
   const extraAccepted = reverse ? (card.frAccepted || []) : (card.noAccepted || []);
-  const rawVariants = [...field.split(/\s*\/\s*/), ...extraAccepted];
+  let rawVariants = [...field.split(/\s*\/\s*/), ...extraAccepted];
+  if (strictParticles && reverse) {
+    const lead = leadingParticle(inp);
+    rawVariants = rawVariants.filter(v => leadingParticle(normalizeAnswer(v)) === lead);
+    if (!rawVariants.length) return "wrong";
+  }
   const variants = rawVariants.map(normalizeAnswer);
   const inpStripped = stripParticles(inp);
   let result;
@@ -728,6 +743,9 @@ export const DEFAULT_PROFILE = {
   pushTime: "20:00",
   readingMode: false,
   strictAccents: false,
+  fxAnimation: true,   // answer feedback effects (src/components/frame/effects.js)
+  fxSound: true,
+  fxVibration: true,
 };
 
 export function loadUserProfile() {
