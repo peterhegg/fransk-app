@@ -7,6 +7,7 @@ import OnboardingScreen from "./OnboardingScreen.jsx";
 import { MODES, DAGENS_GLOSE_KEY, MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
 import { GRAMMAR_TOPICS, VOCAB_GOALS, VOCAB_CAT_ORDER, VOCAB_CAT_MAP, ORDMESTER_GOALS, dateLocale, greeting, brand, modeImages as MODE_IMAGES, goalImages } from "../content.js";
 import { canVibrate } from "../components/frame/effects.js";
+import SortableList from "../components/SortableList.jsx";
 import { todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, DEFAULT_PROFILE, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, getOrCreateWidgetUUID, applyReadingMode } from "../utils.jsx";
 import { PROXY_URL } from "../constants.js";
 import BottomNav from "../components/BottomNav.jsx";
@@ -210,48 +211,37 @@ function VocabGoalOrderModal({ onClose, onSave, words }) {
   const [order, setOrder] = useState(initialOrder);
   const wordCountByGoal = getWordCountByGoal(words);
 
-  const move = (i, dir) => {
-    const next = [...order];
-    const j = i + dir;
-    if (j < 0 || j >= next.length) return;
-    [next[i], next[j]] = [next[j], next[i]];
-    setOrder(next);
-  };
-
   const goalsMap = Object.fromEntries(VOCAB_GOALS.map(g => [g.id, g]));
 
   return (
     <SheetModal onClose={onClose}>
       <div style={{ padding: "16px 24px 8px", flexShrink: 0 }}>
         <div style={{ fontSize: 16, fontWeight: 600, color: "var(--text)" }}>Rekkefølge på læringsmål</div>
-        <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 4 }}>Flytt bolkene opp eller ned for å tilpasse læringsveien.</div>
+        <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 4 }}>Dra i ≡ for å flytte en bolk dit du vil.</div>
       </div>
-      <div style={{ flex: 1, overflowY: "auto", padding: "8px 16px", scrollbarWidth: "none" }}>
-        {order.map((id, i) => {
+      <SortableList
+        items={order}
+        onReorder={setOrder}
+        getLabel={id => goalsMap[id].label}
+        style={{ flex: 1, padding: "8px 16px", scrollbarWidth: "none" }}
+        renderItem={(id, i) => {
           const g = goalsMap[id];
-          if (!g) return null;
           const learned = wordCountByGoal[id] || 0;
           const done = learned >= g.target;
           return (
-            <div key={id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
+            <>
               <div style={{ width: 20, textAlign: "center", fontSize: 11, color: "var(--text-subtle)", flexShrink: 0 }}>{i + 1}</div>
-              <div style={{ flex: 1, lineHeight: 1.3 }}>
+              <div style={{ flex: 1, minWidth: 0, lineHeight: 1.3 }}>
                 <div style={{ fontSize: 13, color: "var(--text)" }}>{g.label}</div>
                 <div style={{ fontSize: 11, color: done ? "var(--color-success)" : "var(--text-subtle)", marginTop: 1 }}>
                   {learned > 0 ? `${learned} / ${g.target} ord` : `${g.target} ord`}
                   {done ? " ✓" : ""}
                 </div>
               </div>
-              <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                <button onClick={() => move(i, -1)} disabled={i === 0}
-                  style={{ background: i === 0 ? "var(--bg)" : "rgba(230,211,168,0.1)", border: "none", borderRadius: 8, width: 30, height: 30, cursor: i === 0 ? "default" : "pointer", fontSize: 14, color: i === 0 ? "var(--text-subtle)" : "var(--cream)", display: "flex", alignItems: "center", justifyContent: "center" }}>↑</button>
-                <button onClick={() => move(i, 1)} disabled={i === order.length - 1}
-                  style={{ background: i === order.length - 1 ? "var(--bg)" : "rgba(230,211,168,0.1)", border: "none", borderRadius: 8, width: 30, height: 30, cursor: i === order.length - 1 ? "default" : "pointer", fontSize: 14, color: i === order.length - 1 ? "var(--text-subtle)" : "var(--cream)", display: "flex", alignItems: "center", justifyContent: "center" }}>↓</button>
-              </div>
-            </div>
+            </>
           );
-        })}
-      </div>
+        }}
+      />
       <div style={{ padding: "12px 16px 40px", display: "flex", gap: 10, flexShrink: 0, borderTop: "1px solid var(--border)" }}>
         <button onClick={() => { resetGoalOrder(); onSave(null); }}
           style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontSize: 13, padding: "12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>
@@ -1443,6 +1433,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
       {selectedWord && (
         <WordDetailModal
           word={selectedWord}
+          words={words}
           onClose={() => setSelectedWord(null)}
           onSave={updated => {
             setWords(prev => prev.map(w => w.id === updated.id ? updated : w));

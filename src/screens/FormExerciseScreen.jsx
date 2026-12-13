@@ -220,7 +220,7 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
   const submit = () => {
     if (!input.trim() || !card || checked) return;
     const fakeCard = { fr: card.form, no: card.form };
-    const res = checkQuizAnswer(input, fakeCard, true);
+    const res = checkQuizAnswer(input, fakeCard, true, { strictParticles: true });
     setChecked(true); setResult(res);
     if (res === "wrong" && !card.missed) setMissed(m => m + 1);
     logDailyAnswer("grammar");
@@ -350,7 +350,7 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
                 }}
               />
             )}
-            <button ref={revealOnMount} onClick={next} style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "14px", cursor: "pointer", width: "100%" }}>
+            <button ref={revealOnMount} autoFocus onClick={next} style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "14px", cursor: "pointer", width: "100%" }}>
               {queue.length <= 1 ? "Fullfør" : "Neste →"}
             </button>
           </div>
