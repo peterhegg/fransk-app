@@ -22,17 +22,17 @@ export function GameHeader({ onBack, backLabel = "Tilbake", title, icon, right }
     }}>
       <button onClick={onBack} className="press" style={{
         background: "none", border: "none", color: "var(--text-subtle)", fontSize: "var(--ex-small-size)",
-        cursor: "pointer", fontFamily: "var(--font-body)", padding: "0 4px",
+        cursor: "pointer", fontFamily: "var(--font-body)", padding: "0 4px", flexShrink: 0,
         minWidth: 64, minHeight: 44, textAlign: "left", whiteSpace: "nowrap",
       }}>← {backLabel}</button>
-      <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 7, minWidth: 0, textAlign: "center" }}>
         {icon && <span style={{ fontSize: 17, lineHeight: 1 }}>{icon}</span>}
         <span style={{
-          fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 500, color: "var(--text)",
-          letterSpacing: "-0.3px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+          fontFamily: "var(--font-display)", fontSize: "var(--ex-instruction-size)", fontWeight: 500, color: "var(--text)",
+          lineHeight: 1.4, minWidth: 0, overflowWrap: "anywhere",
         }}>{title}</span>
       </div>
-      <div style={{ minWidth: 64, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8 }}>{right}</div>
+      <div style={{ flexShrink: 0, minWidth: 44, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8 }}>{right}</div>
     </div>
   );
 }

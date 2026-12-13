@@ -13,14 +13,14 @@ export default function GameShell({
   return (
     <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: NAV_H + 12 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "calc(env(safe-area-inset-top, 20px) + 12px) 12px 10px", flexShrink: 0 }}>
-        <button onClick={requestBack} className="ex-btn" style={{ minWidth: 64, minHeight: 44, padding: "0 8px", background: "none", border: "none", color: "var(--text-subtle)", fontSize: "var(--ex-small-size)", fontFamily: "var(--font-body)", cursor: "pointer", textAlign: "left", whiteSpace: "nowrap" }}>
+        <button onClick={requestBack} className="ex-btn" style={{ flexShrink: 0, minWidth: 64, minHeight: 44, padding: "0 4px", background: "none", border: "none", color: "var(--text-subtle)", fontSize: "var(--ex-small-size)", fontFamily: "var(--font-body)", cursor: "pointer", textAlign: "left", whiteSpace: "nowrap" }}>
           ← {BUTTON_TEXT.back}
         </button>
-        <h1 style={{ margin: 0, display: "flex", alignItems: "center", gap: 7, minWidth: 0, fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 500, color: "var(--text)" }}>
+        <h1 style={{ margin: 0, flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 7, minWidth: 0, textAlign: "center", lineHeight: 1.4, fontFamily: "var(--font-display)", fontSize: "var(--ex-instruction-size)", fontWeight: 500, color: "var(--text)" }}>
           {icon && <span aria-hidden="true">{icon}</span>}
-          <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</span>
+          <span lang="no" style={{ minWidth: 0, overflowWrap: "anywhere", hyphens: "auto" }}>{title}</span>
         </h1>
-        <div style={{ minWidth: 64, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8 }}>{right}</div>
+        <div style={{ flexShrink: 0, minWidth: 44, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8 }}>{right}</div>
       </div>
       {progress && <ProgressBar done={progress.done} total={progress.total} />}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", padding: "20px 20px 0", gap: "var(--ex-gap)" }}>{children}</div>
