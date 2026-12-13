@@ -74,3 +74,12 @@ describe("leaving the word scramble", () => {
     expect(onBack).toHaveBeenCalledTimes(2);
   });
 });
+
+describe("word scramble with too few words", () => {
+  it("says how many usable words are needed and how many there are", async () => {
+    await act(async () => {
+      root.render(<OrdstokkenScreen key="few" words={words.slice(0, 2)} grammarWords={[]} speak={speak} onBack={() => {}} onNav={() => {}} />);
+    });
+    expect(container.textContent).toContain("Du trenger minst 3 enkeltord. Nå har du 2.");
+  });
+});

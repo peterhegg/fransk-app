@@ -217,6 +217,7 @@ const deCH = {
   capitalizeNouns: true, // nouns keep a capital letter in word and letter tiles
   articlePattern: /^(der |die |das |ein |eine )/i,
   accentsOptional: false,   // ä/ö/ü change the word: always checked, switch hidden
+  tenseListening: false,    // no future forms or past-tense sentences yet
   wordLetterPattern: /^[a-zäöüß]+$/,
   nameNo: "tysk",          // Norwegian name, lower case, used in instructions ("Oversett til tysk.")
   flag: "🇨🇭",

@@ -11,7 +11,7 @@ export { PrimaryButton, GhostButton } from "./Buttons.jsx";
 export { useRetryOnce, retryStage, finalResult } from "./useRetryOnce.js";
 export { useFeedbackEffects } from "./useFeedbackEffects.js";
 export { playFeedback, effectPrefs, motionAllowed, applyEffectsMode, vibrate, canVibrate } from "./effects.js";
-export { INSTRUCTIONS, FEEDBACK_TEXT, BUTTON_TEXT, EXIT_TEXT, GAME_EXIT_TEXT, RESULT_TEXT, ROUND_TEXT, GAME_TEXT, EMPTY_TEXT, instruction, fillLang } from "./instructions.js";
+export { INSTRUCTIONS, FEEDBACK_TEXT, BUTTON_TEXT, EXIT_TEXT, GAME_EXIT_TEXT, RESULT_TEXT, ROUND_TEXT, GAME_TEXT, EMPTY_TEXT, OWN_SENTENCE_TEXT, instruction, fillLang } from "./instructions.js";
 export { REQUEUE_WRONG, requeuesWrong, requeueAtEnd, roundProgress, useRoundProgress, cardKeyOf, MAX_RETURNS } from "./roundQueue.js";
 export { default as GameStart } from "./GameStart.jsx";
 export { useGameRecord, submitScore, loadRecord, recordKey, isBetter, formatScore, LEGACY_RECORD_KEYS } from "./gameRecord.js";
