@@ -20,6 +20,8 @@ const isStr = v => typeof v === "string" && v.trim().length > 0;
 const isFn = v => typeof v === "function";
 const isObj = v => !!v && typeof v === "object" && !Array.isArray(v);
 const isArr = v => Array.isArray(v) && v.length > 0;
+const isBool = v => typeof v === "boolean";
+const isRegExp = v => v instanceof RegExp;
 export const REQUIRED = {
   id: isStr, label: isStr, nameEn: isStr, nameNo: isStr, flag: isStr, brand: isStr,
   locale: isStr, dateLocale: isStr, themeAttr: isStr,
@@ -27,6 +29,7 @@ export const REQUIRED = {
   systemPrompt: isStr, systemPromptFor: isFn, bookExcerpts: isArr, vocabGenPrompt: isFn,
   goals: isArr, ordmesterGoals: isArr, vocabList: isArr, vocabCatOrder: isArr, vocabCatMap: isObj,
   staticVocab: isObj, grammarTopics: isArr, numberRanges: isArr, promptName: isStr,
+  capitalizeNouns: isBool, articlePattern: isRegExp, wordLetterPattern: isRegExp,
 };
 // Allowed to be missing: the screens have a fallback.
 export const OPTIONAL = {
@@ -130,8 +133,6 @@ export const KNOWN_LANGUAGE_BRANCHES = {
   "screens/OvelserScreen.jsx": "MANGEL: anbefalinger for uttale/intervju bare på fransk",
   "screens/GenerertFlervalgScreen.jsx": "funksjonsord i AI-prompt per språk (bør flyttes til språkfilen)",
   "screens/VoiceScreen.jsx": "språknavn (bør bruke langNameNo)",
-  "screens/OrdstokkenScreen.jsx": "SKRIVE skal flytte artikkel-/bokstavregler og stor bokstav på tyske substantiv til språkfilen",
-  "screens/ByggSetningenScreen.jsx": "SKRIVE skal flytte stor bokstav på tyske substantiv til språkfilen",
 };
 const BRANCH = /(langId|langCode|loadActiveLangId\(\)|lang\.id|getActiveLang\(\)\.id)\s*[!=]==\s*["'](fr|de-CH)["']|["'](fr|de-CH)["']\s*[!=]==\s*(langId|langCode)/;
 

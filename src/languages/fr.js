@@ -74,6 +74,9 @@ const fr = {
   nameEn: "French",
   nameNo: "fransk",          // Norwegian name, lower case, used in instructions ("Oversett til fransk.")
   promptName: "French",     // language name used in AI prompts
+  capitalizeNouns: false,   // nouns keep a capital letter in word and letter tiles
+  articlePattern: /^(le |la |les |l'|un |une )/i,
+  wordLetterPattern: /^[a-záàâäéèêëíìîïóòôöúùûüç]+$/,
   flag: "🇫🇷",
   brand: "L'Atelier",
 
