@@ -10,12 +10,12 @@ function levelInstructions(level) {
   const l = level || "A1/A2";
   if (l === "A1") return "Maks 6 ord per setning. Kun presens, enkle pronomen, ingen negasjon.";
   if (l === "A1/A2") return "Maks 8 ord per setning. Presens, enkel negasjon, vanlige pronomen.";
-  if (l === "A2") return "Maks 9 ord. Presens og passé composé, negasjon, spørsmål.";
-  if (l === "A2/B1") return "10-12 ord. Bruk passé composé, imparfait og enkle konjunksjoner som parce que/mais.";
-  if (l === "B1") return "10-14 ord. Bruk imparfait, futur simple, pronominale verb og objektpronomen (le/la/les/lui/leur).";
-  if (l === "B1/B2") return "12-15 ord. Bruk futur antérieur, kondisjonalis, relativsetninger med qui/que/dont.";
-  if (l === "B2") return "Komplekse setninger. Subjonctif, kondisjonalis, passiv, indirekte tale.";
-  return "14+ ord. Avansert grammatikk: subjonctif, passiv, inversjon, litterær stil.";
+  if (l === "A2") return "Maks 9 ord. Presens og perfektum, negasjon, spørsmål.";
+  if (l === "A2/B1") return "10-12 ord. Bruk perfektum, preteritum og enkle konjunksjoner (fordi, men).";
+  if (l === "B1") return "10-14 ord. Bruk preteritum, futurum, refleksive verb og objektpronomen.";
+  if (l === "B1/B2") return "12-15 ord. Bruk futurum perfektum, kondisjonalis og relativsetninger.";
+  if (l === "B2") return "Komplekse setninger. Konjunktiv, kondisjonalis, passiv, indirekte tale.";
+  return "14+ ord. Avansert grammatikk: konjunktiv, passiv, inversjon, litterær stil.";
 }
 
 function buildSentencePrompt(words, grammarWords) {
@@ -28,7 +28,7 @@ function buildSentencePrompt(words, grammarWords) {
   const profile = loadUserProfile();
   const lvl = profile.level || "A1/A2";
   const lvlInstr = levelInstructions(lvl);
-  return `Du er en ${lang.label.toLowerCase()}-tutor som lager oversettelsesoppgaver for en norsk ${lvl}-elev${profile.dysleksi ? " med dysleksi" : ""}.
+  return `Du er en ${lang.label.toLowerCase()}-tutor som lager oversettelsesoppgaver (målspråk: ${lang.promptName || lang.nameEn}) for en norsk ${lvl}-elev${profile.dysleksi ? " med dysleksi" : ""}.
 
 ORDBANK (bruk KUN disse ${lang.label.toLowerCase()} ordene + konjugerte former + funksjonsord): ${wordList}
 
@@ -39,7 +39,7 @@ NIVÅKRAV (${lvl}): ${lvlInstr}
 - Varier setningstyper (påstand, spørsmål, negasjon)
 
 Svar KUN med en gyldig JSON-array, ingen markdown:
-[{"no":"norsk setning","fr":"korrekt fransk oversettelse"}]`;
+[{"no":"norsk setning","fr":"korrekt ${lang.label.toLowerCase()} oversettelse"}]`;
 }
 
 function normalizeSentence(s) {
@@ -129,7 +129,7 @@ export default function SentenceTranslationScreen({
       const res = await proxyFetch({
           model: "claude-haiku-4-5-20251001",
           max_tokens: 600,
-          system: `You are a ${getActiveLang().nameEn} sentence generator. Respond only with a valid JSON array, no markdown.`,
+          system: `You are a ${lang.promptName || lang.nameEn} sentence generator. Respond only with a valid JSON array, no markdown.`,
           messages: [{ role: "user", content: prompt }],
         }, { signal: controller.signal });
       const data = await res.json();
@@ -290,7 +290,12 @@ export default function SentenceTranslationScreen({
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === "Enter" && submit()}
               onFocus={handleFocus}
-              placeholder={`Skriv den ${lang.label.toLowerCase()} setningen her...`}
+              lang={lang.id}
+              autoCapitalize="off"
+              autoCorrect="off"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={`Skriv setningen på ${lang.label.toLowerCase()}...`}
               className="input-glow"
               style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "14px 16px", outline: "none", textAlign: "center" }}
             />
@@ -313,10 +318,10 @@ export default function SentenceTranslationScreen({
                 <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 4 }}>Du svarte: <em>{input}</em></div>
                 <div style={{ fontSize: 14, color: "var(--text)" }}>Fasit: <strong>{correctFr}</strong></div>
                 <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 8, marginBottom: 8 }}>
-                  <button onClick={() => speak(correctFr)} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 18, cursor: "pointer" }}>🔊</button>
-                  <button onClick={() => speak(correctFr, 0.4)} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 18, cursor: "pointer" }}>🐢</button>
+                  <SpeakButton onClick={() => speak(correctFr)} />
+                  <SpeakButton onClick={() => speak(correctFr, 0.4)} slow />
                 </div>
-                {!aiHint && !aiHintLoading && <button onClick={() => fetchAiHint(current?.no, correctFr, input, explanation)} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 14px", fontSize: 12, color: "var(--text-subtle)", cursor: "pointer", fontFamily: "var(--font-body)", marginBottom: 8 }}>💡 Få tilbakemelding</button>}
+                {!aiHint && !aiHintLoading && <button onClick={() => fetchAiHint(current?.no, correctFr, input, explanation)} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 14px", minHeight: 44, fontSize: 12, color: "var(--text-subtle)", cursor: "pointer", fontFamily: "var(--font-body)", marginBottom: 8 }}>💡 Få tilbakemelding</button>}
                 <AiHintBlock loading={aiHintLoading} hint={aiHint} />
               </div>
             )}
@@ -327,10 +332,10 @@ export default function SentenceTranslationScreen({
                 <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 4 }}>Du svarte: <em>{input}</em></div>
                 <div style={{ fontSize: 14, color: "var(--text)", marginBottom: 4 }}>Fasit: <strong>{correctFr}</strong></div>
                 <div style={{ display: "flex", gap: 10, justifyContent: "center", marginBottom: 8 }}>
-                  <button onClick={() => speak(correctFr)} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 18, cursor: "pointer" }}>🔊</button>
-                  <button onClick={() => speak(correctFr, 0.4)} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 18, cursor: "pointer" }}>🐢</button>
+                  <SpeakButton onClick={() => speak(correctFr)} />
+                  <SpeakButton onClick={() => speak(correctFr, 0.4)} slow />
                 </div>
-                {!aiHint && !aiHintLoading && <button onClick={() => fetchAiHint(current?.no, correctFr, input, explanation)} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 14px", fontSize: 12, color: "var(--text-subtle)", cursor: "pointer", fontFamily: "var(--font-body)", marginBottom: 8 }}>💡 Få tilbakemelding</button>}
+                {!aiHint && !aiHintLoading && <button onClick={() => fetchAiHint(current?.no, correctFr, input, explanation)} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 14px", minHeight: 44, fontSize: 12, color: "var(--text-subtle)", cursor: "pointer", fontFamily: "var(--font-body)", marginBottom: 8 }}>💡 Få tilbakemelding</button>}
                 <AiHintBlock loading={aiHintLoading} hint={aiHint} />
               </div>
             )}
