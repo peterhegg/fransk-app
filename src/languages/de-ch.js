@@ -248,10 +248,10 @@ const deCH = {
   themeAttr: "de-CH",
 
   greeting: (h) =>
-    h >= 5 && h < 11 ? "Guete Morge"
+    h >= 5 && h < 11 ? "Guten Morgen"
     : h >= 11 && h < 17 ? "Grüezi"
-    : h >= 17 && h < 22 ? "Guete Abig"
-    : "Gueti Nacht",
+    : h >= 17 && h < 22 ? "Guten Abend"
+    : "Gute Nacht",
 
   tutor: {
     defaultPersona: "klaus",
