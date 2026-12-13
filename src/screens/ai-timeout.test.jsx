@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import LyttedetektivScreen from "./LyttedetektivScreen.jsx";
 import HistoriediktatScreen from "./HistoriediktatScreen.jsx";
+import GenerertFlervalgScreen from "./GenerertFlervalgScreen.jsx";
 
 vi.mock("../tts.js", async original => ({ ...(await original()), speak: vi.fn(), stop: vi.fn(), isSpeakingText: () => false }));
 
@@ -30,6 +31,7 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
+  Element.prototype.scrollIntoView = () => {};
 });
 afterEach(() => { act(() => root.unmount()); container.remove(); vi.useRealTimers(); vi.unstubAllGlobals(); });
 
@@ -74,5 +76,22 @@ describe("Historiediktat timeout", () => {
     expect(container.textContent).toContain("Velg vanskelighetsgrad.");
     await click("Tilbake");
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Generert flervalg timeout", () => {
+  const questions = [{ prompt: "hunden", correct: "le chien", distractors: ["le chat", "le pain"], direction: "no-fr" }];
+
+  it("shows the error, can try again and can leave", async () => {
+    await render(<GenerertFlervalgScreen words={WORDS} grammarWords={[]} onBack={onBack} speak={() => {}} isOnline onNav={() => {}} />);
+    expect(container.textContent).toContain("Genererer flervalgsoppgaver…");
+    await wait(TIMEOUT_MS);
+    expect(container.textContent).not.toContain("Genererer flervalgsoppgaver…");
+    expect(container.textContent).toContain("Nettverksfeil. Sjekk forbindelsen og prøv igjen.");
+    await click("Tilbake");
+    expect(onBack).toHaveBeenCalledTimes(1);
+    fetchMock.mockImplementation(answers(questions));
+    await click("Prøv igjen");
+    expect(button("Sjekk svar")).toBeTruthy();
   });
 });

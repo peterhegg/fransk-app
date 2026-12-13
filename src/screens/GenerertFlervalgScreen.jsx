@@ -137,8 +137,9 @@ export default function GenerertFlervalgScreen({
         }
       }
       setLoading(false); setError("parse");
-    } catch (err) {
-      if (err.name !== "AbortError") { setLoading(false); setError("network"); }
+    } catch {
+      // proxyFetch's timeout also rejects with AbortError; only leaving aborts ours.
+      if (!controller.signal.aborted) { setLoading(false); setError("network"); }
     }
   };
 
