@@ -205,12 +205,7 @@ function migrateWord(w) {
   let result = { ...w };
   // strip tag cruft from no field
   const no = stripWordTags(result.no || "");
-  const pm = no.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
-  if (pm) {
-    result = { ...result, no: pm[1].trim(), phonetic: result.phonetic || pm[2].trim() };
-  } else if (no !== result.no) {
-    result = { ...result, no };
-  }
+  if (no !== result.no) result = { ...result, no };
   // strip article from fr (le/la/les/l')
   const baseFr = stripFrArticle(result.fr || "");
   if (baseFr !== result.fr) {

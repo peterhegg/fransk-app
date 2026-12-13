@@ -408,8 +408,14 @@ export default function App() {
           const generated = JSON.parse(match[0]);
           if (Array.isArray(generated) && generated.length) {
             const fresh = generated
-              .filter(v => v.fr && v.no && !knownFr.has(v.fr))
-              .map(v => ({ fr: v.fr, no: v.no, p: v.p || v.phonetic || "", forms: v.forms || [], goal: goalId }));
+              .filter(v => typeof v?.fr === "string" && typeof v.no === "string" && v.fr.trim() && v.no.trim() && !knownFr.has(v.fr))
+              .map(v => ({
+                fr: v.fr,
+                no: v.no,
+                p: typeof (v.p || v.phonetic) === "string" ? (v.p || v.phonetic) : "",
+                forms: Array.isArray(v.forms) ? v.forms.filter(f => Array.isArray(f) && f.every(x => typeof x === "string")) : [],
+                goal: goalId,
+              }));
             const updated = [...currentGenVocab, ...fresh];
             saveGeneratedVocab(updated);
             return updated;
