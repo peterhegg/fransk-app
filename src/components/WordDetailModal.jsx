@@ -4,6 +4,7 @@ import { MASTERY_COLORS, MASTERY_LABELS, MASTERY_POINTS } from "../constants.js"
 import { VOCAB_CAT_ORDER, VOCAB_CAT_MAP, GRAMMAR_TOPICS, formLabels } from "../content.js";
 import { getWordTier } from "../utils.jsx";
 import { getCatForWord, withCategory } from "../wordbank/categories.js";
+import { isSpellingTaken } from "../wordbank/duplicates.js";
 import { getActiveLang } from "../languages/index.js";
 
 const LANG_NAME = getActiveLang().label;
@@ -43,7 +44,8 @@ function FormsSection({ forms }) {
   );
 }
 
-export default function WordDetailModal({ word, onClose, onSave, onDelete, extraCats = [] }) {
+export default function WordDetailModal({ word, onClose, onSave, onDelete, extraCats = [], otherWords = [] }) {
+  const [editError, setEditError] = useState("");
   const pts = word.points || 0;
   const tier = getWordTier(pts);
   const isGrammar = !!word.topicId;
@@ -109,6 +111,7 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
   };
 
   const saveWord = () => {
+    if (isSpellingTaken(otherWords, word, editFr)) { setEditError("Ordet finnes allerede."); return; }
     onSave(withPickedCat({ ...word, fr: editFr.trim(), no: editNo.trim(), phonetic: editPhonetic.trim(), frAccepted, noAccepted }));
   };
 
@@ -140,7 +143,7 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
           {editingWord ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>{LANG_NAME}</div>
-              <input value={editFr} onChange={e => setEditFr(e.target.value)}
+              <input value={editFr} onChange={e => { setEditFr(e.target.value); setEditError(""); }}
                 style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-display)", fontSize: 18, padding: "10px 14px", outline: "none", fontStyle: "italic" }} />
               <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginTop: 4 }}>Norsk</div>
               <input value={editNo} onChange={e => setEditNo(e.target.value)}
@@ -187,6 +190,7 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
                 </div>
               </div>
 
+              {editError && <div role="status" style={{ fontSize: 14, color: "var(--color-error)" }}>{editError}</div>}
               <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
                 <button onClick={() => setEditingWord(false)}
                   style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 14, padding: "11px", cursor: "pointer" }}>

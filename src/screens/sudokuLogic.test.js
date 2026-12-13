@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { PUZZLES, generateClues, computeConflicts, isSolved, repairSave } from "./sudokuLogic.js";
+import { PUZZLES, generateClues, computeConflicts, isSolved, isValidSave, repairSave } from "./sudokuLogic.js";
 
 const DIFFICULTIES = ["lett", "middels", "vanskelig"];
 // startGame seeds with puzzleIdx * 100 + rangeIndex + 1 (12 ranges); "Ny puzzle" keeps raising puzzleIdx.
@@ -102,5 +102,16 @@ describe("Tallsudoku number words per language", () => {
     expect(de.map(r => r.id)).toEqual(fr.map(r => r.id));
     for (const r of [...fr, ...de]) expect(r.words).toHaveLength(9);
     expect(de.flatMap(r => r.words).some(w => w.includes("ß"))).toBe(false);
+  });
+});
+
+describe("isValidSave", () => {
+  it("accepts a full save and rejects broken ones", () => {
+    const p = PUZZLES[0];
+    expect(isValidSave({ puzzleIdx: 0, clues: p.clues, board: [...p.clues] })).toBe(true);
+    expect(isValidSave(null)).toBe(false);
+    expect(isValidSave({ clues: p.clues })).toBe(false);
+    expect(isValidSave({ clues: p.clues, board: p.clues.slice(1) })).toBe(false);
+    expect(isValidSave({ clues: p.clues, board: p.clues.map(() => "x") })).toBe(false);
   });
 });
