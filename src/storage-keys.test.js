@@ -13,6 +13,7 @@ const DYNAMIC = {
   "interview/progress.js": ["key"],
   "memory-aid/index.js": ["key"],
   "utils.jsx": ["backupKey", "stashKey"],
+  "wordbank/paren-repair.js": ["backupKey"], // WORDS_KEY + "-paren-repair-backup"
   "storage-namespace.js": ["nk("],
   "backup.js": ["k"],
 };
