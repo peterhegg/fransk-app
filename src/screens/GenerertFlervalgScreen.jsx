@@ -59,14 +59,14 @@ function buildPrompt(words, grammarWords) {
   const lvl = profile.level || "A1/A2";
   const lvlInstr = levelInstructions(lvl, lang.quizPrompt);
   const n = Math.min(6, count);
-  return `Lag ${n} ${lang.label.toLowerCase()} flervalgsoppgaver for norsk ${lvl}-elev${profile.dysleksi ? " med dysleksi" : ""}.
+  return `Lag ${n} ${lang.nameNo} flervalgsoppgaver for norsk ${lvl}-elev${profile.dysleksi ? " med dysleksi" : ""}.
 
 ORD (bruk KUN disse + funksjonsord: ${lang.quizPrompt.functionWords}):
 ${wordList}
 
 Nivå (${lvl}): ${lvlInstr}
 
-Ca. halvparten type A (norsk→${lang.label.toLowerCase()}) og halvparten type B (${lang.label.toLowerCase()}→norsk).
+Ca. halvparten type A (norsk→${lang.nameNo}) og halvparten type B (${lang.nameNo}→norsk).
 Alternativene MÅ være nesten identiske — kun ett ord forskjell (pronomen, artikkel, verbform eller preposisjon).
 
 Svar KUN som JSON-array:

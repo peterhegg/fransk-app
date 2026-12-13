@@ -2,7 +2,6 @@ import { useState } from "react";
 import { shuffle, logGameSession, logSentenceAnswer } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { NAV_H } from "../components/GameUI.jsx";
 import { langCode } from "../content.js";
 import {
   ExerciseFrame, PromptCard, EmptyState, FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, GhostButton,
@@ -127,12 +126,8 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
     setDone(false);
   };
 
-  const nav = (
-    <>
-      <div aria-hidden="true" style={{ flexShrink: 0, height: `calc(${NAV_H}px + env(safe-area-inset-bottom, 0px))` }} />
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </>
-  );
+  // The frame hides the menu while its button row shows and keeps room otherwise.
+  const nav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
   const frameProps = { title: "Ordstokken", icon: "🔤", onBack, bottomNav: nav };
 
   if (!rounds) {
