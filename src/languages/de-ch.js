@@ -194,6 +194,9 @@ const deCH = {
   label: "Sveitsertysk",
   nameEn: "Swiss German",
   promptName: "Swiss Standard German (Schweizer Hochdeutsch, never use ß)", // used in AI prompts so the model does not answer in a dialect
+  capitalizeNouns: true, // nouns keep a capital letter in word and letter tiles
+  articlePattern: /^(der |die |das |ein |eine )/i,
+  wordLetterPattern: /^[a-zäöüß]+$/,
   nameNo: "tysk",          // Norwegian name, lower case, used in instructions ("Oversett til tysk.")
   flag: "🇨🇭",
   brand: "Das Atelier",
