@@ -193,6 +193,7 @@ const deCH = {
   id: "de-CH",
   label: "Sveitsertysk",
   nameEn: "Swiss German",
+  nameNo: "tysk",          // Norwegian name, lower case, used in instructions ("Oversett til tysk.")
   flag: "🇨🇭",
   brand: "Das Atelier",
 

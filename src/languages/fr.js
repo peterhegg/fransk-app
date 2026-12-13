@@ -72,6 +72,7 @@ const fr = {
   id: "fr",
   label: "Fransk",
   nameEn: "French",
+  nameNo: "fransk",          // Norwegian name, lower case, used in instructions ("Oversett til fransk.")
   flag: "🇫🇷",
   brand: "L'Atelier",
 

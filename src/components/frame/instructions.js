@@ -1,0 +1,88 @@
+// Standard Norwegian wording for every exercise. One short sentence per task
+// type; the same task type uses the same words in every exercise and language.
+// {lang} is replaced with the active language's Norwegian name ("fransk",
+// "tysk") from the language file. Area leads: reuse these keys, add new ones
+// here (one sentence, ends with "." or "?"), never hardcode a language name.
+import { langNameNo } from "../../content.js";
+
+export const INSTRUCTIONS = {
+  // Translate / recognise
+  translateToNorwegian: "Oversett til norsk.",
+  translateToTarget: "Oversett til {lang}.",
+  chooseTranslation: "Velg riktig oversettelse.",
+  writeSentenceTarget: "Skriv setningen på {lang}.",
+  copyWord: "Skriv ordet på norsk og på {lang}.",
+  // Listen / speak
+  listenChoose: "Hør og velg riktig svar.",
+  listenWrite: "Hør og skriv det du hører.",
+  sayWord: "Si ordet høyt på {lang}.",
+  saySentence: "Si setningen høyt på {lang}.",
+  // Build / spell
+  buildSentence: "Sett ordene i riktig rekkefølge.",
+  spellWord: "Sett bokstavene i riktig rekkefølge.",
+  // Grammar
+  chooseArticle: "Velg riktig artikkel.",
+  conjugate: "Skriv riktig form av verbet.",
+  fillTable: "Fyll inn tabellen.",
+  // Games
+  sortCategory: "Velg riktig kategori for ordet.",
+  matchPairs: "Finn ordene som hører sammen.",
+  timedChoose: "Velg riktig ord på {lang} før tiden går ut.",
+  crossword: "Fyll inn ordene i kryssordet.",
+  sudokuNumbers: "Fyll inn tallene på {lang}.",
+};
+
+// Feedback and buttons: same words everywhere.
+export const FEEDBACK_TEXT = {
+  correct: "Riktig!",
+  close: "Nesten riktig.",
+  wrong: "Feil.",
+  retry: "Ikke helt. Prøv én gang til.",
+  correctOnRetry: "Riktig nå!",
+  yourAnswer: "Du svarte:",
+  correctAnswer: "Riktig svar:",
+};
+
+export const BUTTON_TEXT = {
+  check: "Sjekk svar",
+  next: "Neste",
+  seeResult: "Se resultat",
+  finish: "Ferdig",
+  back: "Tilbake",
+  playAgain: "Spill igjen",
+  tryAgain: "Prøv igjen",
+};
+
+export const EXIT_TEXT = {
+  title: "Vil du avslutte øvelsen?",
+  body: "Svarene du har gitt er lagret.",
+  stay: "Fortsett",
+  leave: "Avslutt",
+};
+
+// Leaving the app from Home (ExitDialog). Norwegian only, no language-specific
+// references, so the same dialog works for every language. {tutor} = tutor name.
+export const APP_EXIT_PHRASES = [
+  "Er du sikker på at du vil avslutte?",
+  "Allerede ferdig for i dag?",
+  "Vil du virkelig forlate {tutor}?",
+  "Vi savner deg allerede!",
+  "Sikker? Du var så nær fremgang!",
+];
+
+export const RESULT_TEXT = {
+  title: "Runden er ferdig!",
+  correct: "Riktige",
+  wrong: "Feil",
+  empty: "Ingen ord å øve på ennå.",
+};
+
+export function fillLang(text, lang = langNameNo) {
+  return text.replace(/\{lang\}/g, lang || "målspråket");
+}
+
+export function instruction(key, lang) {
+  const t = INSTRUCTIONS[key];
+  if (!t) throw new Error(`Unknown instruction "${key}". Add it to src/components/frame/instructions.js.`);
+  return fillLang(t, lang);
+}

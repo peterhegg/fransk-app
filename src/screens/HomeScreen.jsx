@@ -6,6 +6,7 @@ import { usePushSubscription, syncPushSubscription, sendTestPush } from "../hook
 import OnboardingScreen from "./OnboardingScreen.jsx";
 import { MODES, DAGENS_GLOSE_KEY, MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
 import { GRAMMAR_TOPICS, VOCAB_GOALS, VOCAB_CAT_ORDER, VOCAB_CAT_MAP, ORDMESTER_GOALS, dateLocale, greeting, brand, modeImages as MODE_IMAGES, goalImages } from "../content.js";
+import { canVibrate } from "../components/frame/effects.js";
 import { todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, DEFAULT_PROFILE, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, getOrCreateWidgetUUID, applyReadingMode } from "../utils.jsx";
 import { PROXY_URL } from "../constants.js";
 import BottomNav from "../components/BottomNav.jsx";
@@ -670,6 +671,26 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
           </button>
         </div>
 
+        <div style={{ marginBottom: 18, background: "var(--bg)", borderRadius: 14, padding: "12px 14px" }}>
+          <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>TILBAKEMELDING VED SVAR</div>
+          {[
+            { key: "fxAnimation", label: "Animasjon", sub: "Glimt ved rett, liten risting ved feil" },
+            { key: "fxSound", label: "Lyd", sub: "Kort lyd. Stille mens ord leses opp" },
+            { key: "fxVibration", label: "Vibrasjon", sub: canVibrate() ? "Kort vibrasjon" : "Støttes ikke på denne enheten" },
+          ].map(f => (
+            <div key={f.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 10 }}>
+              <div>
+                <div style={{ fontSize: 13, color: "var(--text)" }}>{f.label}</div>
+                <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 2 }}>{f.sub}</div>
+              </div>
+              <button className="switch-hit" role="switch" aria-checked={profile[f.key] !== false} aria-label={f.label} onClick={() => set(f.key, profile[f.key] === false)}
+                style={{ width: 44, height: 26, borderRadius: 13, background: profile[f.key] !== false ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
+                <div style={{ position: "absolute", top: 3, left: profile[f.key] !== false ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
+              </button>
+            </div>
+          ))}
+        </div>
+
         <div style={{ marginBottom: 18, background: "var(--bg)", borderRadius: 14, padding: "12px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div>
             <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>STAVING</div>
@@ -774,7 +795,7 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
         <div style={{ marginBottom: 14, display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg)", borderRadius: 12, padding: "12px 14px" }}>
           <div>
             <div style={{ fontSize: 13, color: "var(--text)", fontWeight: 500 }}>Automatisk uttale</div>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", marginTop: 2 }}>Spiller av fransk automatisk i øvelser</div>
+            <div style={{ fontSize: 11, color: "var(--text-subtle)", marginTop: 2 }}>Spiller av ord automatisk i øvelser</div>
           </div>
           <button className="switch-hit" role="switch" aria-checked={!!profile.autoPlay} aria-label="Automatisk uttale" onClick={() => set("autoPlay", !profile.autoPlay)}
             style={{ width: 44, height: 26, borderRadius: 13, background: profile.autoPlay ? "rgba(230,211,168,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", transition: "background 0.2s", flexShrink: 0 }}>
