@@ -9,6 +9,7 @@ import { searchWords } from "../wordbank/search.js";
 import { MoveSheet, SelectBar } from "../components/WordSelection.jsx";
 import { speak as ttsSpeak } from "../tts.js";
 import { nextWordId } from "../wordbank/ids.js";
+import { sanitizeImportedWord } from "../wordbank/import.js";
 
 const CAT_TO_GOAL = { "Tour de France": "tdf" };
 
@@ -221,8 +222,9 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
       if (!Array.isArray(parsed)) { setImportResult({ error: "Forventet JSON-array" }); return; }
       setWords(prev => {
         let updated = [...prev];
-        for (const w of parsed) {
-          if (!w.fr) continue;
+        for (const raw of parsed) {
+          const w = sanitizeImportedWord(raw);
+          if (!w) continue;
           const existing = updated.find(e => e.fr === w.fr);
           if (existing) {
             updated = updated.map(e => e.fr !== w.fr ? e : withImportedCategory({
