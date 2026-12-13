@@ -2,6 +2,7 @@ import { useState } from "react";
 import { MASTERY_LABELS, MASTERY_COLORS, SR_INTERVALS, MASTERY_POINTS } from "../constants.js";
 import { GRAMMAR_TOPICS } from "../content.js";
 import { getWordTier } from "../utils.jsx";
+import { nextWordId } from "../wordbank/ids.js";
 import BottomNav from "../components/BottomNav.jsx";
 
 function GrammarWordCard({ w }) {
@@ -117,7 +118,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
           continue;
         }
         const topicProp = importedTopic ? { topicId: importedTopic } : {};
-        updated.push({ id: Date.now() + Math.random(), fr, no, phonetic, level: 0, nextReview: Date.now() + SR_INTERVALS[0] * 86400000, added: Date.now(), points: importedPoints ?? 0, ...topicProp });
+        updated.push({ id: nextWordId(), fr, no, phonetic, level: 0, nextReview: Date.now() + SR_INTERVALS[0] * 86400000, added: Date.now(), points: importedPoints ?? 0, ...topicProp });
         added++;
       }
       return updated;

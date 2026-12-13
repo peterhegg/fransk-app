@@ -1,5 +1,6 @@
 import { runPhoneticMigration } from "./phonetic-migration.js";
 import { tutorName } from "./hooks/useTutorPrefs.js";
+import { nextWordId } from "./wordbank/ids.js";
 import {
   SR_INTERVALS, WORDS_KEY, GRAMMAR_WORDS_KEY, GRAMMAR_PROGRESS_KEY,
   STREAK_KEY, BEST_STREAK_KEY, DAGENS_GLOSE_KEY,
@@ -253,7 +254,7 @@ function runWordBankMigrations(words) {
     // Add "à" if not present, using max pts from removed sentences
     if (!result.some(w => w.fr === "à")) {
       const pts = Math.max(...removed.map(w => w.points || 0), 0);
-      result.push({ id: Date.now() + Math.random(), fr: "à", no: "til / i / på", phonetic: "a", forms: [], level: 1, nextReview: Date.now() + SR_INTERVALS[1] * 86400000, added: Date.now(), points: pts, goal: "core" });
+      result.push({ id: nextWordId(), fr: "à", no: "til / i / på", phonetic: "a", forms: [], level: 1, nextReview: Date.now() + SR_INTERVALS[1] * 86400000, added: Date.now(), points: pts, goal: "core" });
     }
     saveWords(result);
   }
