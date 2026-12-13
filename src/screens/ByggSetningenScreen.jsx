@@ -162,9 +162,11 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
     if (!tileEl) return;
     const overIdx = parseInt(tileEl.dataset.placedIdx, 10);
     if (isNaN(overIdx) || overIdx === d.fromIdx) return;
+    // Read the old index now: React may run the updater after d has changed.
+    const fromIdx = d.fromIdx;
     setPlaced(p => {
       const next = [...p];
-      const [moved] = next.splice(d.fromIdx, 1);
+      const [moved] = next.splice(fromIdx, 1);
       next.splice(overIdx, 0, moved);
       return next;
     });
