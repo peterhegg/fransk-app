@@ -79,7 +79,7 @@ const C = (id, key, pos, facts, answer, gap, wrong, wrongWord, alt = [], avoid =
 const COMMENTATOR_TEMPLATES = [
   C("f01", "attaquer", "verb", ["dansken", "angriper", "5 km før mål"], "Le Danois attaque à cinq kilomètres de l'arrivée.", "attaque", ["quinze"], "attend", ["À cinq kilomètres de l'arrivée, le Danois attaque."]),
   C("f02", "gagner", "verb", ["belgieren", "vinner etappen", "i Paris"], "Le Belge gagne l'étape à Paris.", "gagne", ["Danois"], "perd", ["À Paris, le Belge gagne l'étape."]),
-  C("f03", "rouler", "verb", ["feltet", "sykler veldig fort", "nå"], "Le peloton roule très vite maintenant.", "roule", ["lentement"], "monte", ["Maintenant, le peloton roule très vite."]),
+  C("f03", "rouler", "verb", ["feltet", "sykler veldig fort", "nå"], "Le peloton roule très vite maintenant.", "roule", ["lentement"], "monte", ["Maintenant, le peloton roule très vite.", "Le peloton roule maintenant très vite."]),
   C("f04", "crever", "verb", ["franskmannen", "har punktert", "10 km før mål"], "Le Français a crevé à dix kilomètres de l'arrivée.", "crevé", ["deux"], "chuté", ["À dix kilomètres de l'arrivée, le Français a crevé."]),
   C("f05", "chuter", "verb", ["colombianeren", "velter", "i utforkjøringen"], "Le Colombien chute dans la descente.", "chute", ["montée"], "grimpe", ["Dans la descente, le Colombien chute."]),
   C("f06", "chute", "noun", ["feltet", "det er en velt", "i feltet"], "Il y a une chute dans le peloton.", "chute", ["un"], "crevaison", ["Dans le peloton, il y a une chute."]),
@@ -87,7 +87,7 @@ const COMMENTATOR_TEMPLATES = [
   C("f08", "sommet", "noun", ["nordmannen", "er alene", "på toppen av passet"], "Le Norvégien est seul au sommet du col.", "sommet", ["Danois"], "pied", ["Au sommet du col, le Norvégien est seul."]),
   C("f09", "descendre", "verb", ["sveitseren", "kjører veldig fort ned", "mot mål"], "Le Suisse descend très vite vers l'arrivée.", "descend", ["lentement"], "monte", [], ["rouler"]),
   C("f10", "échappée", "noun", ["bruddet", "har 2 minutter forsprang", "foran feltet"], "L'échappée a deux minutes d'avance.", "l'échappée", ["douze"], "l'arrivée"),
-  C("f11", "rattraper", "verb", ["feltet", "tar igjen bruddet", "nå"], "Le peloton rattrape l'échappée maintenant.", "rattrape", ["maillot"], "attend", ["Maintenant, le peloton rattrape l'échappée."]),
+  C("f11", "rattraper", "verb", ["feltet", "tar igjen bruddet", "nå"], "Le peloton rattrape l'échappée maintenant.", "rattrape", ["maillot"], "attend", ["Maintenant, le peloton rattrape l'échappée.", "Le peloton rattrape maintenant l'échappée."]),
   C("f12", "peloton", "noun", ["den gule trøya", "er med", "i feltet"], "Le maillot jaune est dans le peloton.", "peloton", ["vert"], "sprint"),
   C("f13", "maillot", "noun", ["franskmannen", "har på seg", "den grønne trøya"], "Le Français porte le maillot vert.", "maillot", ["jaune"], "casque"),
   C("f14", "attendre", "verb", ["lagkameraten hans", "venter", "på den gule trøya"], "Son équipier attend le maillot jaune.", "attend", ["vert"], "attaque"),
