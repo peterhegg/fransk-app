@@ -7,6 +7,7 @@ import WordDetailModal from "../components/WordDetailModal.jsx";
 import { FALLBACK_CAT, getCatForWord, listCategories, moveCategory } from "../wordbank/categories.js";
 import { getActiveLang } from "../languages/index.js";
 import { speak as ttsSpeak } from "../tts.js";
+import { nextWordId } from "../wordbank/ids.js";
 
 const CAT_TO_GOAL = { "Tour de France": "tdf" };
 
@@ -169,7 +170,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
     if (!addFr.trim()) return;
     if (words.some(w => w.fr === addFr.trim())) { setAddMessage("Ordet finnes allerede."); return; }
     setAddMessage("");
-    const nw = { id: Date.now() + Math.random(), fr: addFr.trim(), no: addNo.trim(), phonetic: addPhonetic.trim(), level: 0, nextReview: Date.now() + SR_INTERVALS[0] * 86400000, added: Date.now() };
+    const nw = { id: nextWordId(), fr: addFr.trim(), no: addNo.trim(), phonetic: addPhonetic.trim(), level: 0, nextReview: Date.now() + SR_INTERVALS[0] * 86400000, added: Date.now() };
     setWords(prev => prev.some(w => w.fr === nw.fr) ? prev : [...prev, nw]);
     setAddFr(""); setAddNo(""); setAddPhonetic(""); setAddOpen(false);
   };
@@ -199,7 +200,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
             updated_count++;
           } else {
             updated.push({
-              id: Date.now() + Math.random(),
+              id: nextWordId(),
               fr: w.fr, no: w.no || "", phonetic: w.phonetic || "",
               forms: w.forms || [], level: w.level ?? 0,
               nextReview: w.nextReview ?? Date.now() + SR_INTERVALS[0] * 86400000,
@@ -247,7 +248,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
             }
             continue;
           }
-          updated.push({ id: Date.now() + Math.random(), fr, no, phonetic, forms: [], level: 0, nextReview: Date.now() + SR_INTERVALS[0] * 86400000, added: Date.now(), points: importedPoints ?? 0, goal: importedGoal, ...(importedCat ? { cat: importedCat } : {}) });
+          updated.push({ id: nextWordId(), fr, no, phonetic, forms: [], level: 0, nextReview: Date.now() + SR_INTERVALS[0] * 86400000, added: Date.now(), points: importedPoints ?? 0, goal: importedGoal, ...(importedCat ? { cat: importedCat } : {}) });
           added++;
         }
         return updated;
@@ -431,7 +432,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
                     {open && (
                       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                         {catWords.map((w, i) => (
-                          <WordCard key={w.id || i} w={w} onClick={() => setSelectedWord(w)} />
+                          <WordCard key={`${w.id}-${w.fr}`} w={w} onClick={() => setSelectedWord(w)} />
                         ))}
                       </div>
                     )}
@@ -463,11 +464,11 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
           extraCats={allCats}
           onClose={() => setSelectedWord(null)}
           onSave={updated => {
-            setWords(prev => prev.map(w => w.id === updated.id ? updated : w));
+            setWords(prev => prev.map(w => w === selectedWord ? updated : w));
             setSelectedWord(null);
           }}
           onDelete={toDelete => {
-            setWords(prev => prev.filter(w => w.id !== toDelete.id));
+            setWords(prev => prev.filter(w => w !== toDelete));
           }}
         />
       )}
