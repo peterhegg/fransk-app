@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import {
   MEMORY_AIDS, PREGENERATED_AIDS, isMemoryAidEnabled, getMemoryAid, hookText, saveCustomHook, wordGender,
-  parseAidResponse, generateMemoryAid, markAidShown, recordAidAnswer, aidStats, formatAidStats, LOG_KEY,
+  parseAidResponse, buildAidPrompt, generateMemoryAid, markAidShown, recordAidAnswer, aidStats, formatAidStats, LOG_KEY,
 } from "./index.js";
 import { logWordAnswer } from "../utils.jsx";
 import { STATIC_VOCAB } from "../static_vocab.js";
@@ -150,5 +150,43 @@ describe("OFF changes nothing", () => {
     recordAidAnswer("pain", "correct");
     logWordAnswer("pain", "brødet", "pæ", 0, 1, "correct");
     expect(localStorage.getItem(LOG_KEY)).toBeNull();
+  });
+});
+
+describe("active language", () => {
+  const german = () => localStorage.setItem("sprakappen-lang", "de-CH");
+  // Spellings that exist in the French hook lists and can also be German words.
+  const shared = ["merci", "café", "taxi", "sprint", "intelligent"];
+
+  it("French: pre-written hooks and articles are used", () => {
+    expect(shared.map(fr => getMemoryAid({ fr })?.source))
+      .toEqual(["pregenerated", "builtin", "pregenerated", "pregenerated", "pregenerated"]);
+    expect(wordGender({ fr: "café" })).toEqual({ gender: "m", article: "le" });
+  });
+  it("German: no pre-written French hook, whether hand-made or pre-generated", () => {
+    german();
+    for (const fr of shared) expect(getMemoryAid({ fr }), fr).toBeNull();
+  });
+  it("German: no French article from the aid, the hand-made list or the vocab forms", () => {
+    german();
+    expect(wordGender({ fr: "café" })).toBeNull();
+    expect(wordGender({ fr: "Hund" }, { gender: "m" })).toBeNull();
+    expect(wordGender({ fr: "Ei", forms: [["un Ei", "n"]] })).toBeNull();
+  });
+  it("German: a cached aid is still used, without le/la", () => {
+    german();
+    const cached = JSON.stringify({ Hund: { keyword: "hund", scene: "En hund.", emoji: "", gender: "m" }, taxi: { keyword: "taksi", scene: "En taksi.", emoji: "", gender: "n" } });
+    localStorage.setItem("fransk-memory-aid-cache", cached);
+    const aid = getMemoryAid({ fr: "Hund" });
+    expect(aid).toMatchObject({ source: "generated", keyword: "hund" });
+    expect(wordGender({ fr: "Hund" }, aid)).toBeNull();
+    expect(getMemoryAid({ fr: "taxi" })).toMatchObject({ source: "generated", keyword: "taksi" });
+    expect(localStorage.getItem("fransk-memory-aid-cache")).toBe(cached);
+  });
+  it("German: the generation prompt says nothing about French", () => {
+    german();
+    const prompt = buildAidPrompt({ fr: "Hund", no: "hunden" });
+    expect(prompt).toContain("Swiss Standard German");
+    expect(prompt).not.toMatch(/French|nasal|pain/);
   });
 });

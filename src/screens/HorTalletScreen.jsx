@@ -5,7 +5,7 @@ import { langCode } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
 import {
   GameShell, GameStart, ResultScreen, Instruction, PrimaryButton, GhostButton, SpeakableWord, FeedbackIcon,
-  useGameRecord, useGameClock, useFeedbackEffects, formatScore,
+  useGameRecord, useGameClock, useGameTimeout, useFeedbackEffects, formatScore,
   BUTTON_TEXT, FEEDBACK_TEXT, GAME_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
 import {
@@ -35,7 +35,7 @@ const TEXT = {
   missed: "Tall du bommet på",
   secondsLeft: (n) => `${n} sekunder igjen`,
 };
-const LISTEN_TEXT = { hear: "Hør tallet", slow: "Sakte", slowAria: "Hør tallet sakte", listenFirst: "Lytt først." };
+const LISTEN_TEXT = { hear: "Hør tallet", slow: "Sakte", slowAria: "Hør tallet sakte", listenFirst: "Hør først." };
 
 const RIGHT_MS = 900;            // «10 tall»: pause after a right answer
 const RIGHT_TIMED_MS = 400;      // «60 sekunder»: as Tidspress
@@ -50,19 +50,14 @@ export function NumberQuestion({ q, number, timed, isLast, digits = 3, speak, sp
   const { say, rate, animate, ready, speakingRef } = useListenLock({ speak, speaking, text: q.text });
   const [typed, setTyped] = useState("");
   const [picked, setPicked] = useState(null);          // { ok } once answered
-  const nextRef = useRef(onNext);
-  useEffect(() => { nextRef.current = onNext; });
-
   useFeedbackEffects(picked ? (picked.ok ? "correct" : "wrong") : null, number);
 
-  useEffect(() => {
-    if (!picked) return undefined;
-    let id;
-    if (picked.ok) id = setTimeout(() => nextRef.current(), timed ? rightMs : RIGHT_MS);
-    else if (timed) id = setTimeout(() => nextRef.current(), wrongMs);
-    else id = setTimeout(() => { if (!speakingRef.current) say?.(q.text, rate); }, REPLAY_MS);
-    return () => clearTimeout(id);
-  }, [picked, timed, say, q.text, rate, rightMs, wrongMs, speakingRef]);
+  // On to the next question, or (untimed, wrong) the replay. Held while the exit dialog is open.
+  const wait = !picked ? null : picked.ok ? (timed ? rightMs : RIGHT_MS) : timed ? wrongMs : REPLAY_MS;
+  useGameTimeout(() => {
+    if (picked.ok || timed) onNext();
+    else if (!speakingRef.current) say?.(q.text, rate);
+  }, wait);
 
   const open = ready && !picked;
   const type = (digit) => { if (open) setTyped(t => pressDigit(t, digit, digits)); };

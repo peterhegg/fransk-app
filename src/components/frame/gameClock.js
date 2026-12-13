@@ -24,3 +24,26 @@ export function useGameClock(onTick, running = true, every = 1000) {
     };
   }, [running, paused, every]);
 }
+
+// A one-off timeout with the same rule, for the auto-advance between questions: it
+// holds while the dialog is open and then waits only the time that was left.
+// `delay` null = nothing pending. It fires once; unmounting drops it.
+export function useGameTimeout(onDone, delay) {
+  const paused = useExitDialogOpen();
+  const done = useRef(onDone);
+  const left = useRef(delay);
+  useEffect(() => { done.current = onDone; });
+  useEffect(() => { left.current = delay; }, [delay]);
+  useEffect(() => {
+    if (paused || left.current == null) return undefined;
+    const since = Date.now();
+    const id = setTimeout(() => {
+      left.current = null;
+      done.current();
+    }, left.current);
+    return () => {
+      clearTimeout(id);
+      if (left.current != null) left.current = Math.max(0, left.current - (Date.now() - since));
+    };
+  }, [delay, paused]);
+}

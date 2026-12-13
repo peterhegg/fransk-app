@@ -43,6 +43,16 @@ describe("Dagens phase 0 card", () => {
     expect(container.querySelectorAll("input")).toHaveLength(2);
   });
 
+  it("ON, German: cached aid shows without le/la", async () => {
+    localStorage.setItem("fransk-user-profile", JSON.stringify({ memoryAid: true }));
+    localStorage.setItem("sprakappen-lang", "de-CH");
+    localStorage.setItem("fransk-memory-aid-cache", JSON.stringify({ Hund: { keyword: "hund", scene: "En hund bjeffer.", emoji: "", gender: "m" } }));
+    words = [{ fr: "Hund", no: "hunden", phonetic: "hunt" }];
+    await mount();
+    expect(container.textContent).toContain("En hund bjeffer.");
+    expect(container.querySelector(".ma-article")).toBeNull();
+  });
+
   it("ON: avansert 2 (core3) word gets its aid generated automatically, once", async () => {
     localStorage.setItem("fransk-user-profile", JSON.stringify({ memoryAid: true }));
     const fetchMock = vi.fn(async () => aidReply());

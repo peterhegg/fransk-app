@@ -119,7 +119,7 @@ describe("Lyttejakt: one question", () => {
   it("the buttons are locked until the word has been played", () => {
     start();
     expect(options().map(b => b.dataset.state)).toEqual(["locked", "locked", "locked", "locked"]);
-    expect(container.textContent).toContain("Lytt først.");
+    expect(container.textContent).toContain("Hør først.");
     click(right());
     expect(options().map(b => b.dataset.state)).toEqual(["locked", "locked", "locked", "locked"]);
     expect(container.querySelector("[data-feedback]")).toBeNull();
@@ -133,7 +133,7 @@ describe("Lyttejakt: one question", () => {
     expect(options()[0].dataset.state).toBe("locked");
     render(screen(BANK, false));
     expect(new Set(options().map(b => b.dataset.state))).toEqual(new Set(["idle"]));
-    expect(container.textContent).not.toContain("Lytt først.");
+    expect(container.textContent).not.toContain("Hør først.");
   });
 
   it("does not stay locked when no voice ever starts", () => {
@@ -453,5 +453,43 @@ describe("Lyttejakt: a listen button never stops the sound", () => {
     click(options().find(b => b.textContent === word).querySelector("button.ex-speak"));
     expect(tts.playing).toBe(word);
     expect(tts.stop).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Lyttejakt: the exit dialog holds the auto-advance", () => {
+  const counter = (n) => expect(container.textContent).toContain(`${n}/10`);
+
+  it("nothing moves or is read behind the dialog, and «Fortsett» waits only the time left", () => {
+    start();
+    unlock();
+    click(right());
+    tick(300);
+    click(button("Tilbake"));
+    speak.mockClear();
+    tick(20000);
+    counter(1);
+    expect(speak).not.toHaveBeenCalled();
+    click(button("Fortsett"));
+    tick(550);
+    counter(1);
+    tick(100);
+    counter(2);
+    expect(speak).toHaveBeenCalledTimes(1);
+  });
+
+  it("the last answer does not finish the round behind the dialog, nor after «Avslutt»", () => {
+    onBack = vi.fn(() => root.render(null));
+    start();
+    for (let i = 0; i < 9; i++) { unlock(); click(right()); tick(900); }
+    unlock();
+    click(right());
+    click(button("Tilbake"));
+    tick(20000);
+    counter(10);
+    expect(onGameComplete).not.toHaveBeenCalled();
+    click(button("Avslutt"));
+    tick(20000);
+    expect(onGameComplete).not.toHaveBeenCalled();
+    expect(loadRecord("lyttejakt", "words10")).toBeNull();
   });
 });

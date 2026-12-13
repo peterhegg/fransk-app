@@ -5,7 +5,7 @@ import { langCode } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
 import {
   GameShell, GameStart, ResultScreen, NotEnoughWords, Instruction, FeedbackBox, AnswerLine, PrimaryButton, SpeakableWord,
-  FeedbackIcon, GhostButton, useGameRecord, useGameClock, useFeedbackEffects, formatScore,
+  FeedbackIcon, GhostButton, useGameRecord, useGameClock, useGameTimeout, useFeedbackEffects, formatScore,
   BUTTON_TEXT, FEEDBACK_TEXT, GAME_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
 import {
@@ -41,19 +41,14 @@ const WARN_SECONDS = 10;
 export function ListenQuestion({ q, number, timed, isLast, speak, speaking, onAnswer, onNext, wrongMs = WRONG_TIMED_MS, rightMs = RIGHT_TIMED_MS }) {
   const { say, rate: normalRate, animate, ready, speakingRef } = useListenLock({ speak, speaking, text: q.text });
   const [picked, setPicked] = useState(null);   // { key, ok } once answered
-  const nextRef = useRef(onNext);
-  useEffect(() => { nextRef.current = onNext; });
-
   useFeedbackEffects(picked ? (picked.ok ? "correct" : "wrong") : null, number);
 
-  useEffect(() => {
-    if (!picked) return undefined;
-    let id;
-    if (picked.ok) id = setTimeout(() => nextRef.current(), timed ? rightMs : RIGHT_MS);
-    else if (timed) id = setTimeout(() => nextRef.current(), wrongMs);
-    else id = setTimeout(() => { if (!speakingRef.current) say?.(q.text, normalRate); }, REPLAY_MS);
-    return () => clearTimeout(id);
-  }, [picked, timed, say, q.text, normalRate, rightMs, wrongMs, speakingRef]);
+  // On to the next question, or (untimed, wrong) the replay. Held while the exit dialog is open.
+  const wait = !picked ? null : picked.ok ? (timed ? rightMs : RIGHT_MS) : timed ? wrongMs : REPLAY_MS;
+  useGameTimeout(() => {
+    if (picked.ok || timed) onNext();
+    else if (!speakingRef.current) say?.(q.text, normalRate);
+  }, wait);
 
   const choose = (opt) => {
     if (!ready || picked) return;

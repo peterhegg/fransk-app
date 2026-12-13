@@ -15,7 +15,7 @@ export const LISTEN_TEXT = {
   hear: "Hør ordet",
   slow: "Sakte",
   slowAria: "Hør ordet sakte",
-  listenFirst: "Lytt først.",
+  listenFirst: "Hør først.",
 };
 
 export function SpeakerIcon({ size = 44 }) {

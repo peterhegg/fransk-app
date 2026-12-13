@@ -125,14 +125,14 @@ describe("Hør tallet: one question", () => {
   it("the keypad is locked until the number has been played", () => {
     start();
     expect(key("5").dataset.state).toBe("locked");
-    expect(container.textContent).toContain("Lytt først.");
+    expect(container.textContent).toContain("Hør først.");
     click(key("5"));
     expect(shown()).toBe("?");
     ok();
     expect(container.querySelector("[data-reveal]")).toBeNull();
     unlock();
     expect(key("5").dataset.state).toBeUndefined();
-    expect(container.textContent).not.toContain("Lytt først.");
+    expect(container.textContent).not.toContain("Hør først.");
   });
 
   it("unlocks when the voice has spoken and stopped", () => {
@@ -550,5 +550,57 @@ describe("Hør tallet: a listen button never stops the sound", () => {
     expect(playing).not.toBeNull();
     click(word);
     expect(tts.playing).toBe(playing);
+  });
+});
+
+describe("Hør tallet: the exit dialog holds the auto-advance", () => {
+  const counter = (n) => expect(container.textContent).toContain(`${n}/10`);
+
+  it("nothing moves or is read behind the dialog, and «Fortsett» waits only the time left", () => {
+    start();
+    answer(heardValue());
+    tick(300);
+    click(button("Tilbake"));
+    speak.mockClear();
+    tick(20000);
+    counter(1);
+    expect(speak).not.toHaveBeenCalled();
+    click(button("Fortsett"));
+    tick(550);
+    counter(1);
+    tick(100);
+    counter(2);
+    expect(speak).toHaveBeenCalledTimes(1);
+  });
+
+  it("the last answer does not finish the round behind the dialog, nor after «Avslutt»", () => {
+    onBack = vi.fn(() => root.render(null));
+    start();
+    for (let i = 0; i < 9; i++) { answer(heardValue()); tick(900); }
+    answer(heardValue());
+    click(button("Tilbake"));
+    tick(20000);
+    counter(10);
+    expect(onGameComplete).not.toHaveBeenCalled();
+    click(button("Avslutt"));
+    tick(20000);
+    expect(onGameComplete).not.toHaveBeenCalled();
+    expect(loadRecord("hortallet", "1-9-numbers10")).toBeNull();
+  });
+
+  it("the number is not read again behind the dialog after a wrong answer", () => {
+    start();
+    answer(heardValue() === 1 ? 2 : 1);
+    click(button("Tilbake"));
+    speak.mockClear();
+    tick(20000);
+    expect(speak).not.toHaveBeenCalled();
+    click(button("Fortsett"));
+    tick(600);
+    expect(speak).toHaveBeenCalledTimes(1);
+    click(button("Tilbake"));
+    click(button("Fortsett"));
+    tick(5000);
+    expect(speak).toHaveBeenCalledTimes(1);
   });
 });

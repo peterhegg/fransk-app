@@ -77,7 +77,7 @@ describe("MultipleChoiceOnlyScreen", () => {
     for (let i = 0; i < 8 && seen.size < 2; i++) {
       const { reverse } = answer("wrong");
       seen.add(reverse);
-      expect(container.textContent).toContain("Les opp");
+      expect(container.textContent).toContain("Hør");
       act(() => { [...container.querySelectorAll("button")].find(b => b.textContent === "Neste").click(); });
     }
     expect(seen.size).toBe(2);

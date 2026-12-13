@@ -1302,7 +1302,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
                     {w.no && <span style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginLeft: 8 }}>= {w.no}</span>}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                    <button aria-label={`Lytt til ${w.fr}`} onClick={(e) => { e.stopPropagation(); speakFr(w.fr); }}
+                    <button aria-label={`Hør ${w.fr}`} onClick={(e) => { e.stopPropagation(); speakFr(w.fr); }}
                       style={{ background: "var(--track)", border: "none", borderRadius: 8, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: "var(--ex-body-size)", flexShrink: 0 }}>
                       🔊
                     </button>

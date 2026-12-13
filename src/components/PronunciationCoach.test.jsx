@@ -91,7 +91,7 @@ describe("PronunciationCoach", () => {
     expect(usage.note).toHaveBeenCalledWith(1); // the usage meter follows the attempt
     // Failed attempt: retry is primary, next is secondary.
     const labels = [...container.querySelectorAll("button:not([aria-pressed])")].map(b => b.textContent);
-    expect(labels.indexOf("🎙 Prøv igjen")).toBeLessThan(labels.indexOf("Neste →"));
+    expect(labels.indexOf("🎙 Prøv igjen")).toBeLessThan(labels.indexOf("Neste"));
     await click("rue");
     expect(container.textContent).toContain("Fasit");
     // Extra hints are closed by default.
@@ -130,7 +130,7 @@ describe("PronunciationCoach", () => {
     expect(container.textContent).not.toContain("Vis mer");
     expect(api.coach).not.toHaveBeenCalled();
     const buttons = [...container.querySelectorAll("button:not([aria-pressed])")].map(b => b.textContent);
-    expect(buttons.indexOf("Neste →")).toBeLessThan(buttons.indexOf("🎙 Prøv igjen")); // next is primary
+    expect(buttons.indexOf("Neste")).toBeLessThan(buttons.indexOf("🎙 Prøv igjen")); // next is primary
   });
 
   it("shows progress on the same text and keeps 'Prøv igjen' first under 85", async () => {
@@ -141,13 +141,13 @@ describe("PronunciationCoach", () => {
     await click("Stopp");
     expect(container.textContent).not.toContain("Bedre enn sist");
     let buttons = [...container.querySelectorAll("button:not([aria-pressed])")].map(b => b.textContent);
-    expect(buttons.indexOf("🎙 Prøv igjen")).toBeLessThan(buttons.indexOf("Neste →"));
+    expect(buttons.indexOf("🎙 Prøv igjen")).toBeLessThan(buttons.indexOf("Neste"));
     await click("Prøv igjen");
     await click("Stopp");
     expect(container.textContent).toContain("Bedre enn sist: 66 → 80");
     // Second try passed (≥ 70): next becomes the main button.
     buttons = [...container.querySelectorAll("button:not([aria-pressed])")].map(b => b.textContent);
-    expect(buttons.indexOf("Neste →")).toBeLessThan(buttons.indexOf("🎙 Prøv igjen"));
+    expect(buttons.indexOf("Neste")).toBeLessThan(buttons.indexOf("🎙 Prøv igjen"));
   });
 
   it("adds 'listen slowly and try again' under 60", async () => {

@@ -38,7 +38,7 @@ export default function WeakSoundsPanel({ onClose, screen, showWords, onNav }) {
             <div style={{ fontSize: 30, fontFamily: "var(--font-display)" }}>{practice}</div>
             <button onClick={() => ttsSpeak(practice, { rate: 0.7 })} style={{ minHeight: 56, borderRadius: 14, padding: "0 24px", fontSize: 17, background: "var(--bg)", color: "var(--text)", border: "1.5px solid var(--border)", cursor: "pointer", fontFamily: "var(--font-body)" }}>🔊 Hør</button>
             <Suspense fallback={<div style={{ color: "var(--text-subtle)" }}>Laster …</div>}>
-              <PronunciationCoach key={practice} referenceText={practice} kind={practice.includes(" ") ? "sentence" : "word"} nextLabel="Ferdig ✓" onNext={() => setPractice(null)} />
+              <PronunciationCoach key={practice} referenceText={practice} kind={practice.includes(" ") ? "sentence" : "word"} nextLabel="Ferdig" onNext={() => setPractice(null)} />
             </Suspense>
           </>
         ) : sounds.length === 0 ? (

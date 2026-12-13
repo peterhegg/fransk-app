@@ -12,7 +12,7 @@ export const STEP_DEFS = [
   { id: "due",      label: "Repetisjon",       hint: "Ord du skal repetere nå",       minutes: 4, mode: "okt-due" },
   { id: "glose",    label: "Dagens gloser",    hint: "Fem nye ord",                    minutes: 4, mode: "dagens-glose" },
   { id: "say",      label: "Si ordet",         hint: "Si et ord høyt og få uttalescore", minutes: 2, mode: "si-ordet" },
-  { id: "listen",   label: "Lytt: Tour de France", hint: "Hør kort sykkelkommentar og svar", minutes: 2, mode: "okt-listen" },
+  { id: "listen",   label: "Hør: Tour de France", hint: "Hør kort sykkelkommentar og svar", minutes: 2, mode: "okt-listen" },
 ];
 
 // Which steps the session contains today. Steps with nothing to do are dropped

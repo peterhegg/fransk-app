@@ -6,7 +6,7 @@ import { loadListeningSpeed, listeningRate } from "../tts.js";
 import BottomNav from "../components/BottomNav.jsx";
 import {
   GameShell, GameStart, ResultScreen, NotEnoughWords, Instruction, PrimaryButton, GhostButton, SpeakableWord, FeedbackIcon,
-  effectPrefs, useGameRecord, useGameClock, useFeedbackEffects, loadRecord, recordKey, formatScore, instruction,
+  effectPrefs, useGameRecord, useGameClock, useGameTimeout, useFeedbackEffects, loadRecord, recordKey, formatScore, instruction,
   BUTTON_TEXT, GAME_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
 import {
@@ -55,9 +55,6 @@ export function ChoiceQuestion({ q, number, timed, isLast, speak, onAnswer, onNe
   const [animate] = useState(() => effectPrefs().animation);
   const [picked, setPicked] = useState(null);          // { key, ok } once answered
   const autoPlayed = useRef(false);
-  const nextRef = useRef(onNext);
-  useEffect(() => { nextRef.current = onNext; });
-
   useEffect(() => {
     if (autoPlayed.current) return;
     autoPlayed.current = true;
@@ -66,13 +63,9 @@ export function ChoiceQuestion({ q, number, timed, isLast, speak, onAnswer, onNe
 
   useFeedbackEffects(picked ? (picked.ok ? "correct" : "wrong") : null, number);
 
-  useEffect(() => {
-    if (!picked) return undefined;
-    let id;
-    if (picked.ok) id = setTimeout(() => nextRef.current(), timed ? rightMs : EASY_RIGHT_MS);
-    else if (timed) id = setTimeout(() => nextRef.current(), wrongMs);
-    return () => clearTimeout(id);
-  }, [picked, timed, rightMs, wrongMs]);
+  // Held while the exit dialog is open, so the next word is not read behind it.
+  const wait = !picked ? null : picked.ok ? (timed ? rightMs : EASY_RIGHT_MS) : timed ? wrongMs : null;
+  useGameTimeout(onNext, wait);
 
   const choose = (opt) => {
     if (picked) return;

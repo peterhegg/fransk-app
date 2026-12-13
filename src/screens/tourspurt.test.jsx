@@ -630,3 +630,50 @@ describe("Tour-spurt: the effect switch", () => {
     expect(container.querySelector(".ts-strip").dataset.animate).toBe("true");
   });
 });
+
+describe("Tour-spurt: the exit dialog holds the auto-advance", () => {
+  const prompt = () => container.querySelector(".ts-prompt-word")?.textContent;
+  const startOnChoice = () => {
+    start();
+    answerTask(true);                                  // «Tilbake» asks only after an answer
+    for (let i = 1; i < 15 && taskType() !== "choice"; i++) answerTask(true);
+    expect(taskType()).toBe("choice");
+  };
+
+  it("nothing moves or is read behind the dialog, and «Fortsett» waits only the time left", () => {
+    startOnChoice();
+    const shownWord = prompt();
+    click(rightOpt());
+    tick(200);
+    click(button("Tilbake"));
+    speak.mockClear();
+    tick(20000);
+    expect(prompt()).toBe(shownWord);
+    expect(speak).not.toHaveBeenCalled();
+    click(button("Fortsett"));
+    tick(250);
+    expect(prompt()).toBe(shownWord);
+    tick(100);
+    expect(prompt()).not.toBe(shownWord);
+  });
+
+  it("the last answer does not finish the stage behind the dialog, nor after «Avslutt»", () => {
+    onBack = vi.fn(() => root.render(null));
+    start();
+    playStage({ count: 14 });
+    const type = taskType();
+    if (type !== "choice") tick(1000);
+    if (type === "number") {
+      for (const d of heard().match(/\d+/)[0]) click(key(d));
+      click(key("ok"));
+    } else click(rightOpt());
+    click(button("Tilbake"));
+    tick(20000);
+    expect(container.textContent).not.toContain("Mål! Etappen er ferdig");
+    expect(onGameComplete).not.toHaveBeenCalled();
+    click(button("Avslutt"));
+    tick(20000);
+    expect(onGameComplete).not.toHaveBeenCalled();
+    expect(loadRecord(GAME, "stage")).toBeNull();
+  });
+});

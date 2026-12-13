@@ -29,7 +29,7 @@ export const REQUIRED = {
   systemPrompt: isStr, systemPromptFor: isFn, bookExcerpts: isArr, vocabGenPrompt: isFn,
   goals: isArr, ordmesterGoals: isArr, vocabList: isArr, vocabCatOrder: isArr, vocabCatMap: isObj,
   staticVocab: isObj, grammarTopics: isArr, numberRanges: isArr, tourNumbers: isArr, promptName: isStr, quizPrompt: isObj,
-  capitalizeNouns: isBool, accentsOptional: isBool, tenseListening: isBool, negationListening: isBool, grammarLessons: Array.isArray, tourCommentary: isObj, theoryIntro: isStr, promptExamples: isObj, articlePattern: isRegExp, wordLetterPattern: isRegExp,
+  capitalizeNouns: isBool, accentsOptional: isBool, builtinMemoryAids: isBool, tenseListening: isBool, negationListening: isBool, grammarLessons: Array.isArray, tourCommentary: isObj, theoryIntro: isStr, promptExamples: isObj, articlePattern: isRegExp, wordLetterPattern: isRegExp,
 };
 // Allowed to be missing: the screens have a fallback.
 export const OPTIONAL = {

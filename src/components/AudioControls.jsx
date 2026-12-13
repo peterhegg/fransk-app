@@ -11,7 +11,7 @@ export function AutoPlayToggle({ autoPlay, onToggle }) {
 }
 
 export function SpeakButton({ onClick, slow, label }) {
-  const text = label ?? (slow ? "Sakte" : "Les opp");
+  const text = label ?? (slow ? "Sakte" : "Hør");
   return (
     <button onClick={onClick}
       style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, padding: "6px 14px", minHeight: 44, cursor: "pointer", fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontFamily: "var(--font-body)", display: "flex", alignItems: "center", gap: 5 }}>

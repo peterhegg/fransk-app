@@ -174,7 +174,7 @@ export default function SayWordScreen({ words, onBack, speak, speaking, screen, 
       {!coachDown ? (
         <Suspense fallback={<div style={{ color: "var(--text-subtle)", padding: 20 }}>Laster …</div>}>
           <PronunciationCoach key={idx} referenceText={card.fr} kind="word" phonetic={card.phonetic} onUnavailable={setCoachDown}
-            onResult={() => setAttempted(true)} onNext={next} nextLabel={isLast ? "Ferdig 🎉" : "Neste ord →"} />
+            onResult={() => setAttempted(true)} onNext={next} nextLabel={isLast ? "Se resultat" : "Neste"} />
         </Suspense>
       ) : (<>
         <PronunciationFallback reason={coachDown} onRetry={() => setCoachDown(null)} />

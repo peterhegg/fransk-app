@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { loadUserProfile, logGameSession, logDailyAnswer } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { GameHeader, GameProgress, CountPill, GameResult, LoadingState, PrimaryButton, GhostButton, NAV_H } from "../components/GameUI.jsx";
-import { SpeakableWord } from "../components/frame/index.js";
+import { SpeakableWord, useExitConfirm, EXIT_TEXT, GAME_EXIT_TEXT } from "../components/frame/index.js";
 import { getActiveLang } from "../languages/index.js";
 import "../styles/snakk-rollespill.css";
 
@@ -35,6 +35,8 @@ const FALLBACK_OPTIONS_BY_LANG = {
 function getFallback(langId) { return FALLBACK_OPTIONS_BY_LANG[langId] || FALLBACK_OPTIONS_BY_LANG.fr; }
 
 const MAX_TURNS = 6;
+// An unfinished conversation is not saved.
+const EXIT_ROUND = { title: EXIT_TEXT.title, body: GAME_EXIT_TEXT.body };
 
 function systemPrompt(scenario, profile, words, lang) {
   const vocabList = words && words.length > 0
@@ -106,6 +108,15 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
   const profile = loadUserProfile();
   const nav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
   const abortRef = useRef(null);
+
+  // One level up: loading and result go to the scenario list, select and play leave the screen.
+  const goUp = () => {
+    if (phase === "select" || phase === "play") { onBack(); return; }
+    abortRef.current?.abort();
+    setPhase("select");
+  };
+  const answered = phase === "play" ? messages.filter(m => m.role === "user").length : 0;
+  const [requestBack, exitDialog] = useExitConfirm(goUp, answered, true, EXIT_ROUND);
 
   useEffect(() => () => abortRef.current?.abort(), []);
   useEffect(() => {
@@ -248,6 +259,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
     const score = Math.min(6, Math.max(1, result?.score || 4));
     const dice  = ["⚀","⚁","⚂","⚃","⚄","⚅"][score - 1];
     return (
+      <>
       <GameResult
         icon={dice}
         title={`${score} / 6`}
@@ -260,6 +272,8 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
           <div key={i} style={{ width: "100%", maxWidth: 320, fontSize: "var(--ex-body-size)", color: "var(--text)", background: "var(--color-error-bg)", border: "1px solid var(--color-error-border)", borderRadius: 10, padding: "10px 14px", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>⚠ {c}</div>
         ))}
       </GameResult>
+      {exitDialog}
+      </>
     );
   }
 
@@ -292,7 +306,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
       <style>{`@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}`}</style>
 
       <GameHeader
-        onBack={onBack}
+        onBack={requestBack}
         backLabel="Avslutt"
         title={scenario?.label}
         icon={scenario?.icon}
@@ -378,6 +392,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
       )}
 
       {nav}
+      {exitDialog}
     </div>
   );
 }

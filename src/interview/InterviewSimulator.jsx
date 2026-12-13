@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { GameHeader, CountPill, PromptLabel, GhostButton, Card } from "../components/GameUI.jsx";
 import { PrimaryButton } from "./ui.jsx";
 import SpeakableWord from "../components/frame/SpeakableWord.jsx";
+import { useBackHandler } from "../components/frame/backGuard.js";
 import { useVoiceRecognition, micErrorText } from "../hooks/useVoiceRecognition.jsx";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
 import { logVoiceSession, logGameSession } from "../utils.jsx";
@@ -186,6 +187,13 @@ export default function InterviewSimulator({ onBack, onComplete }) {
     if (stage === "chat" && userTurns().length > 0) setConfirmExit(true);
     else leave();
   };
+  // The phone's back button does what the on-screen button on top does.
+  useBackHandler(() => {
+    if (showPicker) setShowPicker(false);
+    else if (confirmExit) setConfirmExit(false);
+    else tryExit();
+    return true;
+  });
 
   const wrap = { height: "100dvh", display: "flex", flexDirection: "column", background: "var(--bg)", fontFamily: "var(--font-body)", color: "var(--text)" };
   const helpBtn = (
@@ -262,7 +270,7 @@ export default function InterviewSimulator({ onBack, onComplete }) {
                   <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 8 }}>Bedre</div>
                   <div style={{ fontSize: 18, lineHeight: 1.4, color: "var(--fb-correct)", fontWeight: 600 }}>{c.better}</div>
                   <div style={{ fontSize: "var(--ex-body-size)", lineHeight: 1.5, marginTop: 8 }}>{c.why}</div>
-                  <button onClick={() => ttsSpeak(c.better, { rate: 0.75 })} style={{ ...control, marginTop: 10, minHeight: 48 }}>🔊 Lytt</button>
+                  <button onClick={() => ttsSpeak(c.better, { rate: 0.75 })} style={{ ...control, marginTop: 10, minHeight: 48 }}>🔊 Hør</button>
                 </Card>
               )) : (
                 <div style={{ fontSize: 16, color: "var(--text-subtle)", textAlign: "center" }}>Ingen tydelige feil denne gangen.</div>
@@ -307,8 +315,8 @@ export default function InterviewSimulator({ onBack, onComplete }) {
                 {!mine && help && m.no && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 6, lineHeight: 1.45 }}>{m.no}</div>}
                 {!mine && (
                   <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                    <button onClick={() => say(m.fr, RATE_NORMAL)} aria-label="Lytt igjen" style={{ ...control, minHeight: 44, minWidth: 56 }}>🔊</button>
-                    <button onClick={() => say(m.fr, RATE_SLOW)} aria-label="Lytt sakte" style={{ ...control, minHeight: 44, minWidth: 56 }}>🐢</button>
+                    <button onClick={() => say(m.fr, RATE_NORMAL)} aria-label="Hør igjen" style={{ ...control, minHeight: 44, minWidth: 56 }}>🔊</button>
+                    <button onClick={() => say(m.fr, RATE_SLOW)} aria-label="Hør sakte" style={{ ...control, minHeight: 44, minWidth: 56 }}>🐢</button>
                   </div>
                 )}
               </div>
