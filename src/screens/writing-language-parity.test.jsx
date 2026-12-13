@@ -75,6 +75,8 @@ describe("writing exercises in Swiss German show no French, on screen or in AI p
     await render(<SentenceTranslationScreen {...props} />);
     await type("xx");
     await click("Sjekk svar");
+    await type("xx");
+    await click("Sjekk svar");
     await click("Få tilbakemelding");
     expect(bodies).toHaveLength(2);
     expect(bodies[0].system).toContain("Swiss");

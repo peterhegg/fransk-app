@@ -3,11 +3,17 @@ import { useState, useRef, useEffect } from "react";
 import { shuffle, logGameSession, logSentenceAnswer, loadUserProfile } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { GameHeader, GameProgress, GameResult, LoadingState, Chip, Dock, PrimaryButton, GhostButton } from "../components/GameUI.jsx";
+import { Chip, NAV_H } from "../components/GameUI.jsx";
+import { langCode } from "../content.js";
+import {
+  ExerciseFrame, Instruction, PromptCard, EmptyState, FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, GhostButton,
+  instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, GAME_TEXT,
+} from "../components/frame/index.js";
+import "../styles/skrive.css";
 import AiFeedback from "../components/AiFeedback.jsx";
 import { germanNouns, germanTileWord } from "./german-nouns.js";
 
-const TILE_SIZE = { minWidth: 44, minHeight: 44 };
+const TILE_SIZE = { minWidth: 44, minHeight: 44, fontSize: "var(--ex-body-size)" };
 
 function levelInstructions(level) {
   const l = level || "A1/A2";
@@ -78,7 +84,12 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
 
   const lang = getActiveLang();
   const buildFrench = direction === "no-fr";
-  const nav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
+  const nav = (
+    <>
+      <div aria-hidden="true" style={{ flexShrink: 0, height: `calc(${NAV_H}px + env(safe-area-inset-bottom, 0px))` }} />
+      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
+    </>
+  );
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
@@ -206,21 +217,20 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
 
   const restart = async () => { await load(direction); };
 
+  const frameProps = { title: "Bygg setningen", icon: "🏗️", onBack, bottomNav: nav };
+
   // ── Mode selector ─────────────────────────────────────────────────────────
   if (phase === "mode") return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
-      <GameHeader onBack={onBack} backLabel="Tilbake" title="Bygg setningen" />
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 28px", gap: 16 }}>
-        <div style={{ fontSize: 52 }}>🏗️</div>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 500, color: "var(--text)", textAlign: "center" }}>Hva vil du oversette fra?</div>
+    <ExerciseFrame {...frameProps} primary={null}>
+      <Instruction>Hva vil du oversette fra?</Instruction>
 
         <button onClick={() => chooseDirection("no-fr")} className="press" style={{
           width: "100%", maxWidth: 340,
           background: "var(--surface)", border: "1px solid var(--cream)", borderRadius: 18,
           padding: "20px 22px", textAlign: "left", cursor: "pointer",
         }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 500, color: "var(--cream)", marginBottom: 4 }}>🇳🇴 → {lang.flag} Fra norsk</div>
-          <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>Se setningen på norsk, bygg den på {lang.label.toLowerCase()}.</div>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: "var(--font-size-lg)", fontWeight: 500, color: "var(--cream)", marginBottom: 4 }}>🇳🇴 → {lang.flag} Fra norsk</div>
+          <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>Se setningen på norsk, bygg den på {lang.label.toLowerCase()}.</div>
         </button>
 
         <button onClick={() => chooseDirection("fr-no")} className="press" style={{
@@ -228,179 +238,152 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
           background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18,
           padding: "20px 22px", textAlign: "left", cursor: "pointer",
         }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 500, color: "var(--text)", marginBottom: 4 }}>{lang.flag} → 🇳🇴 Fra {lang.label.toLowerCase()}</div>
-          <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>Se setningen på {lang.label.toLowerCase()}, bygg den på norsk.</div>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: "var(--font-size-lg)", fontWeight: 500, color: "var(--text)", marginBottom: 4 }}>{lang.flag} → 🇳🇴 Fra {lang.label.toLowerCase()}</div>
+          <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>Se setningen på {lang.label.toLowerCase()}, bygg den på norsk.</div>
         </button>
-      </div>
-      {nav}
-    </div>
+    </ExerciseFrame>
   );
 
   // ── Loading ───────────────────────────────────────────────────────────────
-  if (phase === "loading") return <LoadingState label="Lager setninger…" bottomNav={nav} />;
+  if (phase === "loading") return (
+    <ExerciseFrame {...frameProps} primary={null}>
+      <EmptyState icon={<Spinner />} message="Lager setninger…" />
+    </ExerciseFrame>
+  );
 
   // ── Error ─────────────────────────────────────────────────────────────────
   if (phase === "error") return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20, padding: 24 }}>
-      <div style={{ fontSize: 48 }}>📡</div>
-      <div style={{ fontSize: 16, color: "var(--text)", fontFamily: "var(--font-display)", textAlign: "center" }}>Kunne ikke laste setninger</div>
-      <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center" }}>Sjekk nettverkstilkoblingen og prøv igjen.</div>
-      <PrimaryButton onClick={restart}>Prøv igjen</PrimaryButton>
-      <GhostButton onClick={onBack} style={{ fontSize: 13, padding: "10px 20px", minHeight: 44 }}>Tilbake</GhostButton>
-    </div>
+    <ExerciseFrame {...frameProps} primary={{ label: BUTTON_TEXT.tryAgain, onClick: restart }}>
+      <EmptyState icon="📡" message="Kunne ikke laste setninger. Sjekk nettverkstilkoblingen og prøv igjen." />
+      <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>
+    </ExerciseFrame>
   );
 
   // ── Done ──────────────────────────────────────────────────────────────────
   if (phase === "done") {
     const pct = Math.round((score / sentences.length) * 100);
     return (
-      <GameResult
-        icon={pct >= 80 ? "🏗️" : pct >= 50 ? "🧩" : "🔧"}
-        title={pct >= 80 ? "Mester-bygger!" : pct >= 50 ? "Bra bygget!" : "Fortsett å øv!"}
-        stats={[
-          { label: "Riktige", value: score,             tone: "success" },
-          { label: "Totalt",  value: sentences.length,  tone: "accent"  },
-          { label: "Prosent", value: `${pct}%`,         tone: "neutral" },
-        ]}
-        primary={{ label: "Spill igjen", onClick: restart }}
-        secondary={{ label: "Bytt språk", onClick: () => setPhase("mode") }}
-        tertiary={{ label: "Hjem", onClick: onBack }}
-        bottomNav={nav}
-      />
+      <ExerciseFrame {...frameProps} confirmExit={false} progress={{ done: sentences.length, total: sentences.length }}>
+        <ResultScreen
+          icon={pct >= 80 ? "🏗️" : pct >= 50 ? "🧩" : "🔧"}
+          title={pct >= 80 ? "Mester-bygger!" : pct >= 50 ? "Bra bygget!" : "Fortsett å øv!"}
+          stats={[
+            { label: RESULT_TEXT.correct, value: score,             tone: "success" },
+            { label: "Totalt",            value: sentences.length,  tone: "accent"  },
+            { label: GAME_TEXT.percent,   value: `${pct}%`,         tone: "neutral" },
+          ]}
+          primary={{ label: BUTTON_TEXT.playAgain, onClick: restart }}
+          secondary={{ label: "Bytt språk", onClick: () => setPhase("mode") }}
+        />
+        <GhostButton onClick={onBack} style={{ marginTop: "calc(10px - var(--ex-gap))" }}>{GAME_TEXT.home}</GhostButton>
+      </ExerciseFrame>
     );
   }
 
   // ── Play ──────────────────────────────────────────────────────────────────
+  const answered = idx + (checked ? 1 : 0);
+  const primary = checked
+    ? { label: idx + 1 >= sentences.length ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: handleNext }
+    : { label: BUTTON_TEXT.check, onClick: handleCheck, disabled: placed.length === 0 };
+
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", paddingBottom: 170 }}>
-      <GameHeader
-        onBack={onBack}
-        backLabel="Avslutt"
-        title="Bygg setningen"
-        right={<span style={{ fontSize: 13, color: "var(--color-success)", fontFamily: "var(--font-body)", fontWeight: 600 }}>{score}/{sentences.length}</span>}
-      />
-
-      <GameProgress total={sentences.length} current={idx} />
-
-      {/* Source prompt */}
-      <div style={{ padding: "0 20px 16px" }}>
-        <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 1.5, fontFamily: "var(--font-body)", marginBottom: 8 }}>
-          {buildFrench ? `Bygg på ${lang.label.toLowerCase()}:` : "Bygg på norsk:"}
-        </div>
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18, padding: "18px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 500, color: "var(--text)", letterSpacing: "-0.2px", lineHeight: 1.4 }}>
-            {sourceText}
+    <ExerciseFrame {...frameProps} progress={{ done: answered, total: sentences.length }} answered={answered} primary={primary}
+      right={<span style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)", fontWeight: 600 }}>{score}/{sentences.length}</span>}
+      instruction={instruction("buildSentenceIn", buildFrench ? lang.label.toLowerCase() : "norsk")}>
+      <div className="skrive-fill">
+        <PromptCard>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: "var(--font-size-2xl)", fontWeight: 500, color: "var(--text)", lineHeight: 1.4 }}>
+            {buildFrench ? sourceText : <SpeakableWord text={sourceText} speak={speak} rate={0.8} />}
           </div>
-          {!buildFrench && (
-            <button onClick={() => speak(current.fr, 0.8)} className="press" style={{ flexShrink: 0, background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "8px 12px", minWidth: 44, minHeight: 44, fontSize: 16, cursor: "pointer", color: "var(--cream)" }}>🔊</button>
-          )}
-        </div>
-      </div>
+        </PromptCard>
 
-      {/* Build zone, anchored low together with the word tiles for thumb reach */}
-      <div style={{ padding: "0 20px 12px", marginTop: "auto" }}>
-        <div style={{
-          minHeight: 56,
-          background: checked
-            ? isCorrect ? "var(--color-success-bg)" : "var(--color-error-bg)"
-            : "rgba(230,211,168,0.05)",
-          border: `2px solid ${checked ? (isCorrect ? "var(--color-success-border)" : "var(--color-error-border)") : "var(--border)"}`,
-          borderRadius: 16,
-          padding: "10px 12px",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 6,
-          alignItems: "center",
-          transition: "border-color 0.2s, background 0.2s",
-        }}>
-          {placedTiles.length === 0 && !checked && (
-            <span style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontStyle: "italic" }}>Trykk ord nedenfor…</span>
-          )}
-          {placedTiles.map((tile, i) => (
-            <span
-              key={tile.id}
-              data-placed-idx={i}
-              onPointerDown={checked ? undefined : e => handleTilePointerDown(e, i)}
-              onPointerMove={checked ? undefined : handleTilePointerMove}
-              onPointerUp={checked ? undefined : handleTilePointerUp}
-              style={{ display: "inline-flex", touchAction: "none" }}
-            >
-              <Chip
-                tone={checked ? (isCorrect ? "correct" : "wrong") : "active"}
-                style={{ ...TILE_SIZE, cursor: checked ? "default" : "grab" }}
-              >
-                {tile.word}
-              </Chip>
-            </span>
-          ))}
-        </div>
-        {!checked && placedTiles.length > 1 && (
-          <div style={{ fontSize: 11, color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginTop: 6, fontStyle: "italic" }}>
-            Dra for å flytte ord · trykk for å fjerne
-          </div>
-        )}
-
-        {checked && (
-          <div style={{ marginTop: 10, padding: "10px 14px", background: isCorrect ? "var(--color-success-bg)" : "var(--color-error-bg)", borderRadius: 12, border: `1px solid ${isCorrect ? "var(--color-success-border)" : "var(--color-error-border)"}` }}>
-            <div style={{ fontSize: 13, color: isCorrect ? "var(--color-success)" : "var(--color-error)", fontFamily: "var(--font-body)", fontWeight: 600 }}>
-              {isCorrect ? "✓ Riktig!" : "✗ Feil"}
-            </div>
-            {!isCorrect && (
-              <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginTop: 4 }}>
-                Riktig: <span style={{ color: "var(--text)" }}>{targetText}</span>
-              </div>
+        {/* Build zone, anchored low together with the word tiles for thumb reach */}
+        <div className="skrive-low">
+          <div lang={buildFrench ? langCode : "no"} style={{
+            width: "100%",
+            minHeight: 56,
+            background: checked
+              ? isCorrect ? "var(--fb-correct-bg)" : "var(--fb-wrong-bg)"
+              : "var(--surface)",
+            border: `2px solid ${checked ? (isCorrect ? "var(--fb-correct-border)" : "var(--fb-wrong-border)") : "var(--border)"}`,
+            borderRadius: "var(--radius-card)",
+            padding: "10px 12px",
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 6,
+            alignItems: "center",
+            transition: "border-color 0.2s, background 0.2s",
+          }}>
+            {placedTiles.length === 0 && !checked && (
+              <span lang="no" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontStyle: "italic" }}>Trykk ord nedenfor…</span>
             )}
+            {placedTiles.map((tile, i) => (
+              <span
+                key={tile.id}
+                data-placed-idx={i}
+                onPointerDown={checked ? undefined : e => handleTilePointerDown(e, i)}
+                onPointerMove={checked ? undefined : handleTilePointerMove}
+                onPointerUp={checked ? undefined : handleTilePointerUp}
+                style={{ display: "inline-flex", touchAction: "none" }}
+              >
+                <Chip
+                  tone={checked ? (isCorrect ? "correct" : "wrong") : "active"}
+                  style={{ ...TILE_SIZE, cursor: checked ? "default" : "grab" }}
+                >
+                  {tile.word}
+                </Chip>
+              </span>
+            ))}
           </div>
-        )}
+          {!checked && placedTiles.length > 1 && (
+            <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontStyle: "italic" }}>
+              Dra for å flytte ord · trykk for å fjerne
+            </div>
+          )}
 
-        {checked && !isCorrect && (
-          <div style={{ marginTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+          {checked && (
+            <FeedbackBox kind={isCorrect ? "correct" : "wrong"} effectKey={idx}>
+              {!isCorrect && (
+                <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
+                  {buildFrench ? <SpeakableWord text={targetText} speak={speak} rate={0.8} /> : <span lang="no">{targetText}</span>}
+                </AnswerLine>
+              )}
+            </FeedbackBox>
+          )}
+
+          {checked && !isCorrect && (
             <AiFeedback
               isOnline={isOnline}
               resetKey={`bygg-${idx}`}
-              style={{ minHeight: 44 }}
+              style={{ minHeight: 44, fontSize: "var(--ex-small-size)" }}
               buildPrompt={() => buildFrench
                 ? `Norsk elev bygde en ${lang.label.toLowerCase()} setning feil.\nNorsk: "${current?.no}"\nKorrekt ${lang.label.toLowerCase()}: "${current?.fr}"\nEleven bygde: "${builtSentence}"\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt — feil ordstilling, bøying eller ordvalg for akkurat denne setningen. Gi én huskeregel knyttet til strukturen her.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`
                 : `Norsk elev oversatte en ${lang.label.toLowerCase()} setning til norsk feil.\n${lang.label}: "${current?.fr}"\nKorrekt norsk: "${current?.no}"\nEleven bygde: "${builtSentence}"\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt med oversettelsen — feil ordstilling, bøying eller ordvalg. Gi én huskeregel knyttet til denne setningen.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`}
             />
-          </div>
-        )}
-      </div>
+          )}
 
-      {/* Word tiles */}
-      <div style={{ padding: "0 20px" }}>
-        <div data-tile-bank style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {tiles.map(tile => (
-            // Used words keep their slot so the others do not move.
-            <Chip key={tile.id} tone="idle" onClick={() => handlePlace(tile)} style={{ ...TILE_SIZE, visibility: placed.includes(tile.id) ? "hidden" : "visible" }}>
-              {tile.word}
-            </Chip>
-          ))}
+          {/* Word tiles */}
+          <div data-tile-bank lang={buildFrench ? langCode : "no"} style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8, width: "100%" }}>
+            {tiles.map(tile => (
+              // Used words keep their slot so the others do not move.
+              <Chip key={tile.id} tone="idle" onClick={() => handlePlace(tile)} style={{ ...TILE_SIZE, visibility: placed.includes(tile.id) ? "hidden" : "visible" }}>
+                {tile.word}
+              </Chip>
+            ))}
+          </div>
+
+          {!checked && (
+            <div style={{ display: "flex", gap: 10, width: "100%" }}>
+              <GhostButton onClick={() => setPlaced([])}>Tøm</GhostButton>
+              <GhostButton onClick={handleSkip}>Gi opp</GhostButton>
+            </div>
+          )}
         </div>
       </div>
-
-      {/* Action dock */}
-      <Dock>
-        {!checked ? (
-          <>
-            <GhostButton onClick={() => setPlaced([])} style={{ padding: "15px 18px" }}>
-              Tøm
-            </GhostButton>
-            <GhostButton onClick={handleSkip} style={{ padding: "15px 18px" }}>
-              Gi opp
-            </GhostButton>
-            <PrimaryButton onClick={handleCheck} disabled={placed.length === 0} style={{ flex: 1 }}>
-              Sjekk
-            </PrimaryButton>
-          </>
-        ) : (
-          <PrimaryButton onClick={handleNext} style={{ flex: 1 }}>
-            {idx + 1 >= sentences.length ? "Se resultat" : "Neste →"}
-          </PrimaryButton>
-        )}
-      </Dock>
-
-      {nav}
-    </div>
+    </ExerciseFrame>
   );
+}
+
+function Spinner() {
+  return <div style={{ width: 34, height: 34, margin: "0 auto", border: "3px solid var(--border)", borderTopColor: "var(--cream)", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />;
 }

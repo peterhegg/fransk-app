@@ -9,7 +9,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const words = ["maison", "chien", "table", "livre"]
   .map((fr, i) => ({ id: i + 1, fr, no: `ord ${i + 1}`, forms: [] }));
 
-let root, container, speak;
+let root, container, speak, onBack;
 const button = label => [...container.querySelectorAll("button")].find(b => b.textContent.trim() === label);
 const click = el => act(async () => { el.click(); });
 const bank = () => [...container.querySelectorAll("[data-bank-letter]")];
@@ -20,34 +20,35 @@ const spell = async (word) => {
 
 beforeEach(async () => {
   speak = vi.fn();
+  onBack = vi.fn();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => {
-    root.render(<OrdstokkenScreen words={words} grammarWords={[]} speak={speak} onBack={() => {}} onNav={() => {}} />);
+    root.render(<OrdstokkenScreen words={words} grammarWords={[]} speak={speak} onBack={onBack} onNav={() => {}} />);
   });
 });
 afterEach(() => { act(() => root.unmount()); container.remove(); });
 
 describe("word scramble check button", () => {
   it("does not check before Sjekk is pressed", async () => {
-    expect(button("Sjekk").disabled).toBe(true);
+    expect(button("Sjekk svar").disabled).toBe(true);
     await spell(target());
     expect(container.textContent).not.toContain("Riktig");
     expect(speak).not.toHaveBeenCalled();
-    expect(button("Sjekk").disabled).toBe(false);
+    expect(button("Sjekk svar").disabled).toBe(false);
 
-    await click(button("Sjekk"));
-    expect(container.textContent).toContain("✓ Riktig!");
+    await click(button("Sjekk svar"));
+    expect(container.textContent).toContain("Riktig!");
     expect(container.textContent).toContain("1/4");
     expect(speak).toHaveBeenCalledTimes(1);
   });
 
   it("marks a wrong spelling only after Sjekk", async () => {
     await spell([...target()].reverse().join(""));
-    expect(container.textContent).not.toContain("Riktig svar");
-    await click(button("Sjekk"));
-    expect(container.textContent).toContain("✗ Riktig svar");
+    expect(container.textContent).not.toContain("Riktig svar:");
+    await click(button("Sjekk svar"));
+    expect(container.textContent).toContain("Riktig svar:");
   });
 
   it("empties the answer with Tøm", async () => {
@@ -58,5 +59,18 @@ describe("word scramble check button", () => {
     expect(bank().filter(b => b.disabled)).toHaveLength(0);
     expect(bank()).toHaveLength(letters);
     expect(container.textContent).toContain("Trykk bokstaver nedenfor");
+  });
+});
+
+describe("leaving the word scramble", () => {
+  it("leaves at once before an answer and asks after one", async () => {
+    await click(button("← Tilbake"));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    await click(button("Gi opp"));
+    await click(button("← Tilbake"));
+    expect(container.textContent).toContain("Vil du avslutte øvelsen?");
+    expect(onBack).toHaveBeenCalledTimes(1);
+    await click(button("Avslutt"));
+    expect(onBack).toHaveBeenCalledTimes(2);
   });
 });
