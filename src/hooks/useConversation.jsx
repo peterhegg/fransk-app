@@ -15,7 +15,6 @@ export function useConversation() {
 
   const historyRef = useRef([]);
   const pendingCorrectionRef = useRef(null);
-  const startListeningRef = useRef(null);
 
   const { startListening: startRec, stopListening: stopRec } = useVoiceRecognition();
   const { speak, stop: stopSpeaking, isSpeaking } = useSpeechSynthesis();
@@ -67,7 +66,6 @@ export function useConversation() {
             setCurrentCorrection(pendingCorrectionRef.current);
             pendingCorrectionRef.current = null;
           }
-          setTimeout(() => startListeningRef.current?.(), 400);
         },
       });
     } catch {
@@ -90,8 +88,6 @@ export function useConversation() {
       sendToApi(transcript);
     });
   }, [isSpeaking, stopSpeaking, startRec, sendToApi]);
-
-  startListeningRef.current = startListening;
 
   const stopListening = useCallback(() => {
     stopRec();

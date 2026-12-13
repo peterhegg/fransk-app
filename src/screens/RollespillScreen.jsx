@@ -3,8 +3,10 @@ import { tutorName } from "../hooks/useTutorPrefs.js";
 import { useState, useRef, useEffect } from "react";
 import { loadUserProfile, logGameSession, logDailyAnswer } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
-import { GameHeader, GameProgress, CountPill, GameResult, LoadingState, Dock, PrimaryButton, GhostButton } from "../components/GameUI.jsx";
+import { GameHeader, GameProgress, CountPill, GameResult, LoadingState, PrimaryButton, GhostButton, NAV_H } from "../components/GameUI.jsx";
+import { SpeakableWord } from "../components/frame/index.js";
 import { getActiveLang } from "../languages/index.js";
+import "../styles/snakk-rollespill.css";
 
 const SCENARIOS_BY_LANG = {
   fr: [
@@ -56,6 +58,31 @@ When done (after ${MAX_TURNS} exchanges):
 Score is 1–6 (Norwegian dice). Be encouraging.${vocabList ? `\n\nSTUDENT'S VOCABULARY — use these words and their natural inflections. Basic grammatical words (articles, prepositions, common verbs) are always fine:\n${vocabList}` : ""}`;
 }
 
+// Same keyboard check as BottomNav (which hides then); offset covers browsers
+// where the keyboard overlays the page instead of resizing it.
+function useKeyboard() {
+  const [state, setState] = useState({ open: false, offset: 0, height: 0 });
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => setState({
+      open: vv.height < window.screen.height * 0.75,
+      offset: Math.max(0, window.innerHeight - vv.height - vv.offsetTop),
+      height: vv.height,
+    });
+    update();
+    window.addEventListener("resize", update);
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      window.removeEventListener("resize", update);
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+  return state;
+}
+
 export default function RollespillScreen({ words, onBack, speak, screen, showWords, onNav, onGameComplete }) {
   const lang      = getActiveLang();
   const SCENARIOS = getScenarios(lang.id);
@@ -72,12 +99,19 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
   const [loadError, setLoadError]   = useState(false);
   const [loadErrorMsg, setLoadErrorMsg] = useState("");
   const [showNo, setShowNo]         = useState(true);
+  const [failedTurn, setFailedTurn] = useState(null);
+  const keyboard = useKeyboard();
+  const chatRef  = useRef(null);
 
   const profile = loadUserProfile();
   const nav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
   const abortRef = useRef(null);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => {
+    const chat = chatRef.current;
+    if (chat) chat.scrollTop = chat.scrollHeight;
+  }, [phase, messages, options, busy, failedTurn, showNo, keyboard]);
 
   const callClaude = async (history, sc) => {
     abortRef.current?.abort();
@@ -103,12 +137,14 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
     setOptions([]);
     setTurn(0);
     setResult(null);
+    setFailedTurn(null);
     setLoadError(false);
     setLoadErrorMsg("");
 
     const initHistory = [{ role: "user", content: "Start the scenario. Greet me as the customer arrives." }];
     try {
       const parsed = await callClaude(initHistory, sc);
+      if (!parsed.reply_fr) throw new Error("parse: no reply");
       setApiHistory([...initHistory, { role: "assistant", content: parsed.reply_fr }]);
       setMessages([{ role: "assistant", fr: parsed.reply_fr, no: parsed.reply_no }]);
       setOptions(parsed.options?.length ? parsed.options : FALLBACK_OPTIONS);
@@ -122,14 +158,18 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
     }
   };
 
-  const pickOption = async (opt) => {
+  const pickOption = (opt) => {
     if (busy) return;
-    setBusy(true);
-
     const newMsg     = { role: "user", fr: opt.fr, no: opt.no };
     const newMsgs    = [...messages, newMsg];
     const newHistory = [...apiHistory, { role: "user", content: opt.fr }];
     setMessages(newMsgs);
+    sendTurn(newMsgs, newHistory);
+  };
+
+  const sendTurn = async (newMsgs, newHistory) => {
+    setBusy(true);
+    setFailedTurn(null);
     setOptions([]);
 
     try {
@@ -143,7 +183,8 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
         if (onGameComplete) onGameComplete();
         setPhase("result");
       } else {
-        const replyFr = parsed.reply_fr || "…";
+        if (!parsed.reply_fr) throw new Error("parse: no reply");
+        const replyFr = parsed.reply_fr;
         const replyNo = parsed.reply_no || "";
         const updHistory = [...newHistory, { role: "assistant", content: replyFr }];
         setApiHistory(updHistory);
@@ -156,6 +197,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
       if (e.name === "AbortError") return;
       setApiHistory(newHistory);
       setOptions(FALLBACK_OPTIONS);
+      setFailedTurn({ msgs: newMsgs, history: newHistory });
     }
     setBusy(false);
   };
@@ -166,7 +208,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
       <div style={{ padding: "56px 22px 20px" }}>
         <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", marginBottom: 12, padding: "0 8px 0 0", minHeight: 44 }}>← Tilbake</button>
         <div style={{ fontFamily: "var(--font-display)", fontSize: 28, fontWeight: 500, color: "var(--text)", letterSpacing: "-0.5px" }}>Rollespill</div>
-        <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginTop: 4 }}>Velg en situasjon og snakk med {tutorName()}</div>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginTop: 4 }}>Velg en situasjon og snakk med {tutorName()}</div>
       </div>
       <div style={{ flex: 1, padding: "0 22px 100px", display: "flex", flexDirection: "column", gap: 10 }}>
         {SCENARIOS.map(sc => (
@@ -175,7 +217,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
             <span style={{ fontSize: 34, flexShrink: 0 }}>{sc.icon}</span>
             <div>
               <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 500, color: "var(--text)", letterSpacing: "-0.2px" }}>{sc.label}</div>
-              <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 3, fontFamily: "var(--font-body)" }}>{sc.desc}</div>
+              <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 3, fontFamily: "var(--font-body)" }}>{sc.desc}</div>
             </div>
           </button>
         ))}
@@ -190,10 +232,10 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
       <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
         <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32 }}>
           <span style={{ fontSize: 52 }}>{scenario?.icon}</span>
-          <div style={{ fontSize: 14, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center" }}>Kunne ikke koble til {tutorName()} 😔</div>
-          {loadErrorMsg && <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center", maxWidth: 320 }}>{loadErrorMsg}</div>}
+          <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center" }}>Kunne ikke koble til {tutorName()} 😔</div>
+          {loadErrorMsg && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center", maxWidth: 320 }}>{loadErrorMsg}</div>}
           <PrimaryButton onClick={() => startScenario(scenario)}>Prøv igjen</PrimaryButton>
-          <GhostButton onClick={() => setPhase("select")} style={{ padding: "10px 20px", fontSize: 13 }}>← Velg scenario</GhostButton>
+          <GhostButton onClick={() => setPhase("select")} style={{ padding: "10px 20px", minHeight: 44, fontSize: "var(--ex-small-size)" }}>← Velg scenario</GhostButton>
         </div>
         {nav}
       </div>
@@ -215,7 +257,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
         bottomNav={nav}
       >
         {result?.corrections?.filter(Boolean).map((c, i) => (
-          <div key={i} style={{ width: "100%", maxWidth: 320, fontSize: 12, color: "var(--text-subtle)", background: "var(--color-error-bg)", border: "1px solid var(--color-error-border)", borderRadius: 10, padding: "10px 14px", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>⚠ {c}</div>
+          <div key={i} style={{ width: "100%", maxWidth: 320, fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", background: "var(--color-error-bg)", border: "1px solid var(--color-error-border)", borderRadius: 10, padding: "10px 14px", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>⚠ {c}</div>
         ))}
       </GameResult>
     );
@@ -226,19 +268,27 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
     <button
       onClick={() => setShowNo(v => !v)}
       title={showNo ? "Skjul norsk" : "Vis norsk"}
+      aria-label={showNo ? "Skjul norsk" : "Vis norsk"}
+      aria-pressed={showNo}
       className="press"
       style={{
-        background: showNo ? "rgba(230,211,168,0.15)" : "transparent",
-        border: `1px solid ${showNo ? "rgba(230,211,168,0.4)" : "var(--border)"}`,
-        borderRadius: 8, padding: "4px 8px", cursor: "pointer",
-        fontSize: 11, color: showNo ? "var(--cream)" : "var(--text-subtle)",
+        background: showNo ? "var(--accent-bg)" : "transparent",
+        border: `1px solid ${showNo ? "var(--cream)" : "var(--border)"}`,
+        borderRadius: 8, minWidth: 44, minHeight: 44, cursor: "pointer",
+        fontSize: "var(--ex-body-size)", color: showNo ? "var(--cream)" : "var(--text-subtle)",
         fontFamily: "var(--font-body)", fontWeight: 600, letterSpacing: 0.3,
       }}
     >🇳🇴</button>
   );
 
+  const submitFreeText = () => {
+    if (!freeText.trim()) return;
+    pickOption({ fr: freeText.trim(), no: "" });
+    setFreeText("");
+  };
+
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
+    <div className="rs-play" style={{ paddingBottom: keyboard.open ? keyboard.offset : `calc(${NAV_H}px + env(safe-area-inset-bottom, 0px))` }}>
       <style>{`@keyframes bounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-5px)}}`}</style>
 
       <GameHeader
@@ -252,19 +302,23 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
       <GameProgress total={MAX_TURNS} current={turn} />
 
       {/* Chat */}
-      <div style={{ flex: 1, overflowY: "auto", padding: "0 20px", display: "flex", flexDirection: "column", gap: 10, paddingBottom: 300 }}>
+      <div ref={chatRef} className="rs-chat">
         {messages.map((m, i) => (
           <div key={i} style={{ display: "flex", justifyContent: m.role === "user" ? "flex-end" : "flex-start" }}>
             <div style={{
               maxWidth: "82%",
-              background: m.role === "user" ? "rgba(230,211,168,0.13)" : "var(--surface)",
-              border: `1px solid ${m.role === "user" ? "rgba(230,211,168,0.28)" : "var(--border)"}`,
+              background: m.role === "user" ? "var(--accent-bg)" : "var(--surface)",
+              border: "1px solid var(--border)",
               borderRadius: m.role === "user" ? "18px 18px 4px 18px" : "18px 18px 18px 4px",
               padding: "12px 16px",
             }}>
-              <div style={{ fontSize: 15, color: "var(--text)", fontFamily: "var(--font-body)", lineHeight: 1.45 }}>{m.fr}</div>
+              <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", fontFamily: "var(--font-body)", lineHeight: 1.45 }}>
+                {m.role === "user"
+                  ? <span lang={lang.id}>{m.fr}</span>
+                  : <SpeakableWord text={m.fr} speak={speak} lang={lang.id} />}
+              </div>
               {showNo && m.no && (
-                <div style={{ fontSize: 11, color: "var(--text-subtle)", marginTop: 5, fontStyle: "italic", lineHeight: 1.4 }}>{m.no}</div>
+                <div className="rs-translation">{m.no}</div>
               )}
             </div>
           </div>
@@ -279,38 +333,50 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
             </div>
           </div>
         )}
+
+        {failedTurn && !busy && (
+          <div role="alert" className="rs-error">
+            <div>Fikk ikke svar fra {tutorName()}. Prøv å sende svaret ditt en gang til.</div>
+            <PrimaryButton onClick={() => sendTurn(failedTurn.msgs, failedTurn.history)} style={{ minHeight: 44 }}>Prøv igjen</PrimaryButton>
+            <div>Du kan også svare med et av standardsvarene nederst, eller skrive selv.</div>
+          </div>
+        )}
       </div>
 
       {/* Response options */}
       {options.length > 0 && !busy && (
-        <Dock>
-          <div style={{ display: "flex", flexDirection: "column", gap: 7, width: "100%" }}>
+        <div className="rs-dock">
+          <div className="rs-options">
             {options.map((opt, i) => (
-              <button key={i} onClick={() => pickOption(opt)} className="press"
-                style={{ textAlign: "left", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: showNo && opt.no ? "12px 16px 10px" : "13px 16px", cursor: "pointer" }}>
-                <div style={{ fontSize: 14, color: "var(--text)", fontFamily: "var(--font-body)", fontWeight: 500, lineHeight: 1.35 }}>{opt.fr}</div>
-                {showNo && opt.no && (
-                  <div style={{ fontSize: 11, color: "var(--text-subtle)", marginTop: 3, fontStyle: "italic" }}>{opt.no}</div>
-                )}
-              </button>
+              <div key={i} className="rs-option-row">
+                <button onClick={() => pickOption(opt)} className="press rs-option">
+                  <div lang={lang.id} style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", fontWeight: 500, lineHeight: 1.35 }}>{opt.fr}</div>
+                  {showNo && opt.no && (
+                    <div className="rs-translation">{opt.no}</div>
+                  )}
+                </button>
+                <SpeakableWord text={opt.fr} speak={speak} lang={lang.id}>{""}</SpeakableWord>
+              </div>
             ))}
-            <div style={{ display: "flex", gap: 8 }}>
-              <input
-                value={freeText}
-                onChange={e => setFreeText(e.target.value)}
-                onKeyDown={e => { if (e.key === "Enter" && freeText.trim()) { pickOption({ fr: freeText.trim(), no: "" }); setFreeText(""); } }}
-                placeholder={`eller skriv selv på ${lang.label.toLowerCase()}…`}
-                style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: "11px 14px", fontSize: 13, color: "var(--text)", fontFamily: "var(--font-body)", outline: "none" }}
-                autoComplete="off" autoCorrect="off" spellCheck={false}
-              />
-              <button
-                onClick={() => { if (freeText.trim()) { pickOption({ fr: freeText.trim(), no: "" }); setFreeText(""); } }}
-                className="press"
-                style={{ padding: "11px 16px", background: freeText.trim() ? "var(--cream)" : "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 16, cursor: "pointer", color: freeText.trim() ? "var(--on-accent)" : "var(--text-subtle)", transition: "all 0.15s" }}
-              >→</button>
-            </div>
           </div>
-        </Dock>
+          <div style={{ display: "flex", gap: 8 }}>
+            <input
+              value={freeText}
+              onChange={e => setFreeText(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") submitFreeText(); }}
+              placeholder={`eller skriv selv på ${lang.label.toLowerCase()}…`}
+              aria-label="Skriv ditt eget svar"
+              className="rs-input"
+              autoComplete="off" autoCorrect="off" spellCheck={false}
+            />
+            <button
+              onClick={submitFreeText}
+              aria-label="Send svaret"
+              className="press"
+              style={{ minWidth: 48, minHeight: 48, background: freeText.trim() ? "var(--cream)" : "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, fontSize: 18, cursor: "pointer", color: freeText.trim() ? "var(--on-accent)" : "var(--text-subtle)", transition: "all 0.15s" }}
+            >→</button>
+          </div>
+        </div>
       )}
 
       {nav}

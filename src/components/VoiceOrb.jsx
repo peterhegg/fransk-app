@@ -89,7 +89,7 @@ export default function VoiceOrb({ status, onClick, disabled }) {
         <motion.button
           onClick={onClick}
           disabled={disabled}
-          aria-label={status === "listening" ? "Stop listening" : "Start speaking"}
+          aria-label={status === "listening" ? "Slutt å lytte" : status === "speaking" ? "Avbryt opplesingen" : "Start å snakke"}
           animate={anim.animate}
           transition={anim.transition}
           whileTap={!disabled ? { scale: 0.93 } : {}}

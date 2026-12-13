@@ -548,6 +548,85 @@ describe("/pronounce/coach", () => {
   });
 });
 
+describe("pronunciation language", () => {
+  let azure;
+  beforeEach(() => {
+    azure = vi.fn(async () => new Response(JSON.stringify(AZURE_OK), { status: 200 }));
+    vi.stubGlobal("fetch", vi.fn((url, init) => (isAzure(url) ? azure(url, init) : upstream(url, init))));
+  });
+  const pronounce = (over, env = azureEnv()) => worker.fetch(post("/pronounce", pronBody(over)), env, ctx);
+
+  it("is byte-identical for French with and without the field", async () => {
+    const without = await (await pronounce({})).text();
+    const withFr = await (await pronounce({ language: "fr-FR" })).text();
+    expect(withFr).toBe(without);
+    expect(without).not.toContain("language");
+    const [a, b] = azure.mock.calls;
+    expect(b[0]).toBe(a[0]);
+    expect(a[0]).toContain("language=fr-FR");
+    expect(b[1].headers).toEqual(a[1].headers);
+  });
+
+  it("scores de-CH with the de-DE locale, echoes the language and never returns ß", async () => {
+    azure.mockResolvedValue(new Response(JSON.stringify({
+      ...AZURE_OK,
+      NBest: [{ ...AZURE_OK.NBest[0], Display: "Straße.", Words: [{ Word: "straße", AccuracyScore: 80, ErrorType: "None" }] }],
+    })));
+    const data = await (await pronounce({ language: "de-CH", referenceText: "Strasse" })).json();
+    expect(azure.mock.calls[0][0]).toContain("language=de-DE");
+    expect(data.language).toBe("de-CH");
+    expect(data.recognized).toBe("Strasse.");
+    expect(data.words[0].word).toBe("strasse");
+  });
+
+  it("uses de-DE on the retry too and names the language on no_speech", async () => {
+    azure.mockImplementation(async () => new Response(JSON.stringify({ RecognitionStatus: "NoMatch" })));
+    const res = await pronounce({ language: "de-CH", referenceText: "das Haus" });
+    expect(res.status).toBe(422);
+    expect(await res.json()).toMatchObject({ code: "no_speech", language: "de-CH" });
+    expect(azure.mock.calls).toHaveLength(2);
+    for (const [url] of azure.mock.calls) expect(url).toContain("language=de-DE");
+  });
+
+  it("rejects languages outside the allowlist without calling Azure", async () => {
+    for (const language of ["en-US", "de-DE", "toString", "__proto__", "fr-FR&x=1", "", null, 1, ["de-CH"]]) {
+      const res = await pronounce({ language });
+      expect(res.status, JSON.stringify(language)).toBe(400);
+      expect((await res.json()).code).toBe("bad_request");
+    }
+    expect(azure).not.toHaveBeenCalled();
+  });
+
+  const coachBody = (over) => ({ referenceText: "ich", words: [{ word: "ich", accuracy: 40 }], ...over });
+  const coach = (over) => worker.fetch(post("/pronounce/coach", coachBody(over)), makeEnv(), ctx);
+  const sentSystem = (i) => JSON.parse(upstream.mock.calls[i][1].body).system;
+
+  it("coaches each language with its own prompt", async () => {
+    await coach({});
+    await coach({ language: "fr-FR" });
+    await coach({ language: "de-CH" });
+    expect(sentSystem(1)).toBe(sentSystem(0));
+    expect(sentSystem(0)).toContain("lærer fransk");
+    expect(sentSystem(2)).toContain("Schweizer Hochdeutsch");
+    expect(sentSystem(2)).toContain("aldri «ß»");
+    expect(sentSystem(2)).not.toMatch(/fransk|Pierre/);
+  });
+
+  it("replaces ß in German tips", async () => {
+    upstream.mockResolvedValueOnce(new Response(JSON.stringify({
+      content: [{ type: "text", text: JSON.stringify({ tips: [{ word: "Straße", tip: "Si «Straße» med sj." }] }) }],
+    })));
+    const data = await (await coach({ language: "de-CH" })).json();
+    expect(JSON.stringify(data)).not.toContain("ß");
+    expect(data.tips[0].word).toBe("Strasse");
+  });
+
+  it("rejects an unknown coach language without calling Claude", async () => {
+    expect((await coach({ language: "en-US" })).status).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+});
+
 describe("push test diagnostic", () => {
   const cors = {};
   const ep = "https://fcm.googleapis.com/fcm/send/abc";
@@ -590,5 +669,13 @@ describe("push reminder content", () => {
   });
   it("falls back to a plain nudge after the start date", () => {
     expect(reminderBody(null, "2027-07-10")).toBe("Dagens økt venter. 10–15 minutter holder.");
+  });
+});
+
+describe("/voice correction language", () => {
+  it.each(["fr", "de-CH"])("asks for a Norwegian explanation (%s)", async (language) => {
+    await worker.fetch(post("/voice", { userMessage: "Hei", history: [], language }), makeEnv(), ctx);
+    const sent = JSON.parse(globalThis.fetch.mock.calls.at(-1)[1].body);
+    expect(sent.system).toContain("kort forklaring på norsk");
   });
 });
