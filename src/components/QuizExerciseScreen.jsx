@@ -10,7 +10,7 @@ import { tutorVisible } from "../hooks/useTutorPrefs.js";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import {
   ExerciseFrame, PromptCard, PromptText, Phonetic, EmptyState, ChoiceGrid, AnswerInput,
-  FeedbackBox, AnswerLine, ResultScreen, PrimaryButton, SpeakableWord, useRetryOnce,
+  FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, useRetryOnce,
   useRoundProgress, MAX_RETURNS, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, ROUND_TEXT,
 } from "./frame/index.js";
 
@@ -149,13 +149,17 @@ export default function QuizExerciseScreen({
   const next = () => (isLastCard ? setShowResult(true) : onNext());
   if (retry.stage === "done") enterRef.current = next;
 
+  const primary = retry.stage === "answer" ? { label: BUTTON_TEXT.check, onClick: onSubmit, disabled: !input.trim() }
+    : retry.stage === "retry" ? { label: BUTTON_TEXT.check, onClick: submitSecond, disabled: !secondInput.trim() }
+    : { label: isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next };
+
   const instructionText = mode === "choice"
     ? instruction("chooseTranslation")
     : instruction(isReverse ? "translateToTarget" : "translateToNorwegian");
 
   return (
     <>
-    <ExerciseFrame {...frameProps} progress={{ done: round.done, total: round.total }} answered={answered} instruction={instructionText}>
+    <ExerciseFrame {...frameProps} progress={{ done: round.done, total: round.total }} answered={answered} instruction={instructionText} primary={primary}>
       <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)" }}>
         {round.repeating ? ROUND_TEXT.repeatWrong : isFromBank ? `Repetisjon · nivå ${card.level}` : "Nytt ord"}
       </div>
@@ -174,13 +178,11 @@ export default function QuizExerciseScreen({
         mode === "choice" ? (
           <>
             <ChoiceGrid options={options} selected={input} onSelect={setInput} lang={isReverse ? langCode : "no"} />
-            <PrimaryButton onClick={onSubmit} disabled={!input.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
           </>
         ) : (
           <>
             <AnswerInput inputRef={inputRef} value={input} onChange={setInput} onSubmit={onSubmit}
               placeholder={isReverse ? `Skriv på ${langNameNo}…` : "Skriv på norsk…"} lang={isReverse ? langCode : "no"} />
-            <PrimaryButton onClick={onSubmit} disabled={!input.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
           </>
         )
       )}
@@ -192,7 +194,6 @@ export default function QuizExerciseScreen({
           </FeedbackBox>
           <AnswerInput value={secondInput} onChange={setSecondInput} onSubmit={submitSecond}
             placeholder={isReverse ? `Skriv på ${langNameNo}…` : "Skriv på norsk…"} lang={isReverse ? langCode : "no"} />
-          <PrimaryButton onClick={submitSecond} disabled={!secondInput.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
         </>
       )}
 
@@ -278,7 +279,6 @@ export default function QuizExerciseScreen({
               ) : null}
             </div>
           )}
-          <PrimaryButton reveal onClick={next}>{isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next}</PrimaryButton>
         </>
       )}
     </ExerciseFrame>

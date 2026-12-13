@@ -1,14 +1,15 @@
 import { NAV_H } from "../GameUI.jsx";
 import ProgressBar from "./ProgressBar.jsx";
 import { useExitConfirm } from "./ExerciseFrame.jsx";
-import { BUTTON_TEXT } from "./instructions.js";
+import { BUTTON_TEXT, GAME_EXIT_TEXT } from "./instructions.js";
 
 // Lighter shell for games: same top bar parts, colours, buttons and feedback as
-// ExerciseFrame, but the game owns its layout. Timed games pass confirmExit={false}.
+// ExerciseFrame, but the game owns its layout. Leaving mid-round asks first
+// («Runden blir ikke lagret.»), timed games too; start/result screens pass confirmExit={false}.
 export default function GameShell({
   title, icon, onBack, right, progress, answered = 0, confirmExit = true, bottomNav, children,
 }) {
-  const [requestBack, dialog] = useExitConfirm(onBack, answered, confirmExit);
+  const [requestBack, dialog] = useExitConfirm(onBack, answered, confirmExit, GAME_EXIT_TEXT);
   return (
     <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: NAV_H + 12 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "calc(env(safe-area-inset-top, 20px) + 12px) 12px 10px", flexShrink: 0 }}>
