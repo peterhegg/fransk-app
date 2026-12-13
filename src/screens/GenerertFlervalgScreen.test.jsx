@@ -72,6 +72,15 @@ describe("GenerertFlervalgScreen", () => {
     });
   });
 
+  it("lets every French option be heard after the answer, not before", async () => {
+    await start([question(1)]);
+    expect(container.querySelector(".ex-option .ex-speak")).toBeNull();
+    click("galt a1");
+    click("Sjekk svar");
+    expect(container.querySelectorAll(".ex-option .ex-speak")).toHaveLength(3);
+    expect(container.querySelector("button button")).toBeNull();
+  });
+
   describe.each(["fr", "de-CH"])("AI result (%s)", (lang) => {
     beforeEach(() => localStorage.setItem("sprakappen-lang", lang));
 
@@ -91,7 +100,7 @@ describe("GenerertFlervalgScreen", () => {
 
     it("shows the retry message when nothing is left", async () => {
       await start([{ prompt: "p", correct: "a", distractors: ["a", "a"] }]);
-      expect(container.textContent).toContain("klarte ikke å generere");
+      expect(container.textContent).toContain("Klarte ikke å lage oppgaver.");
     });
   });
 });

@@ -1,4 +1,4 @@
-import { proxyFetch } from "../api.js";
+import { proxyFetch, apiErrorText } from "../api.js";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { shuffle, getQuizOptions, logGameSession, loadUserProfile } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
@@ -10,6 +10,7 @@ import { ExerciseFrame, FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, us
 import { revealOnMount } from "../reveal.js";
 
 const ROUNDS = 8;
+const NETWORK_MSG = "Nettverksfeil. Prøv igjen eller velg ord-modus.";
 // Nothing is logged before the round ends, so leaving loses it.
 const EXIT_ROUND = { title: EXIT_TEXT.title, body: GAME_EXIT_TEXT.body };
 
@@ -59,6 +60,7 @@ Svar KUN med JSON-array, ingen markdown:
       messages: [{ role: "user", content: prompt }],
     });
   const data = await res.json();
+  if (res.ok === false) throw Object.assign(new Error(`HTTP ${res.status}`), { userText: apiErrorText(data, res.status) });
   const text = data.content?.find(b => b.type === "text")?.text || "";
   const match = text.match(/\[[\s\S]*\]/);
   if (!match) return null;
@@ -86,7 +88,7 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
   const [selected, setSelected] = useState(null);
   const [score, setScore] = useState(0);
   const [wrong, setWrong] = useState(0);
-  const [loadError, setLoadError] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const lockedRef = useRef(false);
   const hasSpokenRef = useRef(false);
   const abortRef = useRef(null);
@@ -127,20 +129,20 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
   };
 
   const startSetning = async () => {
-    if (!isOnline) { setLoadError(true); return; }
+    if (!isOnline) { setLoadError(NETWORK_MSG); return; }
     setGameMode("setning");
     setPhase("loading");
     const controller = new AbortController();
     abortRef.current = controller;
     try {
       const sentences = await fetchListeningSentences(words, grammarWords || [], controller.signal);
-      if (!sentences || sentences.length < 4) { setLoadError(true); setPhase("mode"); return; }
+      if (!sentences || sentences.length < 4) { setLoadError(NETWORK_MSG); setPhase("mode"); return; }
       const chosen = shuffle(sentences).slice(0, ROUNDS);
       setRounds(chosen.map(s => buildSentenceRound(s)));
       setPhase("play");
     } catch (err) {
       if (err.name === "AbortError") return;
-      setLoadError(true);
+      setLoadError(err.userText || NETWORK_MSG);
       setPhase("mode");
     }
   };
@@ -170,7 +172,7 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
     setSelected(null);
     setScore(0);
     setWrong(0);
-    setLoadError(false);
+    setLoadError("");
     lockedRef.current = false;
     hasSpokenRef.current = false;
     if (mode === "ord") { setPhase("mode"); startOrd(); }
@@ -191,18 +193,18 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
     <div aria-hidden="true" style={{ fontSize: 56 }}>🔊</div>
     {loadError && (
       <div role="alert" style={{ fontSize: "var(--ex-small-size)", color: "var(--color-error)", textAlign: "center" }}>
-        Nettverksfeil. Prøv igjen eller velg ord-modus.
+        {loadError}
       </div>
     )}
     <div style={{ display: "flex", gap: 12, width: "100%", maxWidth: 320 }}>
       <button onClick={startOrd} className="press" style={{ flex: 1, padding: "20px 12px", background: "rgba(251,191,36,0.12)", border: "2px solid var(--color-streak)", borderRadius: 18, cursor: "pointer", textAlign: "center" }}>
         <div aria-hidden="true" style={{ fontSize: 28, marginBottom: 8 }}>🎵</div>
-        <div style={{ fontSize: "var(--ex-body-size)", fontWeight: 600, color: "var(--color-streak)", fontFamily: "var(--font-body)" }}>Ord</div>
+        <div style={{ fontSize: "var(--ex-body-size)", fontWeight: 600, color: "var(--text)", fontFamily: "var(--font-body)" }}>Ord</div>
         <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 4, fontFamily: "var(--font-body)", lineHeight: 1.4 }}>Hør et ord,<br />velg norsk</div>
       </button>
       <button onClick={startSetning} disabled={!isOnline} className="press" style={{ flex: 1, padding: "20px 12px", background: isOnline ? "var(--color-info-bg)" : "var(--surface)", border: `2px solid ${isOnline ? "var(--color-info)" : "var(--border)"}`, borderRadius: 18, cursor: isOnline ? "pointer" : "not-allowed", textAlign: "center", opacity: isOnline ? 1 : 0.5 }}>
         <div aria-hidden="true" style={{ fontSize: 28, marginBottom: 8 }}>🎙️</div>
-        <div style={{ fontSize: "var(--ex-body-size)", fontWeight: 600, color: "var(--color-info)", fontFamily: "var(--font-body)" }}>Setning</div>
+        <div style={{ fontSize: "var(--ex-body-size)", fontWeight: 600, color: "var(--text)", fontFamily: "var(--font-body)" }}>Setning</div>
         <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 4, fontFamily: "var(--font-body)", lineHeight: 1.4 }}>Hør AI-setning,<br />velg norsk</div>
       </button>
     </div>
@@ -229,7 +231,7 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
           { label: GAME_TEXT.percent, value: `${pct}%`, tone: "accent" },
         ]}
         primary={{ label: BUTTON_TEXT.playAgain, onClick: () => restart(gameMode) }}
-        secondary={{ label: "Bytt modus", onClick: () => { setPhase("mode"); setLoadError(false); setIdx(0); setScore(0); setWrong(0); setSelected(null); lockedRef.current = false; } }}
+        secondary={{ label: "Bytt modus", onClick: () => { setPhase("mode"); setLoadError(""); setIdx(0); setScore(0); setWrong(0); setSelected(null); lockedRef.current = false; } }}
       />
     ));
   }

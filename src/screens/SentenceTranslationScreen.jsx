@@ -1,4 +1,4 @@
-import { proxyFetch } from "../api.js";
+import { proxyFetch, apiErrorText } from "../api.js";
 import { SpeakButton } from "../components/AudioControls.jsx";
 import { useState, useRef, useEffect } from "react";
 import { shuffle, logDailyAnswer, logSentenceAnswer, loadUserProfile } from "../utils.jsx";
@@ -10,6 +10,8 @@ import {
   instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
 import { checkAgainstKeys } from "./sentence-check.js";
+
+const NO_HINT_MSG = "Fikk ikke svar. Prøv igjen.";
 
 function levelInstructions(level) {
   const l = level || "A1/A2";
@@ -63,6 +65,7 @@ export default function SentenceTranslationScreen({
   const [explanation, setExplanation] = useState("");
   const [aiHint, setAiHint] = useState(null);
   const [aiHintLoading, setAiHintLoading] = useState(false);
+  const [aiHintError, setAiHintError] = useState("");
   const [stats, setStats] = useState({ correct: 0, wrong: 0 });
   const [secondInput, setSecondInput] = useState("");
   const [done, setDone] = useState(false);
@@ -124,6 +127,7 @@ export default function SentenceTranslationScreen({
     hintAbortRef.current = controller;
     setAiHintLoading(true);
     setAiHint(null);
+    setAiHintError("");
     try {
       const res = await proxyFetch({
           model: "claude-haiku-4-5-20251001",
@@ -137,8 +141,12 @@ export default function SentenceTranslationScreen({
       const data = await res.json();
       const text = data.content?.find(b => b.type === "text")?.text || "";
       const match = text.match(/\{[\s\S]*?\}/);
-      if (match) setAiHint(JSON.parse(match[0]));
-    } catch {}
+      if (res.ok === false) setAiHintError(apiErrorText(data, res.status));
+      else if (match) setAiHint(JSON.parse(match[0]));
+      else setAiHintError(NO_HINT_MSG);
+    } catch {
+      if (!controller.signal.aborted) setAiHintError(NO_HINT_MSG);
+    }
     setAiHintLoading(false);
   };
 
@@ -175,7 +183,7 @@ export default function SentenceTranslationScreen({
   const next = () => {
     if (idx + 1 >= sentences.length) { setDone(true); return; }
     setIdx(i => i + 1);
-    setInput(""); setSecondInput(""); setChecked(false); setResult(""); setCorrectFr(""); setExplanation(""); setAiHint(null); setAiHintLoading(false);
+    setInput(""); setSecondInput(""); setChecked(false); setResult(""); setCorrectFr(""); setExplanation(""); setAiHint(null); setAiHintLoading(false); setAiHintError("");
     setTimeout(() => inputRef.current?.focus(), 100);
   };
 
@@ -188,9 +196,10 @@ export default function SentenceTranslationScreen({
   );
 
   if (error) return (
-    <ExerciseFrame {...frameProps} primary={null}>
+    <ExerciseFrame {...frameProps}
+      primary={error === "parse" || error === "network" ? { label: BUTTON_TEXT.tryAgain, onClick: () => { setError(""); setLoading(true); fetchSentences(); } } : null}>
       <EmptyState message={error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør «Dagens fem gloser» for å lære dine første ord."
-        : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
+        : error === "offline" ? "Du er ikke på nett."
         : "Kunne ikke hente setninger. Prøv igjen."} />
       <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>
     </ExerciseFrame>
@@ -262,7 +271,7 @@ export default function SentenceTranslationScreen({
 
       {retry.stage === "done" && (retry.result === "close" || retry.result === "wrong") && (
         <FeedbackBox kind={retry.result} effectKey={effectKey}>
-          {explanation && <div style={{ fontSize: "var(--ex-small-size)", fontWeight: 500 }}>{explanation}</div>}
+          {explanation && explanation.split(" · ").map((line, i) => <div key={i} style={{ fontSize: "var(--ex-small-size)", fontWeight: 500 }}>{line}</div>)}
           <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{shownInput}</AnswerLine>
           <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
             <SpeakableWord text={correctFr} speak={speak}>{correctFr}</SpeakableWord>
@@ -272,6 +281,7 @@ export default function SentenceTranslationScreen({
             <SpeakButton onClick={() => speak(correctFr, 0.4)} slow />
           </div>
           {!aiHint && !aiHintLoading && <button onClick={() => fetchAiHint(current?.no, correctFr, shownInput, explanation)} className="ex-btn press" style={{ background: "none", border: "1px solid var(--border)", borderRadius: "var(--radius-control)", padding: "7px 14px", minHeight: 44, fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", cursor: "pointer", fontFamily: "var(--font-body)" }}>💡 Få tilbakemelding</button>}
+          {aiHintError && !aiHintLoading && <div role="alert" style={{ fontSize: "var(--ex-small-size)" }}>{aiHintError}</div>}
           <AiHintBlock loading={aiHintLoading} hint={aiHint} />
         </FeedbackBox>
       )}
@@ -281,7 +291,7 @@ export default function SentenceTranslationScreen({
 
 function AiHintBlock({ loading, hint }) {
   if (!loading && !hint) return null;
-  const text = { fontSize: "var(--ex-small-size)", color: "var(--text)", lineHeight: "var(--ex-line)" };
+  const text = { fontSize: "var(--ex-body-size)", color: "var(--text)", lineHeight: "var(--ex-line)" };
   return (
     <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--border)", textAlign: "left" }}>
       {loading ? (
@@ -293,8 +303,8 @@ function AiHintBlock({ loading, hint }) {
           )}
           {hint.huskeregel && (
             <>
-              <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", letterSpacing: 1, marginBottom: 4 }}>Huskeregel</div>
-              <div style={{ ...text, fontStyle: "italic" }}>{hint.huskeregel}</div>
+              <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontWeight: 600, marginBottom: 4 }}>Huskeregel</div>
+              <div style={text}>{hint.huskeregel}</div>
             </>
           )}
         </>

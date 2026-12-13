@@ -185,9 +185,9 @@ export default function GenerertFlervalgScreen({
     <ExerciseFrame {...frameProps}
       primary={error === "parse" || error === "network" ? { label: BUTTON_TEXT.tryAgain, onClick: () => { setError(""); setLoading(true); fetchQuestions(); } } : undefined}>
       <EmptyState message={error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør «Dagens fem gloser» for å lære dine første ord."
-        : error === "too-few" ? `Du trenger minst ${MIN_WORDS} ord i ordbanken for denne øvelsen. Gjør noen Dagens øvelser først.`
-        : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
-        : error === "parse" ? "Claude klarte ikke å generere oppgaver denne gangen. Prøv igjen — det hjelper av og til å prøve på nytt."
+        : error === "too-few" ? `Du trenger minst ${MIN_WORDS} ord. Gjør Dagens gloser først.`
+        : error === "offline" ? "Du er ikke på nett."
+        : error === "parse" ? "Klarte ikke å lage oppgaver. Prøv igjen."
         : "Nettverksfeil. Sjekk forbindelsen og prøv igjen."} />
       <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>
     </ExerciseFrame>
@@ -233,12 +233,14 @@ export default function GenerertFlervalgScreen({
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, width: "100%" }}>
             {current.options.map((opt, i) => {
               const mark = opt === current.correct ? "correct" : opt === selected ? "wrong" : null;
+              // Once answered, a foreign option is no longer a choice but a word to hear.
+              const Option = answerLang === langCode ? "div" : "button";
               return (
-                <button key={i} lang={answerLang} className="ex-option" data-mark={mark || undefined} disabled
-                  style={{ cursor: "default", color: "var(--text)", ...(mark && { background: `var(--fb-${mark}-bg)`, borderColor: `var(--fb-${mark}-border)`, fontWeight: 600 }) }}>
+                <Option key={i} lang={answerLang} className="ex-option" data-mark={mark || undefined} disabled={Option === "button" || undefined}
+                  style={{ cursor: "default", color: "var(--text)", textAlign: "center", minWidth: 0, overflowWrap: "break-word", ...(mark && { background: `var(--fb-${mark}-bg)`, borderColor: `var(--fb-${mark}-border)`, fontWeight: 600 }) }}>
                   {mark && <span style={{ color: `var(--fb-${mark})`, marginRight: 6, display: "inline-flex", verticalAlign: "middle" }}><FeedbackIcon kind={mark} /></span>}
-                  {opt}
-                </button>
+                  {Option === "div" ? <SpeakableWord text={opt} speak={speak} /> : opt}
+                </Option>
               );
             })}
           </div>

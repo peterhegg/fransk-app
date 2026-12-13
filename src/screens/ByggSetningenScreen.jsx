@@ -250,7 +250,7 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
   // ── Error ─────────────────────────────────────────────────────────────────
   if (phase === "error") return (
     <ExerciseFrame {...frameProps} primary={{ label: BUTTON_TEXT.tryAgain, onClick: restart }}>
-      <EmptyState icon="📡" message="Kunne ikke laste setninger. Sjekk nettverkstilkoblingen og prøv igjen." />
+      <EmptyState icon="📡" message="Fikk ikke laget setninger. Sjekk nettet." />
       <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>
     </ExerciseFrame>
   );
@@ -311,7 +311,7 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
             transition: "border-color 0.2s, background 0.2s",
           }}>
             {placedTiles.length === 0 && !checked && (
-              <span lang="no" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontStyle: "italic" }}>Trykk ord nedenfor…</span>
+              <span lang="no" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Trykk på ordene.</span>
             )}
             {placedTiles.map((tile, i) => (
               <span
@@ -332,18 +332,18 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
             ))}
           </div>
           {!checked && placedTiles.length > 1 && (
-            <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontStyle: "italic" }}>
-              Dra for å flytte ord · trykk for å fjerne
+            <div style={{ fontSize: "var(--ex-small-size)", lineHeight: 1.4, color: "var(--text-subtle)" }}>
+              Dra for å flytte. Trykk for å fjerne.
             </div>
           )}
 
           {checked && (
             <FeedbackBox kind={isCorrect ? "correct" : "wrong"} effectKey={idx}>
-              {!isCorrect && (
+              {!isCorrect ? (
                 <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
                   {buildFrench ? <SpeakableWord text={targetText} speak={speak} rate={0.8} /> : <span lang="no">{targetText}</span>}
                 </AnswerLine>
-              )}
+              ) : buildFrench ? <SpeakableWord text={targetText} speak={speak} rate={0.8} /> : null}
             </FeedbackBox>
           )}
 
