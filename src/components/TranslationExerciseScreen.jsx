@@ -1,7 +1,7 @@
 import { AutoPlayToggle, SpeakButton } from "./AudioControls.jsx";
 import { useState, useRef, useEffect } from "react";
 import { MASTERY_POINTS } from "../constants.js";
-import { langCode } from "../content.js";
+import { langCode, langNameNo } from "../content.js";
 import { checkQuizAnswer, updateWordPoints, incrementAnswerCount, scheduleNext, logDailyAnswer, logVocabSession, logWordAnswer, selectExerciseWords, getWordTier } from "../utils.jsx";
 import BottomNav from "./BottomNav.jsx";
 import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.jsx";
@@ -145,7 +145,7 @@ export default function TranslationExerciseScreen({
   );
   const targetWord = <SpeakableWord text={card.fr} speak={speak}><PromptText>{card.fr}</PromptText></SpeakableWord>;
   const answerLang = isReverse ? langCode : "no";
-  const placeholder = isReverse ? "Skriv på målspråket…" : "Skriv på norsk…";
+  const placeholder = isReverse ? `Skriv på ${langNameNo}…` : "Skriv på norsk…";
   const shownInput = retry.usedRetry ? retry.secondInput : input;
   const effectKey = `${cardKey}|${retry.stage}`;
 
