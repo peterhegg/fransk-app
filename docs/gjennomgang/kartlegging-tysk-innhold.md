@@ -1,6 +1,6 @@
 # Kartlegging: tysk innhold mot fransk
 
-Dato: 2026-12-13. Grunnlag: `gjennomgang` (28e53a7). Kun lesing.
+Dato: 2026-12-13. Grunnlag: `gjennomgang` (28e53a7). Punkt 1–5 viser tilstanden **før** retting. Status står i punkt 6–8. Videre plan: `tysk-senere.md`.
 
 ## 1. Sammenligning
 
@@ -80,3 +80,41 @@ Forslag: T0–T7. T8 sist eller utsett (skrudd av som standard).
 1. Verbkort på tysk: bytte `ich / wir / sie` til `ich / du / er`? (Anbefalt. Endrer hva du øver på.)
 2. Mål på tysk: bare de 7 nye med faste lister? (Anbefalt.) Eller også de 29 AI-målene (uten franske emner som Houellebecq og Paris)?
 3. Huskehjelp på tysk (T8): nå eller senere? (Anbefalt: senere.)
+
+## 6. Gjort
+
+Peter 2026-12-13: «Bare rett først». Han vil ikke lære tysk nå.
+
+- Lydskriftstil for tysk (T0) i `docs/fonetikk-stil.md`.
+- De 802 ordene (T1): lydskrift, stavemåte, norske glosser og former. Skrevet av én subagent, gransket av en annen. Verbkort er nå `ich / du / er`.
+- AI-prompter (T2): ber om sveitsisk standardtysk, ingen dialekt, ingen franske eksempler.
+- Grammatikkteori på tysk viser «kommer senere», ikke fransk. De franske leksjonene er flyttet ordrett til `fr_grammar_lessons.js`.
+- Tour-kommentar styres av språkfilen. Fortsatt skjult på tysk.
+- Ingen migrering av lagrede tyske ord: Peter har ingen.
+
+## 7. Venter på Peters ja
+
+T3–T8 i punkt 4 (flere temaer, teori, ordlister, Futur/Konjunktiv II, Tour-kommentar, huskehjelp) og punkt 5, spørsmål 2 og 3. Spørsmål 1 er besvart: ja.
+
+## 8. Usikre ord (ikke endret)
+
+Ingen av dem haster. Sjekk dem før Peter begynner med tysk.
+
+| Ord i appen | Tvilen |
+|---|---|
+| setzen «å legge» | Betyr oftest «å sette» |
+| fertig machen | Skrivemåte, og krever et objekt |
+| wirken «å synes» | «å virke» er sikkert, «å synes» tvilsomt |
+| anrufen «å kalle» | Betyr å ringe |
+| falsch «am falschesten» | Sjelden form |
+| Ich rufe an im Auftrag von | Ordstillingen er muntlig |
+| Zmorge, Zmittag, Znacht | Kjønn: både der og das brukes |
+| Natel | Gammelt sveitsisk ord for mobil |
+| Kassenbon | I Sveits heller Quittung |
+| Hin- und Rückfahrt | I Sveits heller Retourbillett |
+| Flachfahrer | Heller Rouleur |
+| Tacho (sykkelcomputer) | Heller Velocomputer |
+| Windstaffel | Windkante er like vanlig |
+| Zeitlimit | Fagordet er Karenzzeit |
+| Preis der Kampfeslust | Trolig direkte oversettelse |
+| abreissen lassen | Enklere for nybegynner: zurückfallen |
