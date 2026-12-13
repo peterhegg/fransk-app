@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motionAllowed } from "./frame/effects.js";
 import { ORDMESTER_GOALS } from "../content.js";
 import { loadOrdmesterGoals, loadMasteryLog, touchMasteryCount, todayStr, dateStr } from "../utils.jsx";
 
@@ -194,7 +195,7 @@ export default function OrdmesterTeller({ masteredCount, onEdit }) {
   useEffect(() => {
     let frame;
     const target = masteredCount;
-    let current = 0;
+    let current = motionAllowed() ? 0 : target;
     const step = () => {
       current = Math.min(current + Math.max(1, Math.ceil((target - current) / 12)), target);
       setDisplayed(current);

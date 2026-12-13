@@ -22,10 +22,12 @@ import { installSystemBars } from "./system-bars.js";
 import ErrorBoundary, { installGlobalErrorLog } from "./components/ErrorBoundary.jsx";
 import { loadActiveLangId } from "./languages/index.js";
 import { loadUserProfile, applyReadingMode } from "./utils.jsx";
+import { applyEffectsMode } from "./components/frame/effects.js";
 
 // Theme the document for the active language (CSS [data-lang="…"]).
 document.documentElement.setAttribute("data-lang", loadActiveLangId());
 applyReadingMode(loadUserProfile().readingMode);
+applyEffectsMode(loadUserProfile());
 installSystemBars();
 
 // The service worker calls skipWaiting()/clients.claim() immediately on

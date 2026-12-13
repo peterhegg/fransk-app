@@ -1,6 +1,7 @@
 // Locks the dyslexia rules that live in the shared stylesheet.
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
+import { motionAllowed, applyEffectsMode } from "./components/frame/effects.js";
 
 const css = readFileSync("src/design-system.css", "utf8");
 
@@ -26,5 +27,26 @@ describe("dyslexia rules in design-system.css", () => {
     expect(rem("xs") * 16).toBeGreaterThanOrEqual(13);
     expect(rem("sm") * 16).toBeGreaterThanOrEqual(15);
     expect(rem("base") * 16).toBeGreaterThanOrEqual(16);
+  });
+});
+
+describe("animation switch", () => {
+  afterEach(() => { vi.unstubAllGlobals(); document.documentElement.removeAttribute("data-fx"); });
+
+  it("stops movement when the switch is off", () => {
+    expect(motionAllowed({ fxAnimation: false })).toBe(false);
+    applyEffectsMode({ fxAnimation: false });
+    expect(document.documentElement.getAttribute("data-fx")).toBe("off");
+    expect(css).toContain(':root[data-fx="off"] *');
+  });
+
+  it("stops movement when the phone asks for reduced motion", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: true }));
+    expect(motionAllowed({ fxAnimation: true })).toBe(false);
+  });
+
+  it("allows movement otherwise", () => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    expect(motionAllowed({ fxAnimation: true })).toBe(true);
   });
 });

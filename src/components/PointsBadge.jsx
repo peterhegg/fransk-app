@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLatest } from "../hooks/useLatest.js";
+import { motionAllowed } from "./frame/effects.js";
 import { MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
 
 const TRICOLORE = ["#002395", "#FFFFFF", "#ED2939", "#FFD700", "#002395", "#ED2939", "#FFFFFF", "#FFD700"];
@@ -11,6 +12,7 @@ export function Fireworks({ onDone }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
+    if (!motionAllowed()) { onDoneRef.current?.(); return; }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -90,6 +92,7 @@ export function ConfettiBurst({ onDone }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
+    if (!motionAllowed()) { onDoneRef.current?.(); return; }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");

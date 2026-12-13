@@ -545,6 +545,16 @@ button, input, select, textarea {
 }
 
 
+/* Animation switch off in the profile: same as reduced motion. */
+:root[data-fx="off"] *, :root[data-fx="off"] *::before, :root[data-fx="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-delay: 0s !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+
 /* ── Hjem (home) ─────────────────────────────────────────────────── */
 .home-pad { padding: 0 var(--space-5); }
 .home-card {

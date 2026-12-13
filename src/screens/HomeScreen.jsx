@@ -11,6 +11,7 @@ import SortableList from "../components/SortableList.jsx";
 import ExitConfirm from "../components/frame/ExitConfirm.jsx";
 import { useBackHandler } from "../components/frame/backGuard.js";
 import { todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, DEFAULT_PROFILE, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, getOrCreateWidgetUUID, applyReadingMode } from "../utils.jsx";
+import { motionAllowed, applyEffectsMode } from "../components/frame/effects.js";
 import { PROXY_URL } from "../constants.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { IcoArrow, IcoUser, IcoSearch, IcoMoon, IcoSun } from "../components/Icons.jsx";
@@ -706,7 +707,7 @@ export function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, o
         <div style={{ marginBottom: 18, background: "var(--bg)", borderRadius: 14, padding: "12px 14px" }}>
           <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>TILBAKEMELDING VED SVAR</div>
           {[
-            { key: "fxAnimation", label: "Animasjon", sub: "Glimt ved rett, liten risting ved feil" },
+            { key: "fxAnimation", label: "Animasjon", sub: "Glimt, risting, konfetti og puls" },
             { key: "fxSound", label: "Lyd", sub: "Kort lyd. Stille mens ord leses opp" },
             { key: "fxVibration", label: "Vibrasjon", sub: canVibrate() ? "Kort vibrasjon" : "Støttes ikke på denne enheten" },
           ].map(f => (
@@ -853,7 +854,7 @@ export function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, o
       </div>
 
       <div style={{ padding: "12px 16px 24px", flexShrink: 0, borderTop: "1px solid var(--border)", display: "flex", flexDirection: "column", gap: 8 }}>
-        <button onClick={() => { saveUserProfile(profile); applyReadingMode(profile.readingMode); syncPushSubscription(); onSave(profile); }}
+        <button onClick={() => { saveUserProfile(profile); applyReadingMode(profile.readingMode); applyEffectsMode(profile); syncPushSubscription(); onSave(profile); }}
           style={{ width: "100%", background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontSize: 14, fontWeight: 600, padding: "12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
           Lagre profil
         </button>
@@ -882,7 +883,7 @@ function ConfettiBlast({ streak, onDone }) {
   const COLORS = ["#FFD700","#FF6B6B","#4ECDC4","#45B7D1","#96CEB4","#FFEAA7","#DDA0DD","#FF8C42","#6C5CE7","#00B894","#FD79A8","#FDCB6E"];
   const EMOJIS = ["⭐","🌟","✨","💫","🎊","🎉","🏅","🎯","🌸","💥"];
 
-  const [pieces] = useState(() => [
+  const [pieces] = useState(() => !motionAllowed() ? [] : [
     ...Array.from({ length: 44 }, (_, i) => {
       const angle = (Math.PI * 2 * i) / 44 + (Math.random() - 0.5) * 0.4;
       const speed = 90 + Math.random() * 200;
