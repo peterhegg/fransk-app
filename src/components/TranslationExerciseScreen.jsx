@@ -2,6 +2,7 @@ import { AutoPlayToggle, SpeakButton } from "./AudioControls.jsx";
 import { useState, useRef, useEffect } from "react";
 import { MASTERY_POINTS } from "../constants.js";
 import { langCode } from "../content.js";
+import { getActiveLang } from "../languages/index.js";
 import { checkQuizAnswer, updateWordPoints, incrementAnswerCount, scheduleNext, logDailyAnswer, logVocabSession, logWordAnswer, selectExerciseWords, getWordTier } from "../utils.jsx";
 import BottomNav from "./BottomNav.jsx";
 import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.jsx";
@@ -31,6 +32,7 @@ export default function TranslationExerciseScreen({
   const [fireworksDone, setFireworksDone] = useState(false);
   const [tierPopDone, setTierPopDone] = useState(false);
   const inputRef = useRef(null);
+  const langName = getActiveLang().label.toLowerCase();
 
   const total = stats.correct + stats.wrong + queue.length;
   const done = stats.correct + stats.wrong;
@@ -140,7 +142,7 @@ export default function TranslationExerciseScreen({
         <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "32px 40px", textAlign: "center", width: "100%", maxWidth: 340, boxShadow: "var(--shadow-md)" }}>
           {isReverse ? (
             <>
-              <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 2, marginBottom: 10 }}>Oversett til fransk</div>
+              <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 2, marginBottom: 10 }}>Oversett til {langName}</div>
               <div style={{ fontSize: 34, color: "var(--text)", marginBottom: 8, fontFamily: "var(--font-display)" }}>{card.no}</div>
             </>
           ) : (
@@ -164,8 +166,12 @@ export default function TranslationExerciseScreen({
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => e.key === "Enter" && submit()}
               onFocus={handleFocus}
-              placeholder={isReverse ? "Skriv på målspråket..." : "Skriv norsk oversettelse..."}
+              placeholder={isReverse ? `Skriv på ${langName}...` : "Skriv norsk oversettelse..."}
               lang={isReverse ? langCode : "no"}
+              autoCapitalize="off"
+              autoCorrect="off"
+              autoComplete="off"
+              spellCheck={false}
               className="input-glow"
               style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 16, padding: "14px 16px", outline: "none", textAlign: "center" }}
             />

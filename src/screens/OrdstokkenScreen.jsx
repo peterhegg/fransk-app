@@ -154,9 +154,9 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
           </div>
           <div style={{ display: "flex", gap: 12 }}>
             {[
-              { label: "Riktige", val: score, color: "#34d399" },
+              { label: "Riktige", val: score, color: "var(--color-success)" },
               { label: "Totalt", val: rounds.length, color: "var(--cream)" },
-              { label: "Prosent", val: `${pct}%`, color: "#818cf8" },
+              { label: "Prosent", val: `${pct}%`, color: "var(--text)" },
             ].map(s => (
               <div key={s.label} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "16px 18px", textAlign: "center", minWidth: 80 }}>
                 <div style={{ fontSize: 24, fontWeight: 700, color: s.color, fontFamily: "var(--font-body)" }}>{s.val}</div>
@@ -165,7 +165,7 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
             ))}
           </div>
           <div style={{ display: "flex", gap: 12 }}>
-            <button onClick={restart} style={{ padding: "14px 28px", background: "var(--cream)", color: "#1a1209", border: "none", borderRadius: 14, fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-body)" }}>Spill igjen</button>
+            <button onClick={restart} style={{ padding: "14px 28px", background: "var(--cream)", color: "var(--on-accent)", border: "none", borderRadius: 14, fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-body)" }}>Spill igjen</button>
             <button onClick={onBack} style={{ padding: "14px 28px", background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 14, fontSize: 15, cursor: "pointer", fontFamily: "var(--font-body)" }}>Hjem</button>
           </div>
         </div>
@@ -191,10 +191,10 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
 
       {/* Header */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "56px 20px 12px" }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)" }}>
+        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
           ← Avslutt
         </button>
-        <span style={{ fontSize: 13, color: "#34d399", fontFamily: "var(--font-body)", fontWeight: 600 }}>{score}/{rounds.length}</span>
+        <span style={{ fontSize: 13, color: "var(--color-success)", fontFamily: "var(--font-body)", fontWeight: 600 }}>{score}/{rounds.length}</span>
       </div>
 
       {/* Progress */}
@@ -224,8 +224,8 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
         <div style={{
           minHeight: 60,
           borderRadius: 16,
-          border: `2px solid ${checked ? (isCorrect ? "#34d399" : "#f87171") : "var(--border)"}`,
-          background: checked ? (isCorrect ? "rgba(52,211,153,0.08)" : "rgba(248,113,113,0.08)") : "rgba(230,211,168,0.04)",
+          border: `2px solid ${checked ? (isCorrect ? "var(--color-success-border)" : "var(--color-error-border)") : "var(--border)"}`,
+          background: checked ? (isCorrect ? "var(--color-success-bg)" : "var(--color-error-bg)") : "rgba(230,211,168,0.04)",
           padding: "10px 12px",
           display: "flex",
           flexWrap: "wrap",
@@ -242,9 +242,9 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
               key={letter.id}
               onClick={() => handleRemove(letter.id)}
               style={{
-                width: 36, height: 40, borderRadius: 8, border: "none",
-                background: checked ? (isCorrect ? "rgba(52,211,153,0.2)" : "rgba(248,113,113,0.2)") : "rgba(230,211,168,0.15)",
-                color: checked ? (isCorrect ? "#34d399" : "#f87171") : "var(--cream)",
+                width: 44, height: 48, borderRadius: 8, border: "none",
+                background: checked ? (isCorrect ? "var(--color-success-bg)" : "var(--color-error-bg)") : "var(--accent-bg)",
+                color: checked ? (isCorrect ? "var(--color-success)" : "var(--color-error)") : "var(--cream)",
                 fontSize: 18, fontFamily: "var(--font-body)", fontWeight: 700,
                 cursor: checked ? "default" : "pointer",
               }}
@@ -255,8 +255,8 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
         </div>
 
         {checked && (
-          <div style={{ marginTop: 10, padding: "10px 14px", background: isCorrect ? "rgba(52,211,153,0.08)" : "rgba(248,113,113,0.08)", borderRadius: 12 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: isCorrect ? "#34d399" : "#f87171", fontFamily: "var(--font-body)" }}>
+          <div style={{ marginTop: 10, padding: "10px 14px", background: isCorrect ? "var(--color-success-bg)" : "var(--color-error-bg)", borderRadius: 12 }}>
+            <div style={{ fontSize: 13, fontWeight: 600, color: isCorrect ? "var(--color-success)" : "var(--color-error)", fontFamily: "var(--font-body)" }}>
               {isCorrect ? `✓ Riktig! — ${current.word.fr}` : `✗ Riktig svar: ${current.word.fr}`}
             </div>
           </div>
@@ -296,7 +296,7 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
         ) : (
           <button
             onClick={handleNext}
-            style={{ flex: 1, padding: "15px", background: "var(--cream)", color: "#1a1209", border: "none", borderRadius: 14, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "var(--font-body)", boxShadow: "0 4px 20px rgba(0,0,0,0.3)" }}
+            style={{ flex: 1, padding: "15px", background: "var(--cream)", color: "var(--on-accent)", border: "none", borderRadius: 14, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "var(--font-body)", boxShadow: "0 4px 20px rgba(0,0,0,0.3)" }}
           >
             {idx + 1 >= rounds.length ? "Se resultat" : "Neste →"}
           </button>

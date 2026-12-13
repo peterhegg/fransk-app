@@ -6,12 +6,14 @@ import BottomNav from "../components/BottomNav.jsx";
 import { GameHeader, GameProgress, GameResult, LoadingState, Chip, Dock, PrimaryButton, GhostButton } from "../components/GameUI.jsx";
 import AiFeedback from "../components/AiFeedback.jsx";
 
+const TILE_SIZE = { minWidth: 44, minHeight: 44 };
+
 function levelInstructions(level) {
   const l = level || "A1/A2";
   if (l === "A1") return "Maks 5 ord per setning. Kun presens, enkle pronomen.";
   if (l === "A1/A2") return "Maks 7 ord per setning. Presens, enkel negasjon.";
-  if (l === "A2") return "Maks 8 ord. Presens og passé composé.";
-  return "7-10 ord. Passé composé og enkle konjunksjoner.";
+  if (l === "A2") return "Maks 8 ord. Presens og perfektum.";
+  return "7-10 ord. Perfektum og enkle konjunksjoner.";
 }
 
 async function fetchBuildSentences(words, grammarWords, direction = "no-fr", signal) {
@@ -25,7 +27,7 @@ async function fetchBuildSentences(words, grammarWords, direction = "no-fr", sig
   const count = 7;
   const buildFrench = direction === "no-fr";
 
-  const prompt = `${lang.nameEn} sentence-building exercise for Norwegian ${lvl} learner${profile.dysleksi ? " (dyslexia)" : ""}.
+  const prompt = `${lang.promptName || lang.nameEn} sentence-building exercise for Norwegian ${lvl} learner${profile.dysleksi ? " (dyslexia)" : ""}.
 WORDS: ${wordList}
 Make ${count} sentences (${levelInstructions(lvl)}).
 ${buildFrench
@@ -211,8 +213,8 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
           background: "var(--surface)", border: "1px solid var(--cream)", borderRadius: 18,
           padding: "20px 22px", textAlign: "left", cursor: "pointer",
         }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 500, color: "var(--cream)", marginBottom: 4 }}>🇳🇴 → 🇫🇷 Fra norsk</div>
-          <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>Se den norske setningen, bygg den {lang.label.toLowerCase()}.</div>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 500, color: "var(--cream)", marginBottom: 4 }}>🇳🇴 → {lang.flag} Fra norsk</div>
+          <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>Se setningen på norsk, bygg den på {lang.label.toLowerCase()}.</div>
         </button>
 
         <button onClick={() => chooseDirection("fr-no")} className="press" style={{
@@ -220,8 +222,8 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
           background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18,
           padding: "20px 22px", textAlign: "left", cursor: "pointer",
         }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 500, color: "var(--text)", marginBottom: 4 }}>🇫🇷 → 🇳🇴 Fra fransk</div>
-          <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>Se den {lang.label.toLowerCase()} setningen, bygg den norske.</div>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 500, color: "var(--text)", marginBottom: 4 }}>{lang.flag} → 🇳🇴 Fra {lang.label.toLowerCase()}</div>
+          <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>Se setningen på {lang.label.toLowerCase()}, bygg den på norsk.</div>
         </button>
       </div>
       {nav}
@@ -238,7 +240,7 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
       <div style={{ fontSize: 16, color: "var(--text)", fontFamily: "var(--font-display)", textAlign: "center" }}>Kunne ikke laste setninger</div>
       <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center" }}>Sjekk nettverkstilkoblingen og prøv igjen.</div>
       <PrimaryButton onClick={restart}>Prøv igjen</PrimaryButton>
-      <GhostButton onClick={onBack} style={{ fontSize: 13, padding: "10px 20px" }}>Tilbake</GhostButton>
+      <GhostButton onClick={onBack} style={{ fontSize: 13, padding: "10px 20px", minHeight: 44 }}>Tilbake</GhostButton>
     </div>
   );
 
@@ -284,7 +286,7 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
             {sourceText}
           </div>
           {!buildFrench && (
-            <button onClick={() => speak(current.fr, 0.8)} className="press" style={{ flexShrink: 0, background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "8px 12px", fontSize: 16, cursor: "pointer", color: "var(--cream)" }}>🔊</button>
+            <button onClick={() => speak(current.fr, 0.8)} className="press" style={{ flexShrink: 0, background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "8px 12px", minWidth: 44, minHeight: 44, fontSize: 16, cursor: "pointer", color: "var(--cream)" }}>🔊</button>
           )}
         </div>
       </div>
@@ -319,7 +321,7 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
             >
               <Chip
                 tone={checked ? (isCorrect ? "correct" : "wrong") : "active"}
-                style={{ cursor: checked ? "default" : "grab" }}
+                style={{ ...TILE_SIZE, cursor: checked ? "default" : "grab" }}
               >
                 {tile.word}
               </Chip>
@@ -350,6 +352,7 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
             <AiFeedback
               isOnline={isOnline}
               resetKey={`bygg-${idx}`}
+              style={{ minHeight: 44 }}
               buildPrompt={() => buildFrench
                 ? `Norsk elev bygde en ${lang.label.toLowerCase()} setning feil.\nNorsk: "${current?.no}"\nKorrekt ${lang.label.toLowerCase()}: "${current?.fr}"\nEleven bygde: "${builtSentence}"\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt — feil ordstilling, bøying eller ordvalg for akkurat denne setningen. Gi én huskeregel knyttet til strukturen her.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`
                 : `Norsk elev oversatte en ${lang.label.toLowerCase()} setning til norsk feil.\n${lang.label}: "${current?.fr}"\nKorrekt norsk: "${current?.no}"\nEleven bygde: "${builtSentence}"\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt med oversettelsen — feil ordstilling, bøying eller ordvalg. Gi én huskeregel knyttet til denne setningen.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`}
@@ -362,7 +365,7 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
       <div style={{ padding: "0 20px 120px" }}>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {unplacedTiles.map(tile => (
-            <Chip key={tile.id} tone="idle" onClick={() => handlePlace(tile)}>
+            <Chip key={tile.id} tone="idle" onClick={() => handlePlace(tile)} style={TILE_SIZE}>
               {tile.word}
             </Chip>
           ))}
