@@ -41,8 +41,8 @@ export const OPTIONAL = {
 const SHARED_GOALS = ["core", "everyday", "tdf"];
 const MODE_IMAGE_KEYS = ["dagens-glose", "glose", "dagens-grammatikk", "grammatikk-ovelse", "teksthjelp", "fri"];
 // Exercises that exist in only some languages, on purpose.
-// tour-kommentar: the commentator lines are hand-written French only.
-const LANGUAGE_ONLY = { intervju: ["fr"], "tour-kommentar": ["fr"] };
+// tour-kommentar, kommentator: the commentator lines are hand-written French only.
+const LANGUAGE_ONLY = { intervju: ["fr"], "tour-kommentar": ["fr"], kommentator: ["fr"] };
 
 describe.each(langs)("språkfil %s", (id, L) => {
   it("har alle påkrevde felt med riktig type", () => {
