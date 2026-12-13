@@ -8,25 +8,16 @@ const ROUNDS = 10;
 const MIN_LEN = 4;
 const MAX_LEN = 11;
 
-const ARTICLE_RE = {
-  fr:     /^(le |la |les |l'|un |une )/i,
-  "de-CH": /^(der |die |das |ein |eine )/i,
-};
-const WORD_CHAR_RE = {
-  fr:     /^[a-záàâäéèêëíìîïóòôöúùûüç]+$/,
-  "de-CH": /^[a-zäöüß]+$/,
-};
-
-function getBase(fr, langId) {
-  return fr.replace(ARTICLE_RE[langId] || ARTICLE_RE.fr, "").trim();
+function getBase(fr, lang) {
+  return fr.replace(lang.articlePattern, "").trim();
 }
 
-function eligible(word, langId) {
-  const base = getBase(word.fr, langId);
+function eligible(word, lang) {
+  const base = getBase(word.fr, lang);
   return (
     !base.includes(" ") && !base.includes("/") &&
     base.length >= MIN_LEN && base.length <= MAX_LEN &&
-    (WORD_CHAR_RE[langId] || WORD_CHAR_RE.fr).test(base.toLowerCase())
+    lang.wordLetterPattern.test(base.toLowerCase())
   );
 }
 
@@ -41,16 +32,15 @@ function scramble(word) {
   return result;
 }
 
-function buildRounds(words, langId) {
-  const pool = words.filter(w => eligible(w, langId));
+function buildRounds(words, lang) {
+  const pool = words.filter(w => eligible(w, lang));
   if (pool.length < 3) return null;
   const chosen = shuffle(pool).slice(0, ROUNDS);
-  const lang = getActiveLang();
-  const nouns = langId === "de-CH"
+  const nouns = lang.capitalizeNouns
     ? germanNouns([...words, ...Object.values(lang.staticVocab).filter(Array.isArray).flat()])
     : null;
   return chosen.map((w, i) => {
-    const stored = getBase(w.fr, langId);
+    const stored = getBase(w.fr, lang);
     const base = nouns && isGermanNoun(w, nouns) ? capitalise(stored) : stored;
     return {
       id: i,
@@ -62,9 +52,9 @@ function buildRounds(words, langId) {
 }
 
 export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, speaking, screen, showWords, onNav }) {
-  const langId = getActiveLang().id;
+  const lang = getActiveLang();
   const allWords = [...words, ...(grammarWords || [])];
-  const [rounds] = useState(() => buildRounds(allWords, langId));
+  const [rounds] = useState(() => buildRounds(allWords, lang));
   const [idx, setIdx] = useState(0);
   const [placed, setPlaced] = useState([]); // letter ids in order
   const [checked, setChecked] = useState(false);

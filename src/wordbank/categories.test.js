@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { VOCAB_CAT_ORDER, VOCAB_CAT_MAP } from "../content.js";
-import { FALLBACK_CAT, getCatForWord, listCategories, moveCategory, withCategory } from "./categories.js";
+import { FALLBACK_CAT, getCatForWord, isValidCategoryName, listCategories, moveCategory, withCategory, withImportedCategory } from "./categories.js";
 
 const [fr, builtIn] = Object.entries(VOCAB_CAT_MAP).find(([, cat]) => cat !== FALLBACK_CAT);
 
@@ -43,5 +43,21 @@ describe("word categories", () => {
   it("has no duplicate entries", () => {
     const all = listCategories([{ fr }], VOCAB_CAT_ORDER);
     expect(new Set(all).size).toBe(all.length);
+  });
+
+  it("keeps an exported category through export and import", () => {
+    const placed = [moveCategory([{ fr }], builtIn, FALLBACK_CAT)[0], withCategory({ fr: "zzz-own" }, "My own")];
+    const reimported = placed.map(w => withImportedCategory({ fr: w.fr }, getCatForWord(w)));
+    expect(reimported.map(getCatForWord)).toEqual([FALLBACK_CAT, "My own"]);
+  });
+
+  it("does not lock a word's built-in category on import", () => {
+    expect(withImportedCategory({ fr }, builtIn)).toEqual({ fr, cat: builtIn });
+    expect(withImportedCategory({ fr }, null)).toEqual({ fr });
+  });
+
+  it("rejects brackets in category names, which would break the text export", () => {
+    expect(isValidCategoryName("Mine ord")).toBe(true);
+    expect(isValidCategoryName("Ord [ny]")).toBe(false);
   });
 });

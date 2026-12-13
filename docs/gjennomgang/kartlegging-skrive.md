@@ -136,3 +136,31 @@ Nye øvelser (alle fra ordbanken):
 2. Oversett setningen: skal feil ordrekkefølge gi feil?
 3. Ordstokken: skal ordet få poeng/repetisjon?
 4. Bygg setningen på tysk: beholde store bokstaver på substantiv?
+
+## Brukervennlighet (§7 punkt 11)
+
+Testet 375×812 i nettleser, fransk, ord fra Peters ordbank, falsk AI. Ikke testet med skjermtastatur eller på ekte telefon. Ordoversettelse og Oversett grammatikken eies av `grunnmur`, ikke testet i denne runden.
+
+**Rettet:** Dra for å flytte ord i Bygg setningen virket ikke (rekkefølgen sto stille).
+
+**Dra eller trykk?** Behold trykk for å velge og fjerne, og dra for å flytte. Dra fra ordlista opp i setningen gir lite: trykk er raskere.
+
+| Øvelse | Funn | Forslag |
+|---|---|---|
+| Oversett setningen | Lang setning får ikke plass i svarfeltet (én linje, rulles sidelengs). Ved dysleksi ser man ikke hele svaret. | Felt som brytes over flere linjer, Enter sjekker. |
+| Bygg setningen | «Sjekk» og «Gi opp» ligger nederst, fint for tommel. Brikkene ligger høyt når setningen er lang, med tom plass under. | Flytt brikkene nærmere knappene. |
+| Bygg setningen | Teksten «Dra for å flytte ord · trykk for å fjerne» er liten og vises først med to ord. | Større tekst, vis fra start. |
+| Bygg setningen | Feil ord må fjernes ett og ett. | «Tøm»-knapp. |
+| Ordstokken | Sjekkes straks siste bokstav trykkes. Feiltrykk på siste bokstav kan ikke angres. | «Sjekk»-knapp eller kort angrefrist. **LÆRINGSMÅTE: trenger Peters ja** |
+| Ordstokken | Bokstavene ligger midt på skjermen, «Gi opp» nederst. | Flytt bokstavene ned mot tommelen. |
+| Ordstokken | Ingen lydknapp. | Lytt-knapp ved ordet (hint, **trenger Peters ja**). |
+| Alle tre | «Avslutt»/«Tilbake» øverst til venstre er langt fra tommelen; mobilens tilbakeknapp virker. | Løses i felles ramme. |
+
+## Gyldige alternativer i Oversett setningen (forslag, ikke bygget)
+
+Én AI-fasit gjør at «Heute gehe ich» blir feil mot «Ich gehe heute».
+
+1. **Anbefalt:** be AI om alternativer i samme kall: `{"no":…,"fr":…,"alt":["…"]}`, høyst tre, «kun helt riktige setninger med samme betydning». Svaret sjekkes mot fasit og alternativer, beste treff vises. Ingen ekstra kall, virker uten nett etter henting.
+2. Ved feil: knapp «Var mitt svar også riktig?» som spør AI. Godtas det, teller svaret som riktig. Dekker alt, men koster et kall og krever nett.
+
+Alternativ 1 først, 2 ved behov. Risiko: AI kan foreslå en feil variant, så testes med ekte svar av Peter.
