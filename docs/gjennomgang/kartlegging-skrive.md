@@ -31,7 +31,7 @@ Grunnlag: kodelesing + midlertidig test av `checkQuizAnswer` (slettet etterpå).
 - `SentenceTranslationScreen.jsx:42` AI-prompten ber om «korrekt fransk oversettelse»; nivåtekstene (`:14-17`, og `ByggSetningenScreen.jsx:13-14`) nevner passé composé, parce que, le/la/les.
 - `ByggSetningenScreen.jsx:214,223` 🇫🇷-flagg og «Fra fransk».
 - `exercises.jsx`: Ordstokken-undertekst «Stav det franske ordet» (delt fil).
-- Bygg setningen gjør alle brikker små (`:115`): tyske substantiv mister stor bokstav. **LÆRINGSMÅTE: needs Peter's yes**.
+- Bygg setningen gjør alle brikker små (`:115`): tyske substantiv mister stor bokstav. **LÆRINGSMÅTE: trenger Peters ja**.
 
 ### C. Andre feil
 - **Ordoversettelse og Oversett grammatikken har ingen resultatskjerm.** `onFinish` sendes ikke, siste «Ferdig!» hopper rett til Øv.
@@ -117,7 +117,7 @@ Som Ordoversettelse (samme fil). I tillegg: lange fraser rammes hardere av tegns
 
 ## Forslag (kun forslag)
 
-Forbedringer, alle **LÆRINGSMÅTE: needs Peter's yes**:
+Forbedringer, alle **LÆRINGSMÅTE: trenger Peters ja**:
 - Ved feil: marker hvilke bokstaver som var feil.
 - Etter «nesten»: skriv ordet riktig én gang.
 - Godta andre bankord med samme norske betydning.
