@@ -429,13 +429,19 @@ describe("Hør tallet: «60 sekunder» round", () => {
     expect(container.querySelector('[aria-label="58 sekunder igjen"]')).toBeTruthy();
   });
 
-  it("after the answer the keys stay shut until the next number", () => {
+  it("after a wrong answer the keypad steps aside until the next number, after a right one the keys stay shut", () => {
     start({ mode: "seconds60" });
     unlock();
     typeNumber(heardValue() === 1 ? 2 : 1); ok();
+    expect(container.querySelectorAll(".ht-key")).toHaveLength(0);
+    expect(container.querySelector("[data-reveal]")).toBeTruthy();
+    tick(1100);
+    expect(container.querySelectorAll(".ht-key")).toHaveLength(12);
+    unlock();
+    typeNumber(heardValue()); ok();
     expect(key("5").dataset.state).toBe("done");
     click(key("5"));
-    expect(container.querySelector("[data-digits]").textContent).toBe(heardValue() === 1 ? "2" : "1");
+    expect(container.querySelector("[data-digits]").textContent).toBe(String(heardValue()));
   });
 
   it("a right answer moves on after 0.4 s", () => {
@@ -513,6 +519,23 @@ describe("Hør tallet: a listen button never stops the sound", () => {
     expect(tts.playing).toBe(text);
     expect(speak).toHaveBeenLastCalledWith(text, 0.5);
     expect(tts.stop).toHaveBeenCalled();
+  });
+
+  it("the numbers on the result screen restart too", () => {
+    speak = toggleSpeak();
+    start();
+    for (let i = 0; i < 10; i++) {
+      unlock();
+      const value = heardValue();
+      typeNumber(value === 1 ? 2 : 1); ok(); click(button("Neste") || button("Se resultat"));
+    }
+    const word = container.querySelector("[data-list=missed] li button");
+    tts.playing = null;
+    click(word);
+    const playing = tts.playing;
+    expect(playing).not.toBeNull();
+    click(word);
+    expect(tts.playing).toBe(playing);
   });
 
   it("the number word on the result screen also restarts", () => {

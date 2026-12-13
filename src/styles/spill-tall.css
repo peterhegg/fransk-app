@@ -68,3 +68,36 @@
 /* Result: the numbers that went wrong, tap for sound. */
 .lj-missed li > .ht-miss-n { min-width: 3ch; color: var(--text); font-size: var(--ex-body-size); font-weight: 700; font-variant-numeric: tabular-nums; text-align: left; }
 .lj-missed li .ht-miss-word { flex: 1; min-width: 0; justify-content: flex-start; text-align: left; }
+
+/* ── Tour-spurt: the route strip (your rider and the record ghost), and the word to translate ── */
+.ts-strip {
+  display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 6px;
+  background-color: var(--surface-solid); border: 1.5px solid var(--border); border-radius: var(--radius-card);
+}
+.ts-lane { display: flex; align-items: flex-end; gap: 8px; }
+.ts-lane[data-lane="ghost"] { align-items: center; }
+.ts-lane-name { flex: none; width: 4.4em; font-size: var(--ex-small-size); line-height: var(--ex-line); color: var(--text-subtle); }
+.ts-track { position: relative; flex: 1; min-width: 0; height: 44px; }
+.ts-lane[data-lane="ghost"] .ts-track { height: 22px; }
+.ts-line { position: absolute; left: 0; right: 0; bottom: 3px; height: 4px; border-radius: 2px; background-color: var(--text-muted); }
+.ts-post { position: absolute; bottom: 0; width: 2px; height: 10px; margin-left: -1px; background-color: var(--text-muted); }
+.ts-fill { position: absolute; left: 0; bottom: 3px; height: 4px; width: calc(var(--ts-f) * 100%); border-radius: 2px; background-color: var(--color-info); }
+.ts-rider { position: absolute; bottom: 2px; width: 52px; left: calc(var(--ts-f) * (100% - 52px)); }
+.ts-cyclist { display: block; width: 52px; height: auto; }
+.ts-ghost {
+  position: absolute; bottom: -3px; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%;
+  left: calc(var(--ts-f) * (100% - 16px)); border: 3px dashed var(--text-muted); background-color: var(--surface-solid);
+}
+.ts-strip[data-animate="true"] .ts-rider, .ts-strip[data-animate="true"] .ts-ghost { transition: left 450ms ease; }
+.ts-strip[data-animate="true"] .ts-fill { transition: width 450ms ease; }
+.ts-flag { flex: none; width: 24px; text-align: center; font-size: 1.25rem; line-height: var(--ex-line); }
+.ts-penalty { font-size: var(--ex-small-size); font-weight: 700; line-height: var(--ex-line); color: var(--fb-wrong); }
+.ts-prompt { display: flex; justify-content: center; }
+.ts-prompt-word {
+  width: auto; max-width: 100%; min-height: 64px; padding: 4px 12px; gap: 12px; justify-content: center;
+  font-family: var(--font-body); font-size: var(--ex-prompt-size); font-weight: 600; line-height: var(--ex-line); text-align: center; overflow-wrap: break-word;
+}
+.ts-prompt-word:focus-visible { outline: 3px solid var(--color-info); outline-offset: 2px; }
+/* Norwegian meanings can be long («sykkeldatamaskinen»): one button per row, so no word is ever broken in the middle. */
+.ts-options { display: flex; flex-direction: column; gap: 10px; }
+.ts-options .lj-opt { min-height: 60px; overflow-wrap: break-word; }

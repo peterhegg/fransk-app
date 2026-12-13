@@ -37,7 +37,27 @@ const HOR_TALLET = [
   { label: "Hør tallet: nivåtittel", fg: "--text-subtle", on: PAGE, min: 4.5 },
 ];
 
-const ALL = [...HOR_TALLET];
+const TOUR_SPURT = [
+  { label: "Tour-spurt: løypestripe, navn på rytter", fg: "--text-subtle", on: CARD, min: 4.5 },
+  { label: "Tour-spurt: løypestripe, løype og poster", fg: "--text-muted", on: CARD, min: 3 },
+  { label: "Tour-spurt: løypestripe, tilbakelagt vei", fg: "--color-info", on: CARD, min: 3 },
+  { label: "Tour-spurt: løypestripe, rytter (sykkel og bein)", fg: "--text", on: CARD, min: 3 },
+  { label: "Tour-spurt: løypestripe, rytter (trøye og hjelm)", fg: "--color-info", on: CARD, min: 3 },
+  { label: "Tour-spurt: løypestripe, rekordrytter (stiplet ring)", fg: "--text-muted", on: CARD, min: 3 },
+  { label: "Tour-spurt: klokke", fg: "--text", on: PAGE, min: 4.5 },
+  { label: "Tour-spurt: +5 s ved feil", fg: "--fb-wrong", on: PAGE, min: 4.5 },
+  { label: "Tour-spurt: ordet som skal oversettes", fg: "--text", on: PAGE, min: 4.5 },
+  { label: "Tour-spurt: høyttaler ved ordet", fg: "--text-subtle", on: PAGE, min: 3 },
+  { label: "Tour-spurt: etappe-teller i hodet", fg: "--text-subtle", on: PAGE, min: 4.5 },
+  { label: "Tour-spurt: norsk svar, tekst", fg: "--text", on: CARD, min: 4.5 },
+  { label: "Tour-spurt: norsk svar, kant", fg: "--text-muted", on: CARD, min: 3 },
+  { label: "Tour-spurt: riktig svar, tekst og hake", fg: "--fb-correct", on: RIGHT, min: 4.5 },
+  { label: "Tour-spurt: feil svar, tekst og kryss", fg: "--fb-wrong", on: WRONG, min: 4.5 },
+  { label: "Tour-spurt: bomliste, tall og ord", fg: "--text", on: CARD, min: 4.5 },
+  { label: "Tour-spurt: bomliste, norsk hjelp", fg: "--text-subtle", on: CARD, min: 4.5 },
+];
+
+const ALL = [...HOR_TALLET, ...TOUR_SPURT];
 
 describe.each(PROFILES)("Hør tallet og Tour-spurt kontrast: $name", (profile) => {
   const results = measureProfile(css, profile, ALL);
@@ -82,11 +102,34 @@ describe("Hør tallet og Tour-spurt: tekststil i spill-tall.css", () => {
   });
 });
 
-describe("Hør tallet: kildekoden", () => {
-  it("only reads through speak, never uses the microphone or AI, and has no language branches", () => {
-    const files = ["HorTalletScreen.jsx", "horTalletLogic.js", "listenKit.jsx"].map(f => here(`./${f}`)).join("\n");
-    expect(files).not.toMatch(/getUserMedia|SpeechRecognition|webkitSpeechRecognition|useVoiceRecognition|fetch\(|VITE_PROXY_URL/);
-    expect(files).not.toMatch(/===?\s*["'](fr|de-CH)["']/);
+describe("Hør tallet og Tour-spurt: kildekoden", () => {
+  const read = (names) => names.map(f => here(`./${f}`)).join("\n");
+  const FORBIDDEN = /getUserMedia|SpeechRecognition|webkitSpeechRecognition|useVoiceRecognition|fetch\(|VITE_PROXY_URL/;
+  const BRANCHES = /===?\s*["'](fr|de-CH)["']/;
+
+  it("Hør tallet only reads through speak, never uses the microphone or AI, and has no language branches", () => {
+    const files = read(["HorTalletScreen.jsx", "horTalletLogic.js", "listenKit.jsx"]);
+    expect(files).not.toMatch(FORBIDDEN);
+    expect(files).not.toMatch(BRANCHES);
     expect(files).not.toMatch(/localStorage/);
+  });
+
+  it("Tour-spurt only reads through speak, never uses the microphone or AI, and has no language branches", () => {
+    const files = read(["TourSpurtScreen.jsx", "tourSpurtLogic.js"]);
+    expect(files).not.toMatch(FORBIDDEN);
+    expect(files).not.toMatch(BRANCHES);
+  });
+
+  it("Tour-spurt writes only to the record of its own game (the passing times sit in the same entry)", () => {
+    const code = read(["TourSpurtScreen.jsx", "tourSpurtLogic.js"]);
+    const writes = [...code.matchAll(/localStorage\.setItem\(recordKey\(([^)]*)\)/g)].map(m => m[1].trim());
+    expect(writes).toEqual(["GAME_ID, mode"]);
+    expect(code.match(/localStorage\.setItem/g)).toHaveLength(1);
+    expect(code).not.toMatch(/localStorage\.(removeItem|clear)/);
+  });
+
+  it("Tour-spurt shows no hardcoded language name", () => {
+    const code = read(["TourSpurtScreen.jsx", "tourSpurtLogic.js", "HorTalletScreen.jsx", "horTalletLogic.js"]);
+    expect(code.toLowerCase()).not.toMatch(/fransk|tysk|french|german/);
   });
 });

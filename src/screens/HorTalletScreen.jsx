@@ -14,6 +14,7 @@ import {
 } from "./horTalletLogic.js";
 import { recordSubtitle } from "./spillALogic.js";
 import { ListenControls, useListenLock } from "./listenKit.jsx";
+import { restartable } from "./speakAgain.js";
 import "../styles/spill-nye.css";
 import "../styles/spill-tall.css";
 
@@ -90,7 +91,7 @@ export function NumberQuestion({ q, number, timed, isLast, digits = 3, speak, sp
   const state = picked ? (picked.ok ? "correct" : "wrong") : "idle";
   const keyState = picked ? "done" : ready ? undefined : "locked";
   const showReveal = !!picked;
-  const keysShown = !(picked && !picked.ok && !timed);
+  const keysShown = !(picked && !picked.ok);
 
   return (
     <>
@@ -113,8 +114,8 @@ export function NumberQuestion({ q, number, timed, isLast, digits = 3, speak, sp
         )}
       </div>
 
-      {/* The keypad sits low, in thumb reach. After a wrong answer in «10 tall» there is no second try, so the keypad
-          steps aside and «Neste» takes the bottom of the screen (otherwise it would slip under the bottom menu). */}
+      {/* The keypad sits low, in thumb reach. After a wrong answer there is no second try, so the keypad steps aside:
+          the right number and how it is written get the room, and in «10 tall» «Neste» takes the bottom of the screen. */}
       <div aria-hidden="true" style={{ flex: 1 }} />
       {keysShown && <div className="ht-keys" role="group" aria-label={TEXT.keypad}>
         {DIGIT_KEYS.map(d => (
@@ -214,7 +215,8 @@ function HorTalletRound({ level, mode, ranges, shell, speak, speaking, onDone, o
   );
 }
 
-export default function HorTalletScreen({ onBack, speak, speaking, screen, showWords, onNav, onGameComplete, ranges: rangesProp, tourNumbers: tourProp }) {
+export default function HorTalletScreen({ onBack, speak: appSpeak, speaking, screen, showWords, onNav, onGameComplete, ranges: rangesProp, tourNumbers: tourProp }) {
+  const speak = useMemo(() => restartable(appSpeak), [appSpeak]);
   const lang = getActiveLang();
   const ranges = rangesProp ?? lang.numberRanges;
   const tourNumbers = tourProp ?? lang.tourNumbers;
@@ -234,7 +236,7 @@ export default function HorTalletScreen({ onBack, speak, speaking, screen, showW
     ];
     return (
       <GameShell {...shell} key="start" confirmExit={false}>
-        <GameStart title={TEXT.title} instruction={TEXT.instruction} modes={modes} mode={mode}
+        <GameStart instruction={TEXT.instruction} modes={modes} mode={mode}
           onMode={(m) => g.setMode(recordMode(level.id, m))} record={g.record} onStart={g.start}>
           <p className="ht-levels-title" id="ht-levels-title">{TEXT.chooseNumbers}</p>
           <div className="ht-levels" role="radiogroup" aria-labelledby="ht-levels-title">

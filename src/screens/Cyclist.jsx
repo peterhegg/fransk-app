@@ -104,12 +104,21 @@ function Energy({ left }) {
   );
 }
 
-export default function Cyclist({ stage = 0, animate = true, label }) {
+// `bare` is the rider alone (no energy bar, wind or ground line), cropped to the bike: for small markers on a route
+// strip (Tour-spurt). The caller sets the size with CSS and names it with `label`.
+export default function Cyclist({ stage = 0, animate = true, label, bare = false, className = "gg-cyclist" }) {
   const step = Math.max(0, Math.min(LIVES, Math.round(stage)));
   const left = LIVES - step;
   const text = label ?? `Syklisten har ${left} av ${LIVES} krefter igjen`;
+  if (bare) {
+    return (
+      <svg className={className} data-stage={step} data-bare="true" viewBox="62 24 116 90" role="img" aria-label={text} focusable="false">
+        {step < LIVES ? <Riding pose={POSES[step]} /> : <Resting />}
+      </svg>
+    );
+  }
   return (
-    <svg className="gg-cyclist" data-stage={step} data-animate={animate ? "true" : "false"} viewBox="0 0 260 124" role="img" aria-label={text} focusable="false">
+    <svg className={className} data-stage={step} data-animate={animate ? "true" : "false"} viewBox="0 0 260 124" role="img" aria-label={text} focusable="false">
       <Energy left={left} />
       {step < LIVES && <Wind count={POSES[step].wind} />}
       <path d={`M20 ${GROUND}H240`} style={stroke(MUTED, 2)} />
