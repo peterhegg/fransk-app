@@ -38,6 +38,12 @@ describe("home screen readability", () => {
     expect(msg.closest(".home-screen")).toBeNull();
   });
 
+  it("has the search field above the stats, so it is visible without scrolling", () => {
+    const search = container.querySelector('input[placeholder^="Søk"]');
+    const stats = container.querySelector(".home-stat");
+    expect(search.compareDocumentPosition(stats) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it("has no capitalised headings", () => {
     expect(capitals()).toEqual([]);
   });
