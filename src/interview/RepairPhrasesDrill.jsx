@@ -2,6 +2,8 @@ import { useState, useMemo, useEffect, lazy, Suspense } from "react";
 import { GameHeader, GameProgress, CountPill, PromptLabel, OptionButton, GhostButton, Card } from "../components/GameUI.jsx";
 import { PrimaryButton } from "./ui.jsx";
 import PronunciationFallback from "../components/PronunciationFallback.jsx";
+import FeedbackBox from "../components/frame/FeedbackBox.jsx";
+import SpeakableWord from "../components/frame/SpeakableWord.jsx";
 import { recordingSupported } from "../pronunciation/support.js";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
 import { logDailyAnswer } from "../utils.jsx";
@@ -98,16 +100,16 @@ export default function RepairPhrasesDrill({ onBack, onComplete }) {
           </>
         ) : (
           <>
-            <PromptLabel>{picked === card.id ? "✓ Riktig" : "Riktig frase"}</PromptLabel>
+            <FeedbackBox kind={picked === card.id ? "correct" : "wrong"} title={picked === card.id ? "Riktig" : "Feil. Se riktig frase."} silent style={{ maxWidth: 360, boxSizing: "border-box" }} />
             <Card feature style={{ width: "100%", maxWidth: 360, boxSizing: "border-box", textAlign: "center" }}>
               <div style={{ fontFamily: "var(--font-display)", fontSize: 26, lineHeight: 1.3 }}>{card.fr}</div>
-              <div style={{ fontSize: 16, color: "var(--text-subtle)", marginTop: 8, fontStyle: "italic" }}>{card.phon}</div>
+              <div style={{ fontSize: "var(--ex-body-size)", lineHeight: 1.5, color: "var(--text-subtle)", marginTop: 8 }}>{card.phon}</div>
               <div style={{ fontSize: 16, color: "var(--text-subtle)", marginTop: 6 }}>{card.no}</div>
               <button onClick={() => ttsSpeak(card.fr, { rate: 0.7 })} className="press" style={{ marginTop: 12, minHeight: 56, padding: "0 22px", borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 16, cursor: "pointer" }}>🔊 Lytt</button>
             </Card>
             {card.say !== card.fr && (
-              <div style={{ fontSize: 15, color: "var(--text-subtle)", textAlign: "center", maxWidth: 340, lineHeight: 1.5 }}>
-                Si den med et eksempelord: «{card.say}»
+              <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text-subtle)", textAlign: "center", maxWidth: 340, lineHeight: 1.5 }}>
+                Si den med et eksempelord: «<SpeakableWord text={card.say} lang="fr" rate={0.7} />»
               </div>
             )}
             <PromptLabel>Si den høyt</PromptLabel>

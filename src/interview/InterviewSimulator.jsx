@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { GameHeader, CountPill, PromptLabel, GhostButton, Card } from "../components/GameUI.jsx";
 import { PrimaryButton } from "./ui.jsx";
+import SpeakableWord from "../components/frame/SpeakableWord.jsx";
 import { useVoiceRecognition, micErrorText } from "../hooks/useVoiceRecognition.jsx";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
 import { logVoiceSession, logGameSession } from "../utils.jsx";
@@ -24,8 +25,12 @@ const QUICK_REPAIRS = [
 
 const loadLevel = () => { try { const l = localStorage.getItem(LEVEL_KEY); return LEVELS.includes(l) ? l : "A2"; } catch { return "A2"; } };
 
-const control = { minHeight: 48, borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, cursor: "pointer", padding: "0 14px" };
+const control = { minHeight: 48, borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", cursor: "pointer", padding: "0 14px" };
 const pillOn = { ...control, background: "var(--accent-bg)", borderColor: "var(--cream)", color: "var(--cream)" };
+const iconOnly = { justifyContent: "center", gap: 0, flexShrink: 0 };
+const UNKNOWN_ERROR = "Noe gikk galt. Prøv igjen.";
+// Only the simulator's own errors (they carry a status) are written for the user.
+const errorText = (e) => (e?.status !== undefined && e.message ? e.message : UNKNOWN_ERROR);
 
 function QuestionPicker({ onPick, onClose, help }) {
   const [group, setGroup] = useState(QUESTION_GROUPS[0].id);
@@ -41,10 +46,13 @@ function QuestionPicker({ onPick, onClose, help }) {
       </div>
       <div style={{ flex: 1, overflowY: "auto", padding: "0 16px 24px", display: "flex", flexDirection: "column", gap: 10 }}>
         {items.map(q => (
-          <button key={q.id} onClick={() => onPick(q)} className="press" style={{ textAlign: "left", minHeight: 64, padding: "14px 16px", borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontFamily: "var(--font-body)", cursor: "pointer" }}>
+          <div key={q.id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <button onClick={() => onPick(q)} className="press" style={{ flex: 1, minWidth: 0, textAlign: "left", minHeight: 64, padding: "14px 16px", borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontFamily: "var(--font-body)", cursor: "pointer" }}>
             <div style={{ fontSize: 18, lineHeight: 1.4 }}>{q.fr}{isQuestionReady(practice[q.id]) && <span aria-label="Klar" style={{ color: "var(--color-success)", marginLeft: 8, fontSize: 15 }}>✓ klar</span>}</div>
-            {help && <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 4 }}>{q.no}</div>}
+            {help && <div style={{ fontSize: "var(--ex-small-size)", lineHeight: 1.4, color: "var(--text-subtle)", marginTop: 4 }}>{q.no}</div>}
           </button>
+          <SpeakableWord text={q.fr} lang="fr" iconSize={22} style={iconOnly}>{""}</SpeakableWord>
+          </div>
         ))}
       </div>
     </div>
@@ -110,8 +118,9 @@ export default function InterviewSimulator({ onBack, onComplete }) {
       pushMsg({ role: "assistant", fr: r.fr, no: r.no });
       say(r.fr);
     } catch (e) {
-      if (e?.name === "AbortError") return;
-      setError(e?.message || "Noe gikk galt. Prøv igjen.");
+      // A timeout aborts inside proxyFetch and must still be reported.
+      if (controller.signal.aborted) return;
+      setError(errorText(e));
     } finally {
       if (abortRef.current === controller) setBusy(false);
     }
@@ -154,8 +163,8 @@ export default function InterviewSimulator({ onBack, onComplete }) {
       setFeedback(fb);
       setStage("feedback");
     } catch (e) {
-      if (e?.name === "AbortError") return;
-      setFeedbackError(e?.message || "Noe gikk galt. Prøv igjen.");
+      if (controller.signal.aborted) return;
+      setFeedbackError(errorText(e));
       setStage("feedback");
     } finally {
       if (!loggedRef.current && !controller.signal.aborted) {
@@ -180,7 +189,7 @@ export default function InterviewSimulator({ onBack, onComplete }) {
 
   const wrap = { height: "100dvh", display: "flex", flexDirection: "column", background: "var(--bg)", fontFamily: "var(--font-body)", color: "var(--text)" };
   const helpBtn = (
-    <button onClick={() => setHelp(h => !h)} aria-pressed={help} style={{ ...(help ? pillOn : control), minHeight: 44, padding: "0 10px", fontSize: 13 }}>🇳🇴 Hjelp</button>
+    <button onClick={() => setHelp(h => !h)} aria-pressed={help} style={{ ...(help ? pillOn : control), minHeight: 44, padding: "0 10px" }}>🇳🇴 Hjelp</button>
   );
 
   // ── Intro ──────────────────────────────────────────────────────────────────
@@ -200,16 +209,16 @@ export default function InterviewSimulator({ onBack, onComplete }) {
             <div style={{ display: "flex", gap: 10 }}>
               {LEVELS.map(l => (
                 <button key={l} onClick={() => setLevel(l)} aria-pressed={level === l} style={{ ...(level === l ? pillOn : control), flex: 1, minHeight: 56, fontSize: 17 }}>
-                  {l}<div style={{ fontSize: 12, color: "var(--text-subtle)" }}>{l === "A2" ? "enklere" : "litt vanskeligere"}</div>
+                  {l}<div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>{l === "A2" ? "enklere" : "litt vanskeligere"}</div>
                 </button>
               ))}
             </div>
           </Card>
-          <div style={{ fontSize: 14, color: "var(--text-subtle)", lineHeight: 1.55, textAlign: "center", maxWidth: 340 }}>
+          <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", lineHeight: 1.55, textAlign: "center", maxWidth: 340 }}>
             Forstår du ikke? Trykk på en frase som «Pourriez-vous répéter ?». Du kan snakke eller skrive.
           </div>
           <PrimaryButton onClick={start} style={{ width: "100%", maxWidth: 360, minHeight: 60, fontSize: 17 }}>Start intervjuet</PrimaryButton>
-          <div style={{ fontSize: 13, color: "var(--text-subtle)", textAlign: "center", maxWidth: 340, lineHeight: 1.5 }}>
+          <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", textAlign: "center", maxWidth: 340, lineHeight: 1.5 }}>
             🔒 Det du sier og skriver sendes til en AI (Claude) via appens tjener.{done > 0 ? ` Du har gjort ${done} intervju${done === 1 ? "" : "er"}.` : ""}
           </div>
         </div>
@@ -248,11 +257,11 @@ export default function InterviewSimulator({ onBack, onComplete }) {
               {feedback.corrections.length > 0 ? feedback.corrections.map((c, i) => (
                 <Card key={i} style={{ width: "100%", maxWidth: 360, boxSizing: "border-box" }}>
                   <PromptLabel style={{ marginBottom: 8 }}>Rettelse {i + 1}</PromptLabel>
-                  <div style={{ fontSize: 15, color: "var(--text-subtle)" }}>Du sa</div>
-                  <div style={{ fontSize: 18, lineHeight: 1.4, textDecoration: "line-through", textDecorationColor: "var(--color-error)" }}>{c.said}</div>
-                  <div style={{ fontSize: 15, color: "var(--text-subtle)", marginTop: 8 }}>Bedre</div>
-                  <div style={{ fontSize: 18, lineHeight: 1.4, color: "var(--color-success)", fontWeight: 600 }}>{c.better}</div>
-                  <div style={{ fontSize: 15, lineHeight: 1.5, marginTop: 8 }}>{c.why}</div>
+                  <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Du sa</div>
+                  <div style={{ fontSize: 18, lineHeight: 1.4 }}><SpeakableWord text={c.said} lang="fr" style={{ textDecoration: "line-through", textDecorationColor: "var(--fb-wrong)" }} /></div>
+                  <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 8 }}>Bedre</div>
+                  <div style={{ fontSize: 18, lineHeight: 1.4, color: "var(--fb-correct)", fontWeight: 600 }}>{c.better}</div>
+                  <div style={{ fontSize: "var(--ex-body-size)", lineHeight: 1.5, marginTop: 8 }}>{c.why}</div>
                   <button onClick={() => ttsSpeak(c.better, { rate: 0.75 })} style={{ ...control, marginTop: 10, minHeight: 48 }}>🔊 Lytt</button>
                 </Card>
               )) : (
@@ -291,9 +300,11 @@ export default function InterviewSimulator({ onBack, onComplete }) {
                 {hidden ? (
                   <button onClick={() => setRevealed(s => new Set(s).add(m.id))} style={{ ...control, minHeight: 48 }}>Vis teksten</button>
                 ) : (
-                  <div lang="fr" style={{ fontSize: 18, lineHeight: 1.5 }}>{m.fr}</div>
+                  <div lang="fr" style={{ fontSize: 18, lineHeight: 1.5 }}>
+                    {mine ? <SpeakableWord text={m.fr} lang="fr" speak={(t) => say(t)} /> : m.fr}
+                  </div>
                 )}
-                {!mine && help && m.no && <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 6, fontStyle: "italic", lineHeight: 1.45 }}>{m.no}</div>}
+                {!mine && help && m.no && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 6, lineHeight: 1.45 }}>{m.no}</div>}
                 {!mine && (
                   <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                     <button onClick={() => say(m.fr, RATE_NORMAL)} aria-label="Lytt igjen" style={{ ...control, minHeight: 44, minWidth: 56 }}>🔊</button>
@@ -304,34 +315,38 @@ export default function InterviewSimulator({ onBack, onComplete }) {
             </div>
           );
         })}
-        {busy && <div role="status" style={{ color: "var(--text-subtle)", fontSize: 15, padding: "6px 4px" }}>{PERSONA_NAME.split(" ")[0]} tenker …</div>}
+        {busy && <div role="status" style={{ color: "var(--text-subtle)", fontSize: "var(--ex-small-size)", padding: "6px 4px" }}>{PERSONA_NAME.split(" ")[0]} tenker …</div>}
         {error && (
-          <div role="alert" style={{ background: "var(--color-error-bg)", border: "1.5px solid var(--color-error-border)", borderRadius: 14, padding: "12px 16px", fontSize: 15, lineHeight: 1.5 }}>
+          <div role="alert" style={{ background: "var(--color-error-bg)", border: "1.5px solid var(--color-error-border)", borderRadius: 14, padding: "12px 16px", fontSize: "var(--ex-body-size)", lineHeight: 1.5 }}>
             {error}
             <div style={{ marginTop: 10 }}><button onClick={fetchReply} style={{ ...control, minHeight: 48 }}>Prøv igjen</button></div>
           </div>
         )}
-        {turns >= SOFT_TURN_LIMIT && !busy && <div style={{ fontSize: 14, color: "var(--text-subtle)", textAlign: "center" }}>Det holder nå. Avslutt og få tilbakemelding.</div>}
+        {turns >= SOFT_TURN_LIMIT && !busy && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", textAlign: "center" }}>Det holder nå. Avslutt og få tilbakemelding.</div>}
       </div>
 
       {/* Bottom panel */}
       <div style={{ flexShrink: 0, padding: "8px 16px calc(env(safe-area-inset-bottom, 0px) + 12px)", borderTop: "1px solid var(--border)", background: "var(--bg)", display: "flex", flexDirection: "column", gap: 8 }}>
-        {tooShort && <div role="alert" style={{ fontSize: 14, color: "var(--text)" }}>Still minst to spørsmål før du får tilbakemelding. <button onClick={leave} style={{ background: "none", border: "none", color: "var(--cream)", textDecoration: "underline", fontSize: 14, cursor: "pointer", minHeight: 44 }}>Avslutt uten</button></div>}
+        {tooShort && <div role="alert" style={{ fontSize: "var(--ex-small-size)", lineHeight: 1.4, color: "var(--text)" }}>Still minst to spørsmål før du får tilbakemelding. <button onClick={leave} style={{ background: "none", border: "none", color: "var(--cream)", textDecoration: "underline", fontSize: "var(--ex-small-size)", cursor: "pointer", minHeight: 44 }}>Avslutt uten</button></div>}
         <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 2 }}>
           {QUICK_REPAIRS.map(r => (
-            <button key={r.fr} onClick={() => send(r.fr, "text")} disabled={busy} style={{ ...control, flexShrink: 0, minHeight: 48, fontSize: 14, opacity: busy ? 0.5 : 1, textAlign: "left", padding: "6px 12px", lineHeight: 1.25 }}>
-              <span lang="fr">{r.fr}</span>
-              {help && <span style={{ display: "block", fontSize: 12, color: "var(--text-subtle)" }}>{r.no}</span>}
-            </button>
+            <div key={r.fr} style={{ display: "flex", alignItems: "center", gap: 2, flexShrink: 0 }}>
+              <button onClick={() => send(r.fr, "text")} disabled={busy} style={{ ...control, minHeight: 48, opacity: busy ? 0.5 : 1, textAlign: "left", padding: "6px 12px", lineHeight: 1.4 }}>
+                <span lang="fr">{r.fr}</span>
+                {help && <span style={{ display: "block", color: "var(--text-subtle)" }}>{r.no}</span>}
+              </button>
+              <SpeakableWord text={r.fr} lang="fr" speak={(t) => say(t)} iconSize={20} style={iconOnly}>{""}</SpeakableWord>
+            </div>
           ))}
         </div>
         {help && picked && (
-          <div style={{ fontSize: 13, color: "var(--text-subtle)", lineHeight: 1.45 }}>
-            <i>{picked.phon}</i> — {picked.no}
+          <div style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", lineHeight: 1.45 }}>
+            <SpeakableWord text={picked.fr} lang="fr" speak={(t) => say(t)} iconSize={20} style={iconOnly}>{""}</SpeakableWord>
+            <span>{picked.phon} — {picked.no}</span>
           </div>
         )}
-        {listening && <div role="status" style={{ fontSize: 14, color: "var(--text-subtle)" }}>Jeg hører på deg … trykk igjen for å stoppe.</div>}
-        {!listening && micError && micError !== "no-speech" && <div role="alert" style={{ fontSize: 13, color: "var(--text)" }}>{micErrorText(micError)}</div>}
+        {listening && <div role="status" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Jeg hører på deg … trykk igjen for å stoppe.</div>}
+        {!listening && micError && micError !== "no-speech" && <div role="alert" style={{ fontSize: "var(--ex-small-size)", lineHeight: 1.4, color: "var(--text)" }}>{micErrorText(micError)}</div>}
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           {micStatus !== "unsupported" && (
             <button onClick={toggleMic} aria-label={listening ? "Stopp opptak" : "Snakk"} aria-pressed={listening}

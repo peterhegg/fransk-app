@@ -6,7 +6,6 @@ import { recordingSupported } from "../pronunciation/support.js";
 import PronunciationFallback from "../components/PronunciationFallback.jsx";
 import { revealOnMount } from "../reveal.js";
 import { getActiveLang } from "../languages/index.js";
-import { langCode } from "../content.js";
 import { ExerciseFrame, PromptCard, PromptText, Phonetic, FeedbackBox, ResultScreen, EmptyState, GhostButton, SpeakableWord, useBackHandler, instruction, BUTTON_TEXT } from "../components/frame/index.js";
 
 // Recording + scoring code only loads when this screen actually shows the coach.
@@ -181,7 +180,7 @@ export default function SayWordScreen({ words, onBack, speak, speaking, screen, 
         {result === "correct" && (
           <div ref={revealOnMount} style={{ width: "100%" }}>
             <FeedbackBox kind="correct" title="Ordet ble gjenkjent" effectKey={idx}>
-              {heard && <div>Hørte: «<span lang={langCode}>{heard}</span>»</div>}
+              {heard && <div>Hørte: «<SpeakableWord text={heard} speak={speak} />»</div>}
             </FeedbackBox>
           </div>
         )}
@@ -189,7 +188,7 @@ export default function SayWordScreen({ words, onBack, speak, speaking, screen, 
           <div ref={revealOnMount} style={{ width: "100%" }}>
             <FeedbackBox kind="wrong" title="Ordet ble ikke gjenkjent" effectKey={idx}>
               {heard
-                ? <div>Hørte: «<span lang={langCode}>{heard}</span>»</div>
+                ? <div>Hørte: «<SpeakableWord text={heard} speak={speak} />»</div>
                 : <div>Ingenting ble fanget opp — si det litt høyere</div>
               }
               {card.phonetic && <div>Uttale: <strong>{card.phonetic}</strong></div>}

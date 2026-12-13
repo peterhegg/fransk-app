@@ -55,3 +55,20 @@ describe("ChatScreen touch targets", () => {
     expect(byText("Send").style.minHeight).toBe("44px");
   });
 });
+
+describe("ChatScreen older messages and tap to hear", () => {
+  it("does not bottom-align the scroll area, which hides older messages", async () => {
+    await render("fr", "fri");
+    const bubbleBox = container.querySelector(".chat-text").parentElement;
+    expect(bubbleBox.style.marginTop).toBe("auto");
+    expect(bubbleBox.parentElement.style.justifyContent).toBe("");
+  });
+
+  it("can play a book sentence without filling it in", async () => {
+    await render("fr", "teksthjelp");
+    await act(async () => [...container.querySelectorAll("button")].find((b) => b.textContent.includes("bøkene")).click());
+    const hear = container.querySelector('button[aria-label^="Hør: "]');
+    await act(async () => hear.click());
+    expect(container.querySelector("textarea").value).toBe("");
+  });
+});

@@ -73,7 +73,7 @@ const labels = {
   error:     "Noe gikk galt — prøv igjen",
 };
 
-export default function VoiceOrb({ status, onClick, disabled }) {
+export default function VoiceOrb({ status, onClick, disabled, errorText }) {
   const moving = motionAllowed();
   const anim = moving ? orbAnimations[status] || orbAnimations.idle : orbAnimations.idle;
 
@@ -123,19 +123,22 @@ export default function VoiceOrb({ status, onClick, disabled }) {
 
       <motion.div
         key={status}
+        role={errorText ? "alert" : undefined}
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18 }}
         style={{
-          fontSize: "var(--font-size-sm)",
-          color: "var(--text-subtle)",
+          fontSize: "var(--ex-small-size)",
+          color: errorText ? "var(--text)" : "var(--text-subtle)",
           fontFamily: "var(--font-body)",
-          minHeight: 18,
+          lineHeight: 1.45,
+          minHeight: 22,
+          maxWidth: 320,
+          padding: "0 16px",
           textAlign: "center",
-          letterSpacing: 0.2,
         }}
       >
-        {labels[status] || ""}
+        {errorText || labels[status] || ""}
       </motion.div>
     </div>
   );

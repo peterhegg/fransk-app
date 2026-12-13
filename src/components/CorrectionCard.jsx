@@ -22,10 +22,8 @@ export default function CorrectionCard({ correction, canReplay }) {
       }}
     >
       <div style={{
-        fontSize: "0.8125rem",
+        fontSize: "var(--ex-small-size)",
         color: "var(--text-subtle)",
-        letterSpacing: 1.5,
-        textTransform: "uppercase",
         marginBottom: 6,
         fontFamily: "var(--font-body)",
         fontWeight: "var(--font-weight-medium)",
@@ -41,14 +39,14 @@ export default function CorrectionCard({ correction, canReplay }) {
         <span style={{ textDecoration: "line-through", color: "var(--text-subtle)", marginRight: 6 }}>
           {correction.original}
         </span>
-        <span style={{ color: "var(--color-success)", fontWeight: "var(--font-weight-medium)" }}>
+        <span style={{ color: "var(--fb-correct)", fontWeight: "var(--font-weight-medium)" }}>
           → {correction.corrected}
         </span>
       </div>
 
       {correction.explanation && (
         <div style={{
-          fontSize: "0.9375rem",
+          fontSize: "var(--ex-body-size)",
           color: "var(--text)",
           marginTop: 5,
           lineHeight: 1.6,

@@ -20,12 +20,12 @@ const readConsent = () => { try { return localStorage.getItem(CONSENT_KEY) === "
 
 const MESSAGES = {
   no_speech: "Hørte ikke noe. Prøv igjen, litt høyere.",
-  no_match: "Uttalemåleren fant ikke ordet. Vent et øyeblikk etter «Jeg hører», si det tydelig, og prøv igjen.",
+  no_match: "Uttalemåleren fant ikke ordet. Vent litt, si det tydelig og prøv igjen.",
   rate_limited: "For mange forsøk på kort tid. Vent et minutt.",
   audio_too_short: "Opptaket var for kort. Prøv igjen.",
   audio_too_long: "Opptaket var for langt. Prøv en kortere setning.",
   audio_invalid: "Opptaket kunne ikke leses. Prøv igjen.",
-  bad_response: "Noe gikk galt. Prøv igjen.",
+  bad_response: "Fikk ikke målt uttalen. Prøv igjen.",
   unavailable: "Uttalemåleren er ikke tilgjengelig nå.",
   azure_daily_limit: "Dagens grense for uttalemåling er nådd. Prøv igjen i morgen.",
   azure_monthly_limit: "Azure-kvoten for måneden er brukt. Uttalescore er tilbake neste måned.",
@@ -261,7 +261,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", phone
   };
 
   const privacy = (
-    <div {...longPress} style={{ fontSize: 13, color: "var(--text-subtle)", textAlign: "center", lineHeight: 1.5, maxWidth: 340, ...noSelect }}>
+    <div {...longPress} style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", textAlign: "center", lineHeight: 1.5, maxWidth: 340, ...noSelect }}>
       🔒 Opptaket sendes til Microsoft Azure for å måle uttalen. Det lagres ikke i appen.
     </div>
   );
@@ -278,13 +278,13 @@ export default function PronunciationCoach({ referenceText, kind = "word", phone
           <div style={{ width: `${Math.max(4, level * 100)}%`, height: "100%", background: "var(--accent)", transition: "width 0.08s" }} />
         </div>
         <button onClick={stop} style={{ ...btn(true), width: "100%" }}>■ Stopp</button>
-        <div role="status" style={{ fontSize: 14, color: "var(--text-subtle)" }}>Jeg hører på deg …</div>
+        <div role="status" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Jeg hører på deg …</div>
       </div>
     );
   }
 
   if (phase === "scoring") {
-    return <div style={wrap} role="status"><div style={{ fontSize: 16, color: "var(--text-subtle)", padding: 20 }}>Måler uttalen …</div></div>;
+    return <div style={wrap} role="status"><div style={{ fontSize: "var(--ex-body-size)", color: "var(--text-subtle)", padding: 20 }}>Måler uttalen …</div></div>;
   }
 
   if (phase === "result" && result && summary) {
@@ -295,7 +295,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", phone
     const sel = selected !== null ? result.words[selected] : null;
     const easy = !!profile.readingMode;
     const text = { fontSize: easy ? 18 : 17, lineHeight: easy ? 1.8 : 1.6, maxWidth: easy ? "28ch" : "34ch", fontStyle: "normal" };
-    const small = { ...btn(false), minHeight: 48, fontSize: 15, padding: "0 14px", flex: 1 };
+    const small = { ...btn(false), minHeight: 48, fontSize: "var(--ex-small-size)", padding: "4px 8px", flex: 1 };
     const retryPrimary = fb.retryFirst && (attemptsHere <= 1 || !summary.passed);
     const primary = retryPrimary || !onNext ? { label: "🎙 Prøv igjen", act: start } : { label: nextLabel, act: onNext };
     const secondary = retryPrimary ? (onNext ? { label: nextLabel, act: onNext } : null) : { label: "🎙 Prøv igjen", act: start };
@@ -304,8 +304,8 @@ export default function PronunciationCoach({ referenceText, kind = "word", phone
       <div style={wrap}>
         <div style={{ textAlign: "center" }}>
           <div style={{ color: ui.color, fontWeight: 700, fontSize: 24 }}>{head.title}</div>
-          {head.score && <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 2 }}>{head.score}</div>}
-          {fb.improvement && <div style={{ fontSize: 16, fontWeight: 600, marginTop: 6 }}>🎉 {fb.improvement.text}</div>}
+          {head.score && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 2 }}>{head.score}</div>}
+          {fb.improvement && <div style={{ fontSize: "var(--ex-body-size)", fontWeight: 600, marginTop: 6 }}>🎉 {fb.improvement.text}</div>}
         </div>
 
         {fb.tone === "good" ? (
@@ -318,20 +318,20 @@ export default function PronunciationCoach({ referenceText, kind = "word", phone
               <div style={{ ...text, textAlign: "center" }}>{fb.main}</div>
             )}
             {weak && (
-              <div style={{ display: "flex", gap: 8, width: "100%" }}>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, width: "100%" }}>
                 <button onClick={() => hearModel(weak.word)} aria-label={`Hør ${weak.word}`} style={small}>🔊 Hør</button>
                 <button onClick={() => hearModel(weak.word, 0.4)} aria-label={`Hør ${weak.word} sakte`} style={small}>🐢 Sakte</button>
                 <button onClick={() => hearOwn(weak)} aria-label={`Hør deg selv si ${weak.word}`} style={small}>▶ Deg</button>
               </div>
             )}
-            {fb.listenAgain && <div style={{ ...text, fontSize: 15, color: "var(--text-subtle)", textAlign: "center" }}>Hør sakte, og prøv igjen.</div>}
+            {fb.listenAgain && <div style={{ ...text, fontSize: "var(--ex-body-size)", color: "var(--text-subtle)", textAlign: "center" }}>Hør sakte, og prøv igjen.</div>}
             {fb.more.length > 0 && (
               <>
                 <button onClick={() => setShowMore(v => !v)} aria-expanded={showMore}
-                  style={{ background: "none", border: "none", color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 15, cursor: "pointer", minHeight: 44, textDecoration: "underline" }}>
+                  style={{ background: "none", border: "none", color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", cursor: "pointer", minHeight: 44, textDecoration: "underline" }}>
                   {showMore ? "Vis mindre" : "Vis mer"}
                 </button>
-                {showMore && fb.more.map((t, i) => <div key={i} style={{ ...text, fontSize: 15, textAlign: "center" }}>{t}</div>)}
+                {showMore && fb.more.map((t, i) => <div key={i} style={{ ...text, fontSize: "var(--ex-body-size)", textAlign: "center" }}>{t}</div>)}
               </>
             )}
           </div>
@@ -344,7 +344,7 @@ export default function PronunciationCoach({ referenceText, kind = "word", phone
                 const lv = LEVEL_UI[wordLevel(w)];
                 const active = selected === i;
                 return (
-                  <button key={i} onClick={() => setSelected(active ? null : i)} aria-pressed={active}
+                  <button key={i} onClick={() => { setSelected(active ? null : i); if (!active) hearModel(w.word); }} aria-pressed={active}
                     aria-label={`${w.word}, ${lv.label}`}
                     style={{ minHeight: 48, minWidth: 48, padding: "6px 12px", borderRadius: 12, cursor: "pointer", fontFamily: "var(--font-body)", background: lv.bg, color: "var(--text)", border: `${active ? 3 : 1.5}px solid ${lv.border}`, fontSize: 18, fontWeight: 600 }}>
                     <span aria-hidden="true" style={{ color: lv.color, marginRight: 4 }}>{lv.icon}</span>{w.word}
@@ -376,9 +376,9 @@ export default function PronunciationCoach({ referenceText, kind = "word", phone
   // idle
   return (
     <div style={wrap}>
-      {message && <div role="alert" style={{ fontSize: 15, color: "var(--text)", textAlign: "center" }}>{message}</div>}
+      {message && <div role="alert" style={{ fontSize: "var(--ex-body-size)", lineHeight: 1.5, color: "var(--text)", textAlign: "center" }}>{message}</div>}
       {!consent && (
-        <div {...longPress} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "14px 16px", fontSize: 15, lineHeight: 1.6, textAlign: "center", ...noSelect }}>
+        <div {...longPress} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 14, padding: "14px 16px", fontSize: "var(--ex-body-size)", lineHeight: 1.6, textAlign: "center", ...noSelect }}>
           🔒 Opptaket sendes til <b>Microsoft Azure</b> for å måle uttalen. Det lagres ikke i appen.
         </div>
       )}

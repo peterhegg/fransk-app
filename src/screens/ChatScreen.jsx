@@ -1,5 +1,4 @@
 import { proxyFetch, apiErrorText, SERVICE_UNREACHABLE_MSG } from "../api.js";
-import { tutorName } from "../hooks/useTutorPrefs.js";
 import { useState, useRef, useEffect } from "react";
 import { SESSION_KEY } from "../constants.js";
 import { nextWordId } from "../wordbank/ids.js";
@@ -9,12 +8,15 @@ import Tutor, { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 
 import BottomNav from "../components/BottomNav.jsx";
+import SpeakableWord from "../components/frame/SpeakableWord.jsx";
+
+const ICON_ONLY = { justifyContent: "center", gap: 0, flexShrink: 0 };
 
 export default function ChatScreen({ mode, words, setWords, isOnline, speak, speaking, sessionMsgs, setSessionMsgs, onBack, onShowWords, screen, showWords, onNav, tutorPrefs }) {
   const [messages, setMessages] = useState(() => {
     const starter = mode?.id === "teksthjelp"
-      ? `Lim inn tekst på ${langNameNo}, still spørsmål om ord, eller be meg oversette noe.\n\nDu kan også velge en setning fra bøkene dine nedenfor.`
-      : `Hva lurer du på om ${langNameNo}? Du kan også skrive «${tutorName()}» hvis du vil øve med en virtuell samtalepartner.`;
+      ? `Lim inn en tekst på ${langNameNo}, eller spør om et ord.`
+      : `Hva lurer du på om ${langNameNo}?`;
     return [{ role: "assistant", content: starter, mode: mode?.id }];
   });
   const [input, setInput] = useState("");
@@ -22,6 +24,7 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
   const [showBooks, setShowBooks] = useState(false);
   const [recentTexts, setRecentTexts] = useState(() => { try { return JSON.parse(localStorage.getItem("fransk-recent-texts") || "[]"); } catch { return []; } });
   const bottomRef = useRef(null);
+  const lastMsgRef = useRef(null);
   const abortRef = useRef(null);
   const textareaRef = useRef(null);
   const [keyboardOffset, setKeyboardOffset] = useState(0);
@@ -41,7 +44,11 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
     };
   }, []);
 
-  useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, loading]);
+  useEffect(() => {
+    // A new reply is read from its first line; otherwise follow the bottom.
+    if (!loading && messages[messages.length - 1]?.role === "assistant") lastMsgRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    else bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, loading]);
   useEffect(() => { return () => { abortRef.current?.abort(); }; }, []);
 
   const processedMsgCount = useRef(0);
@@ -91,7 +98,7 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
           system: buildSystemPrompt(loadUserProfile()) + wordCtx + `\nModus: ${mode?.label?.toUpperCase()}`,
           messages: next.map(m => ({ role: m.role, content: m.content })),
         }, { signal: controller.signal });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       const okText = data.content?.find(b => b.type === "text")?.text;
       const reply = okText || apiErrorText(data, res.status);
       if (mode?.id === "teksthjelp" && text) {
@@ -103,7 +110,8 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
       }
       setMessages([...next, { role: "assistant", content: reply, mode: mode?.id, ...(okText ? {} : { isError: true }) }]);
     } catch (err) {
-      if (err.name !== "AbortError") {
+      // A timeout aborts inside proxyFetch and must still be reported.
+      if (!controller.signal.aborted) {
         setMessages([...next, { role: "assistant", content: SERVICE_UNREACHABLE_MSG, isError: true }]);
       }
     }
@@ -118,7 +126,7 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 84 + keyboardOffset }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)", boxShadow: "var(--shadow-sm)" }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
+        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: "var(--ex-small-size)", cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
         <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
           <span style={{ color: "var(--cream)" }}>{mode?.icon}</span><span>{mode?.label}</span>
         </div>
@@ -141,36 +149,41 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
         <div style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)", padding: "12px 16px", display: "flex", flexDirection: "column", gap: 8, maxHeight: 260, overflowY: "auto" }}>
           {recentTexts.length > 0 && (
             <>
-              <div style={{ fontSize: "0.8125rem", color: "var(--text-subtle)", letterSpacing: 2, textTransform: "uppercase" }}>Nylig brukt</div>
+              <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Nylig brukt</div>
               {recentTexts.map((t, i) => (
-                <button key={`r${i}`} onClick={() => { setInput(t); setShowBooks(false); }}
-                  style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 12px", minHeight: 44, flexShrink: 0, cursor: "pointer", textAlign: "left", fontFamily: "var(--font-body)", outline: "none" }}>
-                  <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text)", fontStyle: "italic", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>"{t}"</div>
-                </button>
+                <div key={`r${i}`} style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+                  <button onClick={() => { setInput(t); setShowBooks(false); }}
+                    style={{ flex: 1, minWidth: 0, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 12px", minHeight: 44, cursor: "pointer", textAlign: "left", fontFamily: "var(--font-body)" }}>
+                    <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text)", lineHeight: 1.45, overflowWrap: "anywhere" }}>"{t}"</div>
+                  </button>
+                  <SpeakableWord text={t} speak={speak} iconSize={20} style={ICON_ONLY}>{""}</SpeakableWord>
+                </div>
               ))}
               <div style={{ height: 1, background: "var(--border)", margin: "4px 0" }} />
             </>
           )}
           {BOOK_EXCERPTS.map((ex, i) => (
-            <button key={i} onClick={() => { setInput(ex.text); setShowBooks(false); }}
-              style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, padding: "10px 14px", minHeight: 44, cursor: "pointer", textAlign: "left", fontFamily: "var(--font-body)", outline: "none" }}>
-              <div style={{ fontSize: "0.8125rem", color: "var(--cream-deep)", letterSpacing: 1, marginBottom: 4 }}>{ex.book} · {ex.hint}</div>
-              <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", fontStyle: "italic" }}>"{ex.text}"</div>
-            </button>
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 4, flexShrink: 0 }}>
+              <button onClick={() => { setInput(ex.text); setShowBooks(false); }}
+                style={{ flex: 1, minWidth: 0, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, padding: "10px 14px", minHeight: 44, cursor: "pointer", textAlign: "left", fontFamily: "var(--font-body)" }}>
+                <div style={{ fontSize: "var(--ex-small-size)", color: "var(--cream-deep)", lineHeight: 1.4, marginBottom: 4 }}>{ex.book} · {ex.hint}</div>
+                <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", lineHeight: 1.5 }}>"{ex.text}"</div>
+              </button>
+              <SpeakableWord text={ex.text} speak={speak} iconSize={20} style={ICON_ONLY}>{""}</SpeakableWord>
+            </div>
           ))}
         </div>
       )}
 
-      <div style={{ flex: 1, overflowY: "auto", padding: "20px 16px 24px", display: "flex", flexDirection: "column", gap: 16, justifyContent: "flex-end" }}>
+      <div style={{ flex: 1, overflowY: "auto", padding: "20px 16px 24px", display: "flex", flexDirection: "column", gap: 16 }}>
         {messages.map((msg, i) => (
-          <div key={i} style={msg.role === "user"
+          <div key={i} ref={i === messages.length - 1 ? lastMsgRef : undefined} style={{ ...(i === 0 ? { marginTop: "auto" } : null), ...(msg.role === "user"
             ? { alignSelf: "flex-end", maxWidth: "80%", background: "var(--accent-bg)", border: "1px solid var(--border)", borderRadius: "18px 4px 18px 18px", padding: "12px 16px", fontSize: "var(--ex-body-size)", lineHeight: 1.6 }
             : msg.content.includes("✓ LÆRT:")
               ? { alignSelf: "flex-start", maxWidth: "88%", background: "var(--fb-correct-bg)", border: "1px solid var(--fb-correct-border)", borderRadius: "4px 18px 18px 18px", padding: "12px 16px", boxShadow: "var(--shadow-sm)" }
-              : { alignSelf: "flex-start", maxWidth: "88%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "4px 18px 18px 18px", padding: "12px 16px", boxShadow: "var(--shadow-sm)" }
-          }>
+              : { alignSelf: "flex-start", maxWidth: "88%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "4px 18px 18px 18px", padding: "12px 16px", boxShadow: "var(--shadow-sm)" }) }}>
             {msg.role === "assistant" && !msg.isError && (
-              <div style={{ fontSize: "0.8125rem", color: "var(--cream-deep)", letterSpacing: 2, marginBottom: 6, textTransform: "uppercase", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ fontSize: "var(--ex-small-size)", color: "var(--cream-deep)", marginBottom: 6, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>Claude ✦</span>
                 <div style={{ display: "flex", gap: 8, margin: "-8px -10px 0 8px" }}>
                   <button aria-label="Spill av" onClick={() => speak(stripSuggestions(msg.content))} style={{ background: "none", border: "none", color: speaking ? "var(--cream)" : "var(--text-subtle)", fontSize: 18, cursor: "pointer", padding: 0, minWidth: 44, minHeight: 44 }}>🔊</button>
@@ -179,6 +192,11 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
               </div>
             )}
             <div className="chat-text" style={{ fontSize: "var(--ex-body-size)", lineHeight: 1.75, color: "var(--text)" }}>{renderMessage(msg.role === "assistant" ? stripSuggestions(msg.content) : msg.content)}</div>
+            {msg.role === "user" && (
+              <div style={{ display: "flex", justifyContent: "flex-end", margin: "0 -8px -8px 0" }}>
+                <SpeakableWord text={msg.content} speak={speak} iconSize={20} style={ICON_ONLY}>{""}</SpeakableWord>
+              </div>
+            )}
           </div>
         ))}
         {loading && (
@@ -193,15 +211,15 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
                 <div style={{ color: "var(--accent, #5a9af0)" }}>
                   <TutorAnimated persona={tutorPrefs.tutorPersona} emotion="thinking" accessory="pen" crop="bust" size={120} title={`${tutorPrefs.tutorName} tenker`} />
                 </div>
-                <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 17, color: "var(--text)", lineHeight: 1.4 }}>
+                <div style={{ fontFamily: "var(--font-display)", fontSize: 17, color: "var(--text)", lineHeight: 1.4 }}>
                   {tutorPrefs.tutorName} tenker.
                 </div>
-                <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", letterSpacing: 0.5, fontStyle: "italic" }}>
+                <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", lineHeight: 1.4 }}>
                   slår opp i sine egne notater
                 </div>
               </>
             ) : (
-              <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 16, color: "var(--text-subtle)", padding: "8px 0" }}>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: 16, color: "var(--text-subtle)", padding: "8px 0" }}>
                 Tenker…
               </div>
             )}
@@ -218,10 +236,13 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
       {suggestions.length > 0 && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "8px 16px 0", background: "var(--surface)", borderTop: "1px solid var(--border)" }}>
           {suggestions.map((s, i) => (
-            <button key={i} onClick={() => send(s)} className="suggestion-chip"
-              style={{ background: "none", border: "1px solid var(--border)", borderRadius: 22, color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", padding: "6px 14px", minHeight: 44, minWidth: 44, cursor: "pointer" }}>
-              {s}
-            </button>
+            <div key={i} style={{ display: "flex", alignItems: "center", gap: 2, maxWidth: "100%" }}>
+              <button onClick={() => send(s)} className="suggestion-chip"
+                style={{ minWidth: 44, minHeight: 44, background: "none", border: "1px solid var(--border)", borderRadius: 22, color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", lineHeight: 1.4, padding: "6px 14px", cursor: "pointer" }}>
+                {s}
+              </button>
+              <SpeakableWord text={s} speak={speak} iconSize={20} style={ICON_ONLY}>{""}</SpeakableWord>
+            </div>
           ))}
         </div>
       )}
