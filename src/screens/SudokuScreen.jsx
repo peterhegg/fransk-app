@@ -3,12 +3,12 @@ import { logDailyAnswer, logGameSession } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { PrimaryButton, GhostButton } from "../components/GameUI.jsx";
 import { getActiveLang } from "../languages/index.js";
-import { PUZZLES, DIFF_LABELS, generateClues, computeConflicts, isSolved, repairSave } from "./sudokuLogic.js";
+import { PUZZLES, DIFF_LABELS, generateClues, computeConflicts, isSolved, isValidSave, repairSave } from "./sudokuLogic.js";
 
 // ── Persistence ───────────────────────────────────────────────────────────────
 const SAVE_KEY = "sudoku-save";
 function saveGame(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); } catch {} }
-function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch { return null; } }
+function loadSave() { try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); return isValidSave(s) ? s : null; } catch { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
 
 
