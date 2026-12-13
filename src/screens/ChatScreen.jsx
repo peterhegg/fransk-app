@@ -3,18 +3,19 @@ import { tutorName } from "../hooks/useTutorPrefs.js";
 import { useState, useRef, useEffect } from "react";
 import { SESSION_KEY } from "../constants.js";
 import { nextWordId } from "../wordbank/ids.js";
-import { BOOK_EXCERPTS } from "../content.js";
+import { BOOK_EXCERPTS, langNameNo } from "../content.js";
 import { todayStr, renderMessage, extractSuggestions, stripSuggestions, parseLearnLine, buildSystemPrompt, loadUserProfile, getActiveGoal, loadGoalOrder } from "../utils.jsx";
 import Tutor, { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 
 import BottomNav from "../components/BottomNav.jsx";
+import "../styles/snakk-chat.css";
 
 export default function ChatScreen({ mode, words, setWords, isOnline, speak, speaking, sessionMsgs, setSessionMsgs, onBack, onShowWords, screen, showWords, onNav, tutorPrefs }) {
   const [messages, setMessages] = useState(() => {
     const starter = mode?.id === "teksthjelp"
-      ? "Lim inn fransk tekst, still spørsmål om ord, eller be meg oversette noe.\n\nDu kan også velge en setning fra bøkene dine nedenfor."
-      : `Hva lurer du på om fransk? Du kan også skrive «${tutorName()}» hvis du vil øve med en virtuell franskmann.`;
+      ? `Lim inn tekst på ${langNameNo}, still spørsmål om ord, eller be meg oversette noe.\n\nDu kan også velge en setning fra bøkene dine nedenfor.`
+      : `Hva lurer du på om ${langNameNo}? Du kan også skrive «${tutorName()}» hvis du vil øve med en virtuell samtalepartner.`;
     return [{ role: "assistant", content: starter, mode: mode?.id }];
   });
   const [input, setInput] = useState("");
@@ -122,18 +123,18 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
         <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
           <span style={{ color: "var(--cream)" }}>{mode?.icon}</span><span>{mode?.label}</span>
         </div>
-        <button onClick={onShowWords} style={{ background: "none", border: "1px solid rgba(230,211,168,0.25)", borderRadius: 20, color: "var(--cream-deep)", fontSize: 12, padding: "4px 12px", minHeight: 44, minWidth: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>◈ {words.length}</button>
+        <button onClick={onShowWords} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 20, color: "var(--cream-deep)", fontSize: "var(--ex-small-size)", padding: "4px 12px", minHeight: 44, minWidth: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>◈ {words.length}</button>
       </div>
 
       {!isOnline && (
-        <div style={{ background: "rgba(230,211,168,0.06)", borderBottom: "1px solid var(--border)", padding: "8px 16px", fontSize: 13, color: "var(--cream-deep)", textAlign: "center" }}>
+        <div style={{ background: "var(--accent-bg)", borderBottom: "1px solid var(--border)", padding: "8px 16px", fontSize: "var(--ex-small-size)", color: "var(--cream-deep)", textAlign: "center" }}>
           Ingen internettforbindelse — Claude er ikke tilgjengelig
         </div>
       )}
 
       {mode?.id === "teksthjelp" && (
         <button onClick={() => setShowBooks(b => !b)}
-          style={{ background: "rgba(230,211,168,0.04)", border: "none", borderBottom: "1px solid var(--border)", color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: 13, padding: "10px 16px", cursor: "pointer", textAlign: "left", width: "100%" }}>
+          style={{ background: "var(--accent-bg)", border: "none", borderBottom: "1px solid var(--border)", color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", minHeight: 44, padding: "10px 16px", cursor: "pointer", textAlign: "left", width: "100%" }}>
           {showBooks ? "▲ Lukk boksamling" : "▼ Velg setning fra bøkene dine"}
         </button>
       )}
@@ -141,11 +142,11 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
         <div style={{ background: "var(--surface)", borderBottom: "1px solid var(--border)", padding: "12px 16px", display: "flex", flexDirection: "column", gap: 8, maxHeight: 260, overflowY: "auto" }}>
           {recentTexts.length > 0 && (
             <>
-              <div style={{ fontSize: 10, color: "var(--text-subtle)", letterSpacing: 2, textTransform: "uppercase" }}>Nylig brukt</div>
+              <div style={{ fontSize: "0.8125rem", color: "var(--text-subtle)", letterSpacing: 2, textTransform: "uppercase" }}>Nylig brukt</div>
               {recentTexts.map((t, i) => (
                 <button key={`r${i}`} onClick={() => { setInput(t); setShowBooks(false); }}
-                  style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 12px", cursor: "pointer", textAlign: "left", fontFamily: "var(--font-body)", outline: "none" }}>
-                  <div style={{ fontSize: 13, color: "var(--text)", fontStyle: "italic", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>"{t}"</div>
+                  style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, padding: "8px 12px", minHeight: 44, flexShrink: 0, cursor: "pointer", textAlign: "left", fontFamily: "var(--font-body)", outline: "none" }}>
+                  <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text)", fontStyle: "italic", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>"{t}"</div>
                 </button>
               ))}
               <div style={{ height: 1, background: "var(--border)", margin: "4px 0" }} />
@@ -153,9 +154,9 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
           )}
           {BOOK_EXCERPTS.map((ex, i) => (
             <button key={i} onClick={() => { setInput(ex.text); setShowBooks(false); }}
-              style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, padding: "10px 14px", cursor: "pointer", textAlign: "left", fontFamily: "var(--font-body)", outline: "none" }}>
-              <div style={{ fontSize: 11, color: "var(--cream-deep)", letterSpacing: 1, marginBottom: 4, opacity: 0.8 }}>{ex.book} · {ex.hint}</div>
-              <div style={{ fontSize: 14, color: "var(--text)", fontStyle: "italic" }}>"{ex.text}"</div>
+              style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, padding: "10px 14px", minHeight: 44, cursor: "pointer", textAlign: "left", fontFamily: "var(--font-body)", outline: "none" }}>
+              <div style={{ fontSize: "0.8125rem", color: "var(--cream-deep)", letterSpacing: 1, marginBottom: 4 }}>{ex.book} · {ex.hint}</div>
+              <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", fontStyle: "italic" }}>"{ex.text}"</div>
             </button>
           ))}
         </div>
@@ -164,21 +165,21 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
       <div style={{ flex: 1, overflowY: "auto", padding: "20px 16px 24px", display: "flex", flexDirection: "column", gap: 16, justifyContent: "flex-end" }}>
         {messages.map((msg, i) => (
           <div key={i} style={msg.role === "user"
-            ? { alignSelf: "flex-end", maxWidth: "80%", background: "rgba(230,211,168,0.1)", border: "1px solid rgba(230,211,168,0.2)", borderRadius: "18px 4px 18px 18px", padding: "12px 16px", fontSize: 15, lineHeight: 1.6 }
+            ? { alignSelf: "flex-end", maxWidth: "80%", background: "var(--accent-bg)", border: "1px solid var(--border)", borderRadius: "18px 4px 18px 18px", padding: "12px 16px", fontSize: "var(--ex-body-size)", lineHeight: 1.6 }
             : msg.content.includes("✓ LÆRT:")
-              ? { alignSelf: "flex-start", maxWidth: "88%", background: "rgba(0,184,148,0.08)", border: "1px solid rgba(0,184,148,0.3)", borderRadius: "4px 18px 18px 18px", padding: "12px 16px", boxShadow: "var(--shadow-sm)" }
+              ? { alignSelf: "flex-start", maxWidth: "88%", background: "var(--fb-correct-bg)", border: "1px solid var(--fb-correct-border)", borderRadius: "4px 18px 18px 18px", padding: "12px 16px", boxShadow: "var(--shadow-sm)" }
               : { alignSelf: "flex-start", maxWidth: "88%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "4px 18px 18px 18px", padding: "12px 16px", boxShadow: "var(--shadow-sm)" }
           }>
             {msg.role === "assistant" && !msg.isError && (
-              <div style={{ fontSize: 10, color: "var(--cream-deep)", letterSpacing: 2, marginBottom: 6, textTransform: "uppercase", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <div style={{ fontSize: "0.8125rem", color: "var(--cream-deep)", letterSpacing: 2, marginBottom: 6, textTransform: "uppercase", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>Claude ✦</span>
-                <div style={{ display: "flex", gap: 8 }}>
-                  <button onClick={() => speak(stripSuggestions(msg.content))} style={{ background: "none", border: "none", color: speaking ? "var(--cream)" : "var(--text-subtle)", fontSize: 14, cursor: "pointer", padding: 0 }}>🔊</button>
-                  <button onClick={() => speak(stripSuggestions(msg.content), 0.4)} style={{ background: "none", border: "none", color: speaking ? "var(--cream)" : "var(--text-subtle)", fontSize: 14, cursor: "pointer", padding: 0 }}>🐢</button>
+                <div style={{ display: "flex", gap: 8, margin: "-8px -10px 0 8px" }}>
+                  <button aria-label="Spill av" onClick={() => speak(stripSuggestions(msg.content))} style={{ background: "none", border: "none", color: speaking ? "var(--cream)" : "var(--text-subtle)", fontSize: 18, cursor: "pointer", padding: 0, minWidth: 44, minHeight: 44 }}>🔊</button>
+                  <button aria-label="Spill av sakte" onClick={() => speak(stripSuggestions(msg.content), 0.4)} style={{ background: "none", border: "none", color: speaking ? "var(--cream)" : "var(--text-subtle)", fontSize: 18, cursor: "pointer", padding: 0, minWidth: 44, minHeight: 44 }}>🐢</button>
                 </div>
               </div>
             )}
-            <div style={{ fontSize: 15, lineHeight: 1.75, color: "var(--text)" }}>{renderMessage(msg.role === "assistant" ? stripSuggestions(msg.content) : msg.content)}</div>
+            <div className="chat-text" style={{ fontSize: "var(--ex-body-size)", lineHeight: 1.75, color: "var(--text)" }}>{renderMessage(msg.role === "assistant" ? stripSuggestions(msg.content) : msg.content)}</div>
           </div>
         ))}
         {loading && (
@@ -196,7 +197,7 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
                 <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 17, color: "var(--text)", lineHeight: 1.4 }}>
                   {tutorPrefs.tutorName} tenker.
                 </div>
-                <div style={{ fontSize: 12, color: "var(--text-subtle)", letterSpacing: 0.5, fontStyle: "italic" }}>
+                <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", letterSpacing: 0.5, fontStyle: "italic" }}>
                   slår opp i sine egne notater
                 </div>
               </>
@@ -219,7 +220,7 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "8px 16px 0", background: "var(--surface)", borderTop: "1px solid var(--border)" }}>
           {suggestions.map((s, i) => (
             <button key={i} onClick={() => send(s)} className="suggestion-chip"
-              style={{ background: "none", border: "1px solid rgba(230,211,168,0.25)", borderRadius: 20, color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: 13, padding: "6px 14px", cursor: "pointer" }}>
+              style={{ background: "none", border: "1px solid var(--border)", borderRadius: 22, color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", padding: "6px 14px", minHeight: 44, minWidth: 44, cursor: "pointer" }}>
               {s}
             </button>
           ))}
@@ -234,10 +235,10 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
           onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } }}
           onFocus={() => setTimeout(() => textareaRef.current?.scrollIntoView({ behavior: "smooth", block: "end" }), 300)}
           placeholder="Skriv her..." className="input-glow"
-          style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "10px 14px", resize: "none", outline: "none", lineHeight: 1.5 }}
+          style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", padding: "10px 14px", resize: "none", outline: "none", lineHeight: 1.5 }}
           rows={2} />
         <button onClick={() => send()} disabled={loading || !input.trim()}
-          style={{ background: loading || !input.trim() ? "rgba(230,211,168,0.08)" : "var(--cream)", border: "none", borderRadius: 14, color: loading || !input.trim() ? "var(--text-subtle)" : "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 14, padding: "10px 18px", cursor: loading || !input.trim() ? "default" : "pointer", whiteSpace: "nowrap" }}>
+          style={{ background: loading || !input.trim() ? "var(--accent-bg)" : "var(--cream)", border: "none", borderRadius: 14, color: loading || !input.trim() ? "var(--text-subtle)" : "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: "var(--ex-small-size)", padding: "10px 18px", minHeight: 44, minWidth: 44, cursor: loading || !input.trim() ? "default" : "pointer", whiteSpace: "nowrap" }}>
           Send
         </button>
       </div>
