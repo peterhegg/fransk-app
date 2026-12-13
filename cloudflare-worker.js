@@ -379,9 +379,9 @@ function normalizeAssessment(data, durationSec) {
 }
 
 // `meta` (optional) receives the number of attempts made.
-async function callAzure(env, wavBytes, referenceText, overrides, meta = {}) {
+async function callAzure(env, wavBytes, referenceText, overrides, meta = {}, mode = "conversation") {
   meta.attempts = 0;
-  const url = `https://${env.AZURE_SPEECH_REGION}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language=fr-FR&format=detailed`;
+  const url = `https://${env.AZURE_SPEECH_REGION}.stt.speech.microsoft.com/speech/recognition/${mode}/cognitiveservices/v1?language=fr-FR&format=detailed`;
   const attempt = () => (meta.attempts++, fetch(url, {
     method: "POST",
     headers: {
@@ -400,6 +400,24 @@ async function callAzure(env, wavBytes, referenceText, overrides, meta = {}) {
   } catch {
     return attempt();
   }
+}
+
+// Free recognition decides what was "said"; with EnableMiscue, a reference word
+// the recognizer heard as something else (Norwegian «train» → "trin", an
+// English-sounding take, a quick word) becomes an Omission scored 0, or the
+// whole take comes back NoMatch. Single words are therefore always scored
+// against the reference (miscue off, "interactive" mode for short utterances),
+// and a sentence that comes back NoMatch or with every word omitted is tried
+// once more the same way.
+const isSingleWord = (text) => !/\s/.test(text.trim());
+const SCORE_AGAINST_REFERENCE = { EnableMiscue: false };
+
+function missedEverything(data) {
+  if (data?.RecognitionStatus && data.RecognitionStatus !== "Success") return true;
+  const words = data?.NBest?.[0]?.Words;
+  if (!Array.isArray(words) || !words.length) return true;
+  return words.every(w => (w.PronunciationAssessment || w).ErrorType === "Omission"
+    || (w.PronunciationAssessment || w).ErrorType === "Insertion");
 }
 
 // ── Debug mode (`debug: true` in the /pronounce body) ────────────────────────
@@ -499,7 +517,9 @@ async function handlePronounce(body, env, corsHeaders) {
   const meta = {};
   const azureStarted = Date.now();
   try {
-    res = await callAzure(env, wav, referenceText, undefined, meta);
+    res = isSingleWord(referenceText)
+      ? await callAzure(env, wav, referenceText, SCORE_AGAINST_REFERENCE, meta, "interactive")
+      : await callAzure(env, wav, referenceText, undefined, meta);
   } catch (e) {
     if (dbg) dbg.azure = { status: null, ms: Date.now() - azureStarted, attempts: meta.attempts, failure: String(e?.name || "error").slice(0, 40) };
     return err(502, "azure_error", "Service unavailable");
@@ -542,6 +562,16 @@ async function handlePronounce(body, env, corsHeaders) {
   }
 
   await addAzureUsage(env, usage, 0, info.durationSec);
+
+  if (!isSingleWord(referenceText) && missedEverything(data)) {
+    // One retry, scored against the reference. Counted like any call.
+    let retry = null;
+    try { retry = await callAzure(env, wav, referenceText, SCORE_AGAINST_REFERENCE, {}, "interactive"); } catch {}
+    await addAzureUsage(env, usage, 1, retry?.ok ? info.durationSec : 0);
+    const retried = retry?.ok ? await retry.json().catch(() => null) : null;
+    if (dbg) dbg.retryWithoutMiscue = { status: retry ? retry.status : null, used: !!retried && !missedEverything(retried) };
+    if (retried && !missedEverything(retried)) data = retried;
+  }
 
   if (data.RecognitionStatus && data.RecognitionStatus !== "Success") {
     // Status name only (e.g. "NoMatch", "InitialSilenceTimeout"): tells the app
