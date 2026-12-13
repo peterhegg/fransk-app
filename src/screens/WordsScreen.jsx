@@ -464,7 +464,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
         <WordDetailModal
           word={selectedWord}
           extraCats={allCats}
-          otherWords={words}
+          words={words}
           onClose={() => setSelectedWord(null)}
           onSave={updated => {
             setWords(prev => prev.map(w => w === selectedWord ? updated : w));
