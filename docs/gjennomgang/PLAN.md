@@ -75,3 +75,5 @@ Ferdig når: 1 øvelse per type er flyttet som bevis, test/lint/build grønne, s
 
 ## Statuslogg (hovedøkt oppdaterer)
 - 2026-12-13: plan skrevet, `gjennomgang`-gren opprettet fra `main` (57a378c).
+- 2026-12-13: fase 0 startet. Økter: `grunnmur` (Fable høy, gren gj-grunnmur), `ordforrad`/`skrive`/`grammatikk` (Sonnet, kun kartlegging), `spill` (Opus, kartlegging + 10 spillforslag). Appen kan ikke velge `source_branch` her, så økter kuttes fra `main` og tar `git merge --ff-only gjennomgang` som første steg. `gj-base` er en reserve-gren på samme commit.
+- Neste: `sikkerhet` startes etter første område er merget. `uttale` og `snakk-hjem` startes i fase 2.
