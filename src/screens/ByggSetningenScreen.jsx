@@ -132,7 +132,6 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
   const sourceText = current ? (buildFrench ? current.no : current.fr) : "";
   const targetText = current ? (buildFrench ? current.fr : current.no) : "";
   const placedTiles = placed.map(id => tiles.find(t => t.id === id)).filter(Boolean);
-  const unplacedTiles = tiles.filter(t => !placed.includes(t.id));
   const builtSentence = placedTiles.map(t => t.word).join(" ");
 
   const handlePlace = (tile) => {
@@ -273,7 +272,7 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
 
   // ── Play ──────────────────────────────────────────────────────────────────
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
+    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", paddingBottom: 170 }}>
       <GameHeader
         onBack={onBack}
         backLabel="Avslutt"
@@ -298,8 +297,8 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
         </div>
       </div>
 
-      {/* Build zone */}
-      <div style={{ padding: "0 20px 12px" }}>
+      {/* Build zone, anchored low together with the word tiles for thumb reach */}
+      <div style={{ padding: "0 20px 12px", marginTop: "auto" }}>
         <div style={{
           minHeight: 56,
           background: checked
@@ -369,10 +368,11 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
       </div>
 
       {/* Word tiles */}
-      <div style={{ padding: "0 20px 120px" }}>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {unplacedTiles.map(tile => (
-            <Chip key={tile.id} tone="idle" onClick={() => handlePlace(tile)} style={TILE_SIZE}>
+      <div style={{ padding: "0 20px" }}>
+        <div data-tile-bank style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {tiles.map(tile => (
+            // Used words keep their slot so the others do not move.
+            <Chip key={tile.id} tone="idle" onClick={() => handlePlace(tile)} style={{ ...TILE_SIZE, visibility: placed.includes(tile.id) ? "hidden" : "visible" }}>
               {tile.word}
             </Chip>
           ))}
@@ -383,12 +383,15 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
       <Dock>
         {!checked ? (
           <>
-            <PrimaryButton onClick={handleCheck} disabled={placed.length === 0} style={{ flex: 1 }}>
-              Sjekk
-            </PrimaryButton>
+            <GhostButton onClick={() => setPlaced([])} style={{ padding: "15px 18px" }}>
+              Tøm
+            </GhostButton>
             <GhostButton onClick={handleSkip} style={{ padding: "15px 18px" }}>
               Gi opp
             </GhostButton>
+            <PrimaryButton onClick={handleCheck} disabled={placed.length === 0} style={{ flex: 1 }}>
+              Sjekk
+            </PrimaryButton>
           </>
         ) : (
           <PrimaryButton onClick={handleNext} style={{ flex: 1 }}>

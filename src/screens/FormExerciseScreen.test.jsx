@@ -19,6 +19,15 @@ afterEach(() => { act(() => root.unmount()); container.remove(); vi.restoreAllMo
 const render = (el) => act(() => { root.render(el); });
 const button = (text) => [...container.querySelectorAll("button")].find(b => b.textContent.trim() === text);
 const click = (text) => act(() => { button(text).click(); });
+const answered = () => container.querySelector('[role="progressbar"]').getAttribute("aria-valuetext");
+const type = (value) => {
+  const input = container.querySelector("input");
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+};
 
 describe("ArticleExerciseScreen", () => {
   const words = [
@@ -26,21 +35,22 @@ describe("ArticleExerciseScreen", () => {
     { fr: "école", no: "skolen", phonetic: "ekol", forms: [["l'école", "n", "skolen"]] },
   ];
 
-  it("keeps the counter stable and returns a missed card once", () => {
+  it("keeps the progress stable and returns a missed card once", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.99);
     const speak = vi.fn();
     render(<ArticleExerciseScreen words={words} onBack={() => {}} speak={speak} autoPlay onNav={() => {}} />);
-    expect(container.textContent).toContain("1 / 2");
+    expect(answered()).toBe("0 av 2");
     click("le");
-    expect(container.textContent).toContain("✗ Riktig: la rue");
-    expect(container.textContent).toContain("1 / 2");
+    expect(container.querySelector('[data-feedback="wrong"]').textContent).toContain("la rue");
+    expect(answered()).toBe("0 av 2");
     expect(speak).toHaveBeenLastCalledWith("la rue");
-    click("Neste →");
+    click("Neste");
     click("l'");
-    click("Neste →");
+    click("Neste");
     click("la");
-    click("Fullfør");
-    expect(container.textContent).toContain("Ferdig! 1/2 riktige");
+    click("Se resultat");
+    expect(container.textContent).toContain("Runden er ferdig!");
+    expect(container.textContent).toMatch(/1\s*Riktige/);
   });
 });
 
@@ -51,14 +61,28 @@ describe("ConjugationExerciseScreen", () => {
     expect(container.textContent).not.toContain("nous comprenons");
   });
 
-  it("marks the wrong person as wrong", () => {
-    render(<ConjugationExerciseScreen words={[{ fr: "parler", no: "å snakke", forms: [["je parle", "pr", "jeg snakker"]] }]} onBack={() => {}} speak={() => {}} onNav={() => {}} />);
-    const input = container.querySelector("input");
-    act(() => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "il parle");
-      input.dispatchEvent(new Event("input", { bubbles: true }));
-    });
-    act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
-    expect(container.textContent).toContain("✗ Riktig svar:");
+  const parler = [{ fr: "parler", no: "å snakke", forms: [["je parle", "pr", "jeg snakker"]] }];
+  const feedback = () => container.querySelector("[data-feedback]").getAttribute("data-feedback");
+
+  it("gives one more try for the wrong person before showing the answer", () => {
+    const speak = vi.fn();
+    render(<ConjugationExerciseScreen words={parler} onBack={() => {}} speak={speak} autoPlay onNav={() => {}} />);
+    speak.mockClear();
+    type("il parle");
+    expect(feedback()).toBe("retry");
+    expect(container.textContent).not.toContain("je parle");
+    expect(speak).not.toHaveBeenCalled();
+    type("il parle");
+    expect(feedback()).toBe("wrong");
+    expect(container.textContent).toContain("je parle");
+  });
+
+  it("returns the card when only the second try is right", () => {
+    render(<ConjugationExerciseScreen words={parler} onBack={() => {}} speak={() => {}} onNav={() => {}} />);
+    type("il parle");
+    type("je parle");
+    expect(container.textContent).toContain("Riktig nå!");
+    click("Neste");
+    expect(answered()).toBe("0 av 1");
   });
 });

@@ -76,7 +76,7 @@ function normalizeKeepAccents(s) {
 // the profile has strictAccents on.
 function accentStrict(reverse) {
   if (!reverse) return false;
-  return !getActiveLang().accentTolerant || !!loadUserProfile().strictAccents;
+  return !getActiveLang().accentsOptional || !!loadUserProfile().strictAccents;
 }
 
 // Leading article or subject pronoun of an answer, used by the strict grammar check.
