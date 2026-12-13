@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
 import { IcoHome, IcoPractice, IcoChat, IcoBank } from "./Icons.jsx";
+import { useActionBarShown } from "./frame/chrome.js";
 
 export default function BottomNav({ screen, showWords, onNav }) {
   const [keyboardOpen, setKeyboardOpen] = useState(false);
+  const actionBarShown = useActionBarShown();
 
   useEffect(() => {
     const check = () => {
@@ -18,6 +20,8 @@ export default function BottomNav({ screen, showWords, onNav }) {
   }, []);
 
   if (keyboardOpen) return null;
+  // An exercise's fixed button row is on screen: it owns the bottom edge.
+  if (actionBarShown && !showWords) return null;
 
   const EXERCISE_SCREENS = new Set([
     "dagens-glose", "glose", "dagens-grammatikk", "grammatikk-ovelse",

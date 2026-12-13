@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProgressBar from "./ProgressBar.jsx";
 import { useBackHandler } from "./backGuard.js";
+import { useActionBarMounted, useActionBarShown } from "./chrome.js";
+import { NAV_H } from "../GameUI.jsx";
 import ExitConfirm from "./ExitConfirm.jsx";
 import { PrimaryButton } from "./Buttons.jsx";
 import { BUTTON_TEXT } from "./instructions.js";
@@ -39,7 +41,23 @@ export function useExitConfirm(onBack, answered, enabled = true, text = null) {
 // Fixed button row at the bottom (Peter's decision 17): «Sjekk svar», «Neste» and
 // «Se resultat» sit on the same spot in every state, so the thumb can rest there.
 // primary: { label, onClick, disabled } or null (keeps the space, no jump).
+// primary.enter: the Enter key also presses it (used for «Neste»/«Se resultat»
+// once the answer is shown; focus is on the page, not in a field or on a button).
 export function ActionBar({ primary }) {
+  useActionBarMounted();
+  const latest = useRef(primary);
+  useEffect(() => { latest.current = primary; });
+  useEffect(() => {
+    const onKey = (e) => {
+      const p = latest.current;
+      if (e.key !== "Enter" || e.repeat || !p?.enter || p.disabled || e.target !== document.body) return;
+      if (document.querySelector("[role=dialog], [role=alertdialog]")) return;
+      e.preventDefault();
+      p.onClick();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <div data-action-bar style={{ flexShrink: 0, width: "100%", display: "flex", justifyContent: "center", padding: "10px 16px calc(12px + env(safe-area-inset-bottom, 0px))", borderTop: "1px solid var(--border)", background: "var(--app-bg)" }}>
       <div style={{ width: "100%", maxWidth: "var(--ex-max-width)", minHeight: "var(--ex-touch)" }}>
@@ -57,8 +75,11 @@ export default function ExerciseFrame({
   bottomNav, primary, children,
 }) {
   const [requestBack, dialog] = useExitConfirm(onBack, answered, confirmExit);
+  // No button row (result, empty bank): the bottom menu may show, so keep room for it.
+  const barShown = useActionBarShown();
+  const roomForNav = !!bottomNav && primary === undefined && !barShown;
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)" }}>
+    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: roomForNav ? `calc(${NAV_H}px + env(safe-area-inset-bottom, 0px))` : 0, boxSizing: "border-box" }}>
       <FrameTopBar title={title} icon={icon} onBack={requestBack} right={right} />
       {progress && <ProgressBar done={progress.done} total={progress.total} />}
       <main style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", alignItems: "center", padding: "24px 16px 32px" }}>

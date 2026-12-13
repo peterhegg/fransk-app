@@ -1,6 +1,7 @@
 import { useState, useRef } from "react";
 import { shuffle, logGameSession } from "../utils.jsx";
-import { VOCAB_CAT_MAP, ARTICLES } from "../content.js";
+import { VOCAB_CAT_MAP } from "../content.js";
+import { getActiveLang } from "../languages/index.js";
 import { getCatForWord, FALLBACK_CAT } from "../wordbank/categories.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { GameShell, ResultScreen, FeedbackBox, SpeakableWord, PrimaryButton, NotEnoughWords, Instruction, submitScore, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, GAME_TEXT } from "../components/frame/index.js";
@@ -12,7 +13,7 @@ const MAX_CATS = 4;
 // Map keys differ in case between languages (German nouns are capitalised),
 // and the bank keeps articles ("der Mann") that the map leaves out ("Mann").
 const CAT_INDEX = new Map(Object.entries(VOCAB_CAT_MAP).map(([k, v]) => [k.toLowerCase(), v]));
-const ARTICLE_RE = new RegExp(`^(${ARTICLES.join("|")})(\\s+|(?<='))`, "i");
+const ARTICLE_RE = getActiveLang().articlePattern;
 
 export function getCategory(word) {
   const own = getCatForWord(word);

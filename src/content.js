@@ -25,7 +25,6 @@ export const voicePrefix = L.locale.split("-")[0]; // e.g. "fr" / "de"
 export const dateLocale = L.dateLocale;
 export const formLabels = L.formLabels;         // form-code → label, language-specific
 export const langNameNo = L.nameNo;              // "fransk" / "tysk" for Norwegian UI text
-export const ARTICLES = L.articles;
 export const ACCENTS_OPTIONAL = L.accentsOptional;
 export const langCode = L.id;                   // BCP47-ish for lang="" attributes
 export const greeting = L.greeting;             // (hour) → time-of-day greeting

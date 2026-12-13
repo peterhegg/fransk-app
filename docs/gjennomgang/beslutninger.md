@@ -28,6 +28,8 @@ Alle sessions leser denne filen. Det som står her er Peters eget ja/nei. Alt so
 | 21 | Kategorisortering: vente på «Neste» ved feil svar (så «Riktig svar» rekker å bli lest) | **Ja** (hovedøkten, ren lesbarhet/timing, ingen læringsmåte-endring). |
 | 22 | Feil kort kommer tilbake på slutten | **Én gang** (ikke til det er riktig), så runden ikke går i ring. Hovedøktens valg. |
 | 23 | Androids tilbake-knapp i øvelser og spill | **Spør «Vil du avslutte?»** når det finnes fremdrift. I spill: «Runden blir ikke lagret.» Hovedøktens valg. |
+| 24 | Tidspress/Memory: for få ord | **Tidspress minst 8 ord, Memory minst 4 par.** Færre gir en melding i stedet for spillet. |
+| 25 | Tidspress: lese opp riktig ord ved feil | **Nei.** Ingen opplesing. |
 | 8 | Tysk grammatikk (4 temaer mot 22 på fransk, fransk teori i tysk) | **Rett først, bygg ut etterpå.** Først: ingen fransk tekst i tysk. Flere tyske temaer og teori kommer som eget stort arbeid i fase 3, etter at alt annet er inne. |
 
 ## Peters generelle krav

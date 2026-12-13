@@ -72,19 +72,6 @@ export default function QuizExerciseScreen({
     setWrongCards(list => list.some(w => w.fr === card.fr) ? list : [...list, card]);
   }, [checked, result, card]);
 
-  // Enter moves on once the answer is shown (focus is on the page, not a button).
-  const enterRef = useRef(null);
-  useEffect(() => {
-    const onKey = e => {
-      if (e.key !== "Enter" || e.repeat || e.target !== document.body || !enterRef.current) return;
-      if (document.querySelector("[role=dialog], [role=alertdialog]")) return;
-      e.preventDefault();
-      enterRef.current();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
   useAutoSpeak(speak, card?.fr, autoPlay && !card?.reverse);
 
   useAutoSpeak(speak, card?.fr, retry.stage === "done" && autoPlay && !!card?.reverse && (retry.result === "correct" || retry.result === "close"), 300);
@@ -97,8 +84,6 @@ export default function QuizExerciseScreen({
   const comesBack = result === "wrong" && (requeue === "later" || (requeue === "end" && (card?._returns || 0) < MAX_RETURNS));
   const isLastCard = checked && queue.length <= 1 && !comesBack;
 
-  // Assigned on every render; the key listener above reads the latest one.
-  enterRef.current = null;
   const frameProps = { title, icon, onBack, right: <AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />, bottomNav: <BottomNav screen={screen} showWords={showWords} onNav={onNav} /> };
 
   if (showResult) return (
@@ -147,11 +132,10 @@ export default function QuizExerciseScreen({
     onRetryScore?.(r2);
   };
   const next = () => (isLastCard ? setShowResult(true) : onNext());
-  if (retry.stage === "done") enterRef.current = next;
 
   const primary = retry.stage === "answer" ? { label: BUTTON_TEXT.check, onClick: onSubmit, disabled: !input.trim() }
     : retry.stage === "retry" ? { label: BUTTON_TEXT.check, onClick: submitSecond, disabled: !secondInput.trim() }
-    : { label: isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next };
+    : { label: isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next, enter: true };
 
   const instructionText = mode === "choice"
     ? instruction("chooseTranslation")

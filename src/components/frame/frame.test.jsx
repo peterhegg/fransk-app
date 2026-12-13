@@ -25,6 +25,7 @@ const { submitScore, loadRecord, recordKey, isBetter, formatScore } = await impo
 const { default: GameStart } = await import("./GameStart.jsx");
 const { default: GameShell } = await import("./GameShell.jsx");
 const { handleBackPress } = await import("./backGuard.js");
+const { default: BottomNav } = await import("../BottomNav.jsx");
 const { pickGameWords } = await import("./gameWords.js");
 const { default: NotEnoughWords } = await import("./NotEnoughWords.jsx");
 const { default: ResultScreen } = await import("./ResultScreen.jsx");
@@ -434,5 +435,52 @@ describe("game shell, part 2", () => {
     expect(container.textContent).toContain("Du trenger minst 8 ord for å spille. Nå har du 3.");
     render(<NotEnoughWords have={0} need={8} />);
     expect(container.textContent).toContain(EMPTY_TEXT.none);
+  });
+});
+
+describe("Enter moves on", () => {
+  const pressEnter = () => act(() => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+  const card = { id: 1, fr: "la pomme", no: "eple" };
+  const props = { title: "Gloseøvelse", icon: "◈", emptyMsg: "", queue: [card, { id: 2, fr: "le chat", no: "katt" }], card, input: "eple", setInput: () => {},
+    checked: false, result: "", stats: { correct: 0, wrong: 0 }, history: [], options: [], mode: "text", onBack: () => {},
+    speak: () => {}, screen: "x", showWords: false, onNav: () => {} };
+
+  it("goes to the next card once the answer is shown, once per press", () => {
+    const onNext = vi.fn(), onSubmit = vi.fn();
+    render(<QuizExerciseScreen {...props} onNext={onNext} onSubmit={onSubmit} checked result="correct" stats={{ correct: 1, wrong: 0 }} />);
+    pressEnter();
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("does not check an answer from the page (only the field submits)", () => {
+    const onNext = vi.fn(), onSubmit = vi.fn();
+    render(<QuizExerciseScreen {...props} onNext={onNext} onSubmit={onSubmit} />);
+    pressEnter();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it("is ignored while a dialog is open", () => {
+    const onNext = vi.fn();
+    render(<QuizExerciseScreen {...props} onNext={onNext} onSubmit={() => {}} checked result="correct" stats={{ correct: 1, wrong: 0 }} />);
+    click("Tilbake");
+    pressEnter();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+});
+
+describe("bottom menu and button row", () => {
+  it("hides the bottom menu while the button row shows, on any screen", () => {
+    const nav = <BottomNav screen="boying-ovelse" showWords={false} onNav={() => {}} />;
+    render(<ExerciseFrame title="Bøyingstest" onBack={() => {}} bottomNav={nav} primary={{ label: "Sjekk svar", onClick: () => {} }}><p>x</p></ExerciseFrame>);
+    expect(container.textContent).not.toContain("Hjem");
+    expect(container.querySelector("[data-action-bar]")).toBeTruthy();
+  });
+  it("shows the menu with room for it when there is no button row", () => {
+    const nav = <BottomNav screen="boying-ovelse" showWords={false} onNav={() => {}} />;
+    render(<ExerciseFrame title="Bøyingstest" onBack={() => {}} bottomNav={nav}><p>x</p></ExerciseFrame>);
+    expect(container.textContent).toContain("Hjem");
+    expect(container.firstChild.style.paddingBottom).toContain("84px");
   });
 });
