@@ -119,3 +119,9 @@ Kan endres underveis (se «Endre underveis» under). Skills startes med Skill-ve
 - **Cloudflare Worker må deployes** (`cloudflare-worker.js`, ikke gjort): språk-allowlist (fr-FR standard, de-CH → de-DE), ukjent språk gir 400, `callAzure` bruker valgt locale, ny `COACH_SYSTEM_DE` (ß → ss). Rettekort på norsk i Snakk fritt (P2) ligger i samme `cloudflare-worker.js`. NB: `deploy-worker.yml` deployer Worker AUTOMATISK ved push til `main`, så Worker går ut samtidig med merge. Deploy Worker før eller samtidig med appen (gammel Worker gir tysk ingen score).
 - **Peter tester selv:** ekte mikrofon + Azure (særlig ss/ß i tyske setninger), tastatur i Historiediktat på telefon, nye tyske lydtips (`src/pronunciation/sounds.js`), ekte AI i Oversett setningen (alternativer), dra-sortering og tilbake-knapp på Android.
 - **Ikke avklart:** Bøyningstabell (skjule formen), Ordstokken (poeng/uttale), Enter i Historiediktat sjekker alt, markør i diktat hopper for tidlig, U6 (feil kort tilbake i diktat), S6 og P3 (Snakk).
+
+## Opprydding til slutt (lav hast)
+- `utils.jsx` `renderMessage`: LÆRT/FEIL/GLOSE-linjer har fast 14 px; i dag overstyrt med CSS i `snakk-chat.css`. Rett i utils.
+- 9 gamle lint-varsler (bl.a. SaySentenceScreen, SayWordScreen, utils.jsx).
+- Subagent-worktrees `.claude/worktrees/agent-*` ligger igjen (`agent-a35fe8bfdb96008c1` har forkastede ucommittede endringer): slett etter at alt er flettet.
+- Ikke testet i bruk: Intervju og Øv, ekte mikrofon/AI, Android-tastatur.
