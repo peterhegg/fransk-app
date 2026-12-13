@@ -23,6 +23,9 @@ Alle sessions leser denne filen. Det som står her er Peters eget ja/nei. Alt so
 | 16 | Flytte ord mellom kategorier | **Ja: «Velg flere» + «Flytt til».** Ikke dra-til-kategori. |
 | 17 | Flervalg: knapper | **Faste knapper på samme sted, fortsatt 3 trykk** (velg, Sjekk svar, Neste). Ikke sjekk-med-en-gang. |
 | 18 | Ordstokken: sjekk | **Legg til «Sjekk»-knapp.** Rettelse av bokstaver før Sjekk. Samme resultat ellers. |
+| 19 | Mini-sudoku 6×6 (ny variant) | **Nei.** Tallsudoku beholdes som i dag. |
+| 20 | Kategorisortering: rekord | **Prosent riktige i runden.** |
+| 21 | Kategorisortering: vente på «Neste» ved feil svar (så «Riktig svar» rekker å bli lest) | **Ja** (hovedøkten, ren lesbarhet/timing, ingen læringsmåte-endring). |
 | 8 | Tysk grammatikk (4 temaer mot 22 på fransk, fransk teori i tysk) | **Rett først, bygg ut etterpå.** Først: ingen fransk tekst i tysk. Flere tyske temaer og teori kommer som eget stort arbeid i fase 3, etter at alt annet er inne. |
 
 ## Peters generelle krav
