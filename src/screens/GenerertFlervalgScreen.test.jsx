@@ -68,7 +68,7 @@ describe("GenerertFlervalgScreen", () => {
       for (const term of levels[level] || []) expect(prompt).toContain(term);
       expect(prompt).not.toMatch(lang === "fr" ? GERMAN_TERMS : FRENCH_TERMS);
       expect(prompt).toContain(lang === "fr" ? "je/tu/il" : "ich/du/er");
-      expect(body.system).toContain(lang === "fr" ? "French" : "never use ß");
+      expect(body.system).toContain(lang === "fr" ? "French" : "no dialect, no ß");
     });
   });
 

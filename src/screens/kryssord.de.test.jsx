@@ -121,7 +121,7 @@ describe("Kryssord in German (de-CH)", () => {
     expect(ai.props).not.toBeNull();
     const prompt = ai.props.buildPrompt();
     expect(prompt).toContain("tysk kryssord");
-    expect(prompt).toContain("Swiss Standard German");
+    expect(prompt).toContain("Standard German as written in Switzerland");
     expect(prompt).not.toMatch(/fransk|french/i);
   });
 });

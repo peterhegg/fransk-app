@@ -29,7 +29,7 @@ export const REQUIRED = {
   systemPrompt: isStr, systemPromptFor: isFn, bookExcerpts: isArr, vocabGenPrompt: isFn,
   goals: isArr, ordmesterGoals: isArr, vocabList: isArr, vocabCatOrder: isArr, vocabCatMap: isObj,
   staticVocab: isObj, grammarTopics: isArr, numberRanges: isArr, promptName: isStr, quizPrompt: isObj,
-  capitalizeNouns: isBool, accentsOptional: isBool, articlePattern: isRegExp, wordLetterPattern: isRegExp,
+  capitalizeNouns: isBool, accentsOptional: isBool, grammarLessons: Array.isArray, tourCommentary: isObj, theoryIntro: isStr, promptExamples: isObj, articlePattern: isRegExp, wordLetterPattern: isRegExp,
 };
 // Allowed to be missing: the screens have a fallback.
 export const OPTIONAL = {
@@ -41,8 +41,14 @@ export const OPTIONAL = {
 const SHARED_GOALS = ["core", "everyday", "tdf"];
 const MODE_IMAGE_KEYS = ["dagens-glose", "glose", "dagens-grammatikk", "grammatikk-ovelse", "teksthjelp", "fri"];
 // Exercises that exist in only some languages, on purpose.
-// tour-kommentar, kommentator: the commentator lines are hand-written French only.
-const LANGUAGE_ONLY = { intervju: ["fr"], "tour-kommentar": ["fr"], kommentator: ["fr"] };
+// tour-kommentar: the commentator lines are hand-written per language (French only so far).
+// kommentator: the fact cards and sentences are hand-written French only.
+const LANGUAGE_ONLY = {
+  intervju: ["fr"],
+  // Follows the language files: shown where hand-written lines exist.
+  "tour-kommentar": Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tourCommentary.lines.length),
+  kommentator: ["fr"],
+};
 
 describe.each(langs)("språkfil %s", (id, L) => {
   it("har alle påkrevde felt med riktig type", () => {
@@ -161,7 +167,7 @@ describe("én felles kode for alle språk", () => {
     "components/DagensExerciseScreen.jsx": 2, "components/PronunciationCoach.jsx": 1,
     "components/StreakTaptModal.jsx": 1, "components/WordDetailModal.jsx": 1,
     "screens/ChatScreen.jsx": 5, "screens/DagensRettelseScreen.jsx": 7,
-    "screens/FormExerciseScreen.jsx": 1, "screens/GrammatikkTeoriScreen.jsx": 22, "screens/InterviewScreen.jsx": 2,
+    "screens/FormExerciseScreen.jsx": 1,  "screens/InterviewScreen.jsx": 2,
     "screens/KryssordScreen.jsx": 1, 
     
     "screens/WordsScreen.jsx": 2,

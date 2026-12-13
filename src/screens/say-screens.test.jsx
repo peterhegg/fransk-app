@@ -78,7 +78,7 @@ describe("SaySentenceScreen", () => {
 
   it.each([
     ["fr", "A2/B1", "You are a French sentence generator.", ["fransktutor", "disse franske ordene", "høyt på fransk", "Passé composé, imparfait, konjunksjoner", "korrekt fransk oversettelse"]],
-    ["de-CH", "A2/B1", "You are a Swiss Standard German (Schweizer Hochdeutsch, never use ß) sentence generator.", ["tysktutor", "disse tyske ordene", "høyt på tysk", "Perfekt, Präteritum, konjunksjoner", "korrekt tysk oversettelse"]],
+    ["de-CH", "A2/B1", "You are a Standard German as written in Switzerland (Schweizer Hochdeutsch), no dialect, no ß sentence generator.", ["tysktutor", "disse tyske ordene", "høyt på tysk", "Perfekt, Präteritum, konjunksjoner", "korrekt tysk oversettelse"]],
   ])("%s: asks for sentences in the active language", async (lang, level, system, parts) => {
     const { loadActiveLangId } = await import("../languages/index.js");
     localStorage.setItem("sprakappen-lang", lang);
