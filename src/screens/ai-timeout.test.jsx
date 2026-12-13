@@ -1,0 +1,57 @@
+// A request the proxy gives up on must end in the error state, not load forever.
+// api.js is the real one here: its timeout is what is being tested.
+import React, { act } from "react";
+import { createRoot } from "react-dom/client";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import LyttedetektivScreen from "./LyttedetektivScreen.jsx";
+
+vi.mock("../tts.js", async original => ({ ...(await original()), speak: vi.fn(), stop: vi.fn(), isSpeakingText: () => false }));
+
+globalThis.React = React;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+const TIMEOUT_MS = 45000;
+// Never answers; rejects like the browser's fetch when its signal is aborted.
+const silence = (_, { signal }) => new Promise((_resolve, reject) => {
+  signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError")), { once: true });
+});
+const answers = (json) => () => Promise.resolve({ ok: true, json: async () => ({ content: [{ type: "text", text: JSON.stringify(json) }] }) });
+
+const WORDS = ["chat", "chien", "pain", "lait", "porte", "maison"].map((fr, i) => ({ id: i + 1, fr, no: `ord ${i}`, points: 0 }));
+
+let root, container, fetchMock, onBack;
+beforeEach(() => {
+  vi.useFakeTimers();
+  localStorage.clear();
+  fetchMock = vi.fn(silence);
+  vi.stubGlobal("fetch", fetchMock);
+  onBack = vi.fn();
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+afterEach(() => { act(() => root.unmount()); container.remove(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+const render = (element) => act(async () => { root.render(element); });
+const button = (label) => [...container.querySelectorAll("button")].find(b => b.textContent.includes(label));
+const click = (label) => act(async () => { button(label).click(); });
+const wait = (ms) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+const alertText = () => container.querySelector('[role="alert"]')?.textContent ?? "";
+
+describe("Lyttedetektiv timeout", () => {
+  const sentences = [1, 2, 3, 4].map(n => ({ fr: `Phrase ${n}.`, no: `Setning ${n}.`, wrong: ["a", "b", "c"] }));
+
+  it("shows the error, can try again and can leave", async () => {
+    await render(<LyttedetektivScreen words={WORDS} grammarWords={[]} onBack={onBack} speak={() => {}} isOnline onNav={() => {}} />);
+    await click("Setning");
+    expect(container.textContent).toContain("Lager setninger…");
+    await wait(TIMEOUT_MS);
+    expect(container.textContent).not.toContain("Lager setninger…");
+    expect(alertText()).toContain("Nettverksfeil");
+    fetchMock.mockImplementation(answers(sentences));
+    await click("Setning");
+    expect(container.textContent).toContain("0/4");
+    await click("Tilbake");
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});

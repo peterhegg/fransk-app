@@ -141,7 +141,8 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
       setRounds(chosen.map(s => buildSentenceRound(s)));
       setPhase("play");
     } catch (err) {
-      if (err.name === "AbortError") return;
+      // proxyFetch's timeout also rejects with AbortError; only leaving aborts ours.
+      if (controller.signal.aborted) return;
       setLoadError(err.userText || NETWORK_MSG);
       setPhase("mode");
     }
