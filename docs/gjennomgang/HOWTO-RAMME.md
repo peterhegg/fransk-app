@@ -130,6 +130,8 @@ useGameClock(() => setSeconds(s => s + 1), !done);          // Memory: tid brukt
 ```
 Kall den i spillkomponenten som viser `GameShell`. Trenger du bare å vite om dialogen er åpen: `useExitDialogOpen()`.
 
+Automatisk videre til neste spørsmål: bruk `useGameTimeout(onNext, ms)`, ikke egen `setTimeout`. `ms = null` betyr at ingenting venter. Den holder igjen mens dialogen er åpen (ingenting leses opp bak den), venter bare resten av tiden etter «Fortsett», kjører én gang, og faller bort når skjermen lukkes.
+
 ### Start, rekord og resultat
 Hvert spill har egen rekord per spill, per modus og per språk. Ingen ordpoeng.
 ```jsx

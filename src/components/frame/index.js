@@ -18,5 +18,5 @@ export { useGameRecord, submitScore, loadRecord, recordKey, isBetter, formatScor
 export { pickGameWords } from "./gameWords.js";
 export { default as NotEnoughWords } from "./NotEnoughWords.jsx";
 export { useBackHandler, handleBackPress } from "./backGuard.js";
-export { useGameClock } from "./gameClock.js";
+export { useGameClock, useGameTimeout } from "./gameClock.js";
 export { useExitDialogOpen } from "./chrome.js";
