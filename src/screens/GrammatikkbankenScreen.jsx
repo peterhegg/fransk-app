@@ -143,6 +143,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
         </div>
       </div>
 
+      <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
       {importOpen && (
         <div style={{ background: panelBg, borderBottom: "1px solid var(--border)", padding: "14px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
           <div style={{ fontSize: 12, color: "var(--text-subtle)", lineHeight: 1.5 }}>Format: <em>{importExample[0]}</em>. Merkene i klammer er valgfrie.</div>
@@ -176,7 +177,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
         </div>
       )}
 
-      <div style={{ padding: "24px 16px", flex: 1, overflowY: "auto" }}>
+      <div style={{ padding: "24px 16px" }}>
         {grammarWords.length === 0 ? (
           <EmptyState icon="◐" message="Ingen grammatikk lagret ennå. Gjør Daglig grammatikk for å fylle banken." />
         ) : (
@@ -235,6 +236,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
             </div>
           </>
         )}
+      </div>
       </div>
 
       {grammarWords.length > 0 && (
