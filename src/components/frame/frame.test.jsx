@@ -19,6 +19,7 @@ const { DEFAULT_PROFILE, saveUserProfile } = await import("../../utils.jsx");
 const { default: ExerciseFrame } = await import("./ExerciseFrame.jsx");
 const { default: QuizExerciseScreen } = await import("../QuizExerciseScreen.jsx");
 const { default: ExitDialog } = await import("../ExitDialog.jsx");
+const { default: TranslationExerciseScreen } = await import("../TranslationExerciseScreen.jsx");
 
 let root, container;
 beforeEach(() => {
@@ -181,5 +182,34 @@ describe("QuizExerciseScreen in the frame", () => {
     expect(onNext).not.toHaveBeenCalled();
     click("Ferdig");
     expect(onNext).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("TranslationExerciseScreen retry scoring", () => {
+  const words = [{ id: 7, fr: "le chat", no: "katt", points: 0, level: 1, nextReview: 0 }];
+  const base = { title: "Ordoversettelse", icon: "⇄", words, onBack: () => {}, speak: () => {}, screen: "ordoversettelse", showWords: false, onNav: () => {} };
+
+  it("scores the first and the second attempt, both through the same path", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.9); // fr → no
+    const setWords = vi.fn();
+    render(<TranslationExerciseScreen {...base} setWords={setWords} retryOnce />);
+    typeInto(container.querySelector("input"), "hund");
+    click("Sjekk svar");
+    expect(setWords).toHaveBeenCalledTimes(1);
+    expect(container.textContent).toContain(FEEDBACK_TEXT.retry);
+    const inputs = container.querySelectorAll("input");
+    typeInto(inputs[inputs.length - 1], "katt");
+    click("Sjekk svar");
+    expect(setWords).toHaveBeenCalledTimes(2);
+    expect(container.textContent).toContain(FEEDBACK_TEXT.correctOnRetry);
+  });
+
+  it("is off by default (protected Oversett grammatikken)", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.9);
+    render(<TranslationExerciseScreen {...base} setWords={() => {}} />);
+    typeInto(container.querySelector("input"), "hund");
+    click("Sjekk svar");
+    expect(container.textContent).not.toContain(FEEDBACK_TEXT.retry);
+    expect(container.textContent).toContain("Riktig svar:");
   });
 });
