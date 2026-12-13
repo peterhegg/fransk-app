@@ -100,6 +100,54 @@ const COMMENTATOR_TEMPLATES = [
   C("f21", "vélo", "noun", ["franskmannen", "bytter sykkel", "i bakken"], "Le Français change de vélo dans la montée.", "vélo", ["Danois"], "maillot", ["Dans la montée, le Français change de vélo."]),
 ];
 
+// "Lydbiter": how a French word is cut into sound chunks (graphemes). The longest
+// chunk that fits wins; see screens/soundChunkLogic.js.
+const SOUND_CHUNKS = {
+  units: [
+    "eau", "oeu", "tion", "ill",
+    "au", "ou", "où", "oi", "oî", "ai", "aî", "ei", "eu", "eû", "œu", "ui",
+    "ch", "ph", "th", "gn", "qu",
+    "bb", "cc", "dd", "ff", "gg", "ll", "mm", "nn", "pp", "rr", "ss", "tt",
+  ],
+  // Only as the last letters of the word.
+  endings: ["er", "ez", "et", "ée", "ail", "eil"],
+  // Nasal vowels: not a chunk when the next letter is a vowel, n or m ("banane", "pomme").
+  nasals: ["an", "am", "en", "em", "in", "im", "on", "om", "un", "um", "yn", "ym", "ain", "aim", "ein", "oin", "ien"],
+  nasalBlocker: /^[aàâeéèêëiîïoôuùûüynm]/,
+  // Chunks that only count before certain letters ("pigeon", "guerre").
+  onlyBefore: { ge: /^[aâoô]/, gu: /^[eéèêiîy]/ },
+  // "i" belongs to "ill" here: "paille" is p-a-ill-e.
+  notBeforeLl: ["ai", "ei", "ui"],
+  // Wrong tiles come from these sound-alikes. Vowel sounds come first.
+  soundAlikes: [
+    ["eau", "au", "o", "ô"],
+    ["an", "en", "am", "em"],
+    ["in", "ain", "ein", "im", "un"],
+    ["on", "om", "an"],
+    ["é", "er", "ez", "et", "ée"],
+    ["è", "ê", "ai", "ei", "e"],
+    ["ou", "u", "où"],
+    ["oi", "oî", "oin"],
+    ["eu", "œu", "e"],
+    ["ui", "oui", "u"],
+    ["ill", "il", "y", "ail", "eil"],
+    ["gn", "ni"],
+    ["ch", "j"],
+    ["s", "ss", "c", "ç"],
+    ["qu", "k", "c"],
+    ["f", "ff", "ph"],
+    ["j", "g", "ge"],
+    ["t", "tt", "th"],
+    ["l", "ll"],
+    ["n", "nn"],
+    ["m", "mm"],
+    ["r", "rr"],
+    ["p", "pp"],
+  ],
+  // Used when the word has too few sound-alikes.
+  fillers: ["au", "ou", "oi", "on", "an", "é", "ai", "eu"],
+};
+
 const fr = {
   id: "fr",
   label: "Fransk",
@@ -163,6 +211,7 @@ const fr = {
   staticVocab: { ...STATIC_VOCAB, [INTERVIEW_GOAL_ID]: INTERVIEW_VOCAB },
   grammarTopics: GRAMMAR_TOPICS,
   commentatorTemplates: COMMENTATOR_TEMPLATES,
+  soundChunks: SOUND_CHUNKS,
 
   // Number words for Tallsudoku (and later Hør tallet): 9 words per range, value = base + i * (step || 1).
   numberRanges: [

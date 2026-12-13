@@ -36,13 +36,15 @@ export const OPTIONAL = {
   formLabels: "FormExerciseScreen/BoyningsTabellScreen faller tilbake til egne etiketter",
   goalImages: "HomeScreen faller tilbake til GOAL_IMAGES",
   commentatorTemplates: "bare fransk har maler; «Du er kommentatoren» er skjult ellers (langs i exercises.jsx)",
+  soundChunks: "bare fransk har lydbiter; «Lydbiter» er skjult ellers (langs i exercises.jsx)",
 };
 // Goals every language must have (the Tour de France main goal included).
 const SHARED_GOALS = ["core", "everyday", "tdf"];
 const MODE_IMAGE_KEYS = ["dagens-glose", "glose", "dagens-grammatikk", "grammatikk-ovelse", "teksthjelp", "fri"];
 // Exercises that exist in only some languages, on purpose.
 // tour-kommentar, kommentator: the commentator lines are hand-written French only.
-const LANGUAGE_ONLY = { intervju: ["fr"], "tour-kommentar": ["fr"], kommentator: ["fr"] };
+// lydbiter: only French has sound chunk data (the learner does not study German).
+const LANGUAGE_ONLY = { intervju: ["fr"], "tour-kommentar": ["fr"], kommentator: ["fr"], lydbiter: ["fr"] };
 
 describe.each(langs)("språkfil %s", (id, L) => {
   it("har alle påkrevde felt med riktig type", () => {
