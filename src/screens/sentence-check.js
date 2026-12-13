@@ -75,3 +75,13 @@ export function checkSentenceAnswer(input, correctFr) {
   if (!outOfOrder && matchRatio >= 0.85) return { result: "close", explanation };
   return { result: "wrong", explanation };
 }
+
+const RANK = { correct: 2, close: 1, wrong: 0 };
+
+// Checks against the main key and its accepted alternatives and keeps the best
+// verdict. On a tie the earlier key wins, so a wrong answer shows the main key.
+export function checkAgainstKeys(input, keys) {
+  return keys
+    .map(key => ({ ...checkSentenceAnswer(input, key), key }))
+    .reduce((best, next) => (RANK[next.result] > RANK[best.result] ? next : best));
+}
