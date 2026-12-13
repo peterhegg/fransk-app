@@ -2,12 +2,12 @@
 
 Gren: `claude/gj-sikkerhet-2`, kuttet fra `gjennomgang` 663027d og flettet med 849ae1b.
 Gjennomgått med fire Sonnet-subagenter, én per område. Hvert funn er sjekket på nytt før det ble rettet.
-Resultat: `npm test` 2031/2031 grønne, lint 0 feil, build grønn.
+Resultat: `npm test` 2035/2035 grønne, lint 0 feil, build grønn.
 
 ## Hva Peter må vite (kort)
 - **21 av ordene dine har mistet en parentes i oversettelsen.** «å kjenne (noen/noe)» ble for eksempel til «å kjenne». Feilen er rettet. Disse 21 ordene får ikke parentesen tilbake av seg selv, og det trengs en egen reparasjon (se nederst). Tallet er målt mot STATIC_VOCAB i `peters-ordbank-2026-12-13.txt`. Ord du har skrevet selv kan ikke måles.
 - **Du må selv legge til** linjene `.env.*` og `!.env.example` i `.gitignore`. Repoet er offentlig. En hook stopper Claude fra å skrive dette.
-- Proxyen (Cloudflare Worker) må deployes på nytt for at worker-rettelsene skal virke.
+- Proxyen (Cloudflare Worker) må deployes på nytt etter Peters godkjenning for at worker-rettelsene skal virke.
 - `npm audit`: 22 varsler, men **0 i koden appen kjører** (`--omit=dev`). Alle gjelder bygg- og testverktøy. Ikke farlig nå. Kan oppdateres senere.
 
 ## Funn sortert etter alvor
@@ -16,7 +16,7 @@ Resultat: `npm test` 2031/2031 grønne, lint 0 feil, build grønn.
 |---|---|---|---|---|
 | 1 | **Middels** | Ordbank-migrering | `migrateWord` (`utils.jsx`) kuttet en avsluttende parentes fra oversettelsen ved **hver** lasting. Den angret også WORD_FIXES for connaître. Gjaldt 146 STATIC_VOCAB-ord (også tysk «kennen») og egne ord. | **Rettet** av hovedøkt (MIDT-patch med test). 21 av Peters ord er allerede berørt, så det trengs en reparasjon. |
 | 2 | **Middels** | Ordbank-import | JSON-import lagret felt uten typesjekk. For eksempel ble `{"fr":5}` lagret. Ordboka krasjet, og ved reload ga `loadWords` en tom bank som ble lagret over den gamle. Bare kopien i `-corrupt-backup` var igjen. | **Rettet**: `src/wordbank/import.js` (`sanitizeImportedWord`) + test |
-| 3 | **Middels** | Worker | Push- og widget-rutene kjøres før rate limit, og tokenet er offentlig (ligger i klienten). Mange kall kan bruke opp KV-kvoten. Da virker ikke grensene lenger (fail-open), og budsjettet på $1/dag teller ikke. | **Åpen**, krever et designvalg: egen grense for push/widget, eller at budsjettet stenger når KV-lesing feiler |
+| 3 | **Middels** | Worker | Push- og widget-rutene kjøres før rate limit, og tokenet er offentlig (ligger i klienten). Mange kall kan bruke opp KV-kvoten. Da virker ikke grensene lenger (fail-open), og budsjettet på $1/dag teller ikke. | **Rettet** (oppdrag 2): grense i minnet per IP, uten KV. Push/widget-skriving maks 30/min, widget-siden maks 60/min, begge før KV. De vanlige grensene har samme tall i minnet som reserve når KV-skriving feiler. Lengdetak på push-nøkler. Rest: grensen gjelder per Worker-instans, og budsjett-telleren kan fortsatt ikke skrives når kvoten er brukt opp. + 4 tester |
 | 4 | **Middels** | Git | Vern av testdata (`.claude/testdata/`, `public/__*`) lå bare i lokal `.git/info/exclude`. En ny kloning kunne committe ordbanken til det offentlige repoet. | **Rettet** i `.gitignore`. `.env.*` gjenstår for Peter. |
 | 5 | Lav | Worker | `/voice` slo opp språk i prototypekjeden. `constructor` ga Claude uten Pierre-personaen. | **Rettet** (`Object.hasOwn`) + test |
 | 6 | Lav | Worker | JSON-body `null` ga 500 i stedet for 400. | **Rettet** + test |
