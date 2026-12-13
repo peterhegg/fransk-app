@@ -8,10 +8,10 @@ import ConversationBubble from "../components/ConversationBubble.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import { getActiveLang } from "../languages/index.js";
-import { langCode } from "../content.js";
+import { langNameNo } from "../content.js";
 
 const LANG_FLAG = getActiveLang().flag;
-const LANG_NAME = langCode === "fr" ? "fransk" : "tysk";
+const LANG_NAME = langNameNo;
 
 const isSpeechSupported = !!(
   typeof window !== "undefined" &&

@@ -132,7 +132,6 @@ export const KNOWN_LANGUAGE_BRANCHES = {
   "utils.jsx": "franske artikkel-hjelpere og fransk ordbank-migrering; aksentregel",
   "App.jsx": "MANGEL: Dagens økt er bare på for fransk (useDagensOkt enabled, okt-prop)",
   "screens/OvelserScreen.jsx": "MANGEL: anbefalinger for uttale/intervju bare på fransk",
-  "screens/VoiceScreen.jsx": "språknavn (bør bruke langNameNo)",
 };
 const BRANCH = /(langId|langCode|loadActiveLangId\(\)|lang\.id|getActiveLang\(\)\.id)\s*[!=]==\s*["'](fr|de-CH)["']|["'](fr|de-CH)["']\s*[!=]==\s*(langId|langCode)/;
 
@@ -164,7 +163,6 @@ describe("én felles kode for alle språk", () => {
     "screens/FormExerciseScreen.jsx": 1, "screens/GrammatikkTeoriScreen.jsx": 22, "screens/InterviewScreen.jsx": 2,
     "screens/KryssordScreen.jsx": 1, 
     
-    "screens/VoiceScreen.jsx": 1,
     "screens/WordsScreen.jsx": 2,
   };
   const countFrench = (f) => read(f).split("\n")
