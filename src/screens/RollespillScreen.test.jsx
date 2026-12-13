@@ -2,6 +2,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import RollespillScreen from "./RollespillScreen.jsx";
+import { handleBackPress } from "../components/frame/backGuard.js";
 import { proxyFetch } from "../api.js";
 import { logGameSession } from "../utils.jsx";
 
@@ -14,8 +15,9 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const reply = (body) => ({ ok: true, json: async () => ({ content: [{ type: "text", text: JSON.stringify(body) }] }) });
 const turnReply = (text) => reply({ reply_fr: text, reply_no: "hei", options: [{ fr: "Un café.", no: "En kaffe." }], done: false });
 
-let root, container, speak;
+let root, container, speak, onBack;
 beforeEach(() => {
+  onBack = vi.fn();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -31,7 +33,7 @@ const sentMessages = (call) => proxyFetch.mock.calls[call][0].messages;
 async function startCafe() {
   proxyFetch.mockResolvedValueOnce(turnReply("Bonjour !"));
   await act(async () => {
-    root.render(<RollespillScreen words={[]} onBack={() => {}} speak={speak} screen="rollespill" onNav={() => {}} />);
+    root.render(<RollespillScreen words={[]} onBack={onBack} speak={speak} screen="rollespill" onNav={() => {}} />);
   });
   await click("På kafeen");
 }
@@ -66,5 +68,69 @@ describe("RollespillScreen", () => {
     expect(button("Hør: …")).toBeUndefined();
     expect(container.textContent).toContain("1/6");
     expect(logGameSession).not.toHaveBeenCalled();
+  });
+});
+
+const back = () => act(async () => { expect(handleBackPress()).toBe(true); });
+const dialog = () => container.querySelector('[role="alertdialog"]');
+const onList = () => container.textContent.includes("Velg en situasjon");
+
+describe("RollespillScreen back button", () => {
+  it("leaves directly from the scenario list and before anything is said", async () => {
+    await act(async () => {
+      root.render(<RollespillScreen words={[]} onBack={onBack} speak={speak} screen="rollespill" onNav={() => {}} />);
+    });
+    await back();
+    expect(onBack).toHaveBeenCalledTimes(1);
+    proxyFetch.mockResolvedValueOnce(turnReply("Bonjour !"));
+    await click("På kafeen");
+    await back();
+    expect(dialog()).toBeNull();
+    expect(onBack).toHaveBeenCalledTimes(2);
+  });
+
+  it("asks after a reply, from the phone and on screen alike", async () => {
+    await startCafe();
+    proxyFetch.mockResolvedValueOnce(turnReply("Voilà."));
+    await click("En kaffe.");
+    await back();
+    expect(dialog().textContent).toContain("Vil du avslutte øvelsen?");
+    expect(dialog().textContent).toContain("Runden blir ikke lagret.");
+    await back();
+    expect(dialog()).toBeNull();
+    await click("← Avslutt");
+    expect(dialog()).not.toBeNull();
+    expect(onBack).not.toHaveBeenCalled();
+    await act(async () => { [...dialog().querySelectorAll("button")].find(b => b.textContent === "Avslutt").click(); });
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("goes back to the scenario list while loading and drops the request", async () => {
+    proxyFetch.mockReturnValueOnce(new Promise(() => {}));
+    await act(async () => {
+      root.render(<RollespillScreen words={[]} onBack={onBack} speak={speak} screen="rollespill" onNav={() => {}} />);
+    });
+    await click("På kafeen");
+    await back();
+    expect(onList()).toBe(true);
+    expect(proxyFetch.mock.calls[0][1].signal.aborted).toBe(true);
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it("goes from the result to the scenario list without asking", async () => {
+    await startCafe();
+    for (let i = 0; i < 4; i++) {
+      proxyFetch.mockResolvedValueOnce(turnReply(`Oui ${i}.`));
+      await click("En kaffe.");
+    }
+    proxyFetch.mockResolvedValueOnce(turnReply("Encore."));
+    await click("En kaffe.");
+    proxyFetch.mockResolvedValueOnce(reply({ done: true, score: 5, comment: "Bra" }));
+    await click("En kaffe.");
+    expect(container.textContent).toContain("5 / 6");
+    await back();
+    expect(dialog()).toBeNull();
+    expect(onList()).toBe(true);
+    expect(onBack).not.toHaveBeenCalled();
   });
 });

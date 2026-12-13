@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { GameHeader, CountPill, PromptLabel, GhostButton, Card } from "../components/GameUI.jsx";
 import { PrimaryButton } from "./ui.jsx";
 import SpeakableWord from "../components/frame/SpeakableWord.jsx";
+import { useBackHandler } from "../components/frame/backGuard.js";
 import { useVoiceRecognition, micErrorText } from "../hooks/useVoiceRecognition.jsx";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
 import { logVoiceSession, logGameSession } from "../utils.jsx";
@@ -186,6 +187,13 @@ export default function InterviewSimulator({ onBack, onComplete }) {
     if (stage === "chat" && userTurns().length > 0) setConfirmExit(true);
     else leave();
   };
+  // The phone's back button does what the on-screen button on top does.
+  useBackHandler(() => {
+    if (showPicker) setShowPicker(false);
+    else if (confirmExit) setConfirmExit(false);
+    else tryExit();
+    return true;
+  });
 
   const wrap = { height: "100dvh", display: "flex", flexDirection: "column", background: "var(--bg)", fontFamily: "var(--font-body)", color: "var(--text)" };
   const helpBtn = (

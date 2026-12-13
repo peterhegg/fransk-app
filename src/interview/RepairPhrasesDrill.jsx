@@ -4,6 +4,7 @@ import { PrimaryButton } from "./ui.jsx";
 import PronunciationFallback from "../components/PronunciationFallback.jsx";
 import FeedbackBox from "../components/frame/FeedbackBox.jsx";
 import SpeakableWord from "../components/frame/SpeakableWord.jsx";
+import { useExitConfirm } from "../components/frame/ExerciseFrame.jsx";
 import { recordingSupported } from "../pronunciation/support.js";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
 import { logDailyAnswer } from "../utils.jsx";
@@ -28,6 +29,9 @@ export default function RepairPhrasesDrill({ onBack, onComplete }) {
   const [tally, setTally] = useState({ right: 0, wrong: 0 });
 
   useEffect(() => () => ttsStop(), []);
+
+  const answered = phase === "done" ? 0 : tally.right + tally.wrong;
+  const [requestBack, exitDialog] = useExitConfirm(() => { ttsStop(); onBack(); }, answered);
 
   const card = session[idx];
   const options = useMemo(() => (card ? phraseOptions(card, REPAIR_PHRASES, 3) : []), [card]);
@@ -85,7 +89,7 @@ export default function RepairPhrasesDrill({ onBack, onComplete }) {
 
   return (
     <div style={wrap}>
-      <GameHeader onBack={() => { ttsStop(); onBack(); }} backLabel="Avslutt" title="Reparasjonsfraser" right={<CountPill>{idx + 1}/{session.length}</CountPill>} />
+      <GameHeader onBack={requestBack} backLabel="Avslutt" title="Reparasjonsfraser" right={<CountPill>{idx + 1}/{session.length}</CountPill>} />
       <GameProgress total={session.length} current={idx} />
       <div style={{ flex: 1, overflowY: "auto", padding: "8px 20px 32px", display: "flex", flexDirection: "column", gap: 16, alignItems: "center" }}>
         {phase === "pick" ? (
@@ -129,6 +133,7 @@ export default function RepairPhrasesDrill({ onBack, onComplete }) {
           </>
         )}
       </div>
+      {exitDialog}
     </div>
   );
 }
