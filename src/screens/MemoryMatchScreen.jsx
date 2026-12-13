@@ -1,16 +1,37 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { logGameSession } from "../utils.jsx";
 import { langCode } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
 import {
-  GameShell, ResultScreen, NotEnoughWords, Instruction, FeedbackIcon, effectPrefs, useGameRecord, useFeedbackEffects,
+  GameShell, ResultScreen, NotEnoughWords, Instruction, FeedbackIcon, effectPrefs, useGameRecord, useFeedbackEffects, useGameClock,
   formatScore, instruction, BUTTON_TEXT, GAME_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
-import { memoryPool, memoryRound, recordSubtitle, MEMORY_MIN_PAIRS } from "./spillALogic.js";
+import { memoryPool, memoryRound, recordSubtitle, memoryTokens, memoryColumns, MEMORY_MIN_PAIRS } from "./spillALogic.js";
 
 const FLIP_DELAY = 900;
 const RESULT_DELAY = 700;
-const CARD_HEIGHT = 104;
+// Card height by column count: fewer columns mean wider cards, so they can be lower and the board still fits.
+const CARD_HEIGHTS = { 4: 104, 3: 84, 2: 60, 1: 60 };
+const GRID_GAP = 8;
+const CARD_SIDE = 13; // border (2 x 2) and padding (2 x 4) left and right of the text, plus 1 px of air
+
+// Width of the widest word of the board in the board's own font. A hidden probe inside the grid
+// inherits that font; zero widths (no layout, e.g. in tests) fall back to a character estimate.
+function widestTokenWidth(grid, tokens) {
+  const size = parseFloat(getComputedStyle(grid).fontSize) || 15;
+  const probe = document.createElement("span");
+  probe.setAttribute("data-probe", "");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText = "position:absolute;visibility:hidden;white-space:nowrap;pointer-events:none";
+  grid.appendChild(probe);
+  let widest = 0;
+  for (const t of tokens) {
+    probe.textContent = t;
+    widest = Math.max(widest, probe.getBoundingClientRect().width || t.length * size * 0.62);
+  }
+  grid.removeChild(probe);
+  return widest;
+}
 
 // Face-up colours: foreign side blue-ish, Norwegian side warm; text stays --text.
 // Right and wrong use the shared feedback colours plus a check or cross.
@@ -47,12 +68,26 @@ function MemoryRound({ words, speak, shell, onDone }) {
     return () => pending.forEach(clearTimeout);
   }, []);
 
-  // The clock starts with the board and stops at the last pair.
-  useEffect(() => {
-    if (done) return undefined;
-    const id = setInterval(() => setSeconds(s => s + 1), 1000);
-    return () => clearInterval(id);
-  }, [done]);
+  // The clock starts with the board, stops at the last pair and stands still while the exit dialog is open.
+  useGameClock(() => setSeconds(s => s + 1), !done);
+
+  // 4 columns, fewer when the widest word of the board would not fit a card: never smaller text and
+  // never a word cut in two. Measured in the browser (the width of a letter depends on the font);
+  // wider cards are lower, so the board still fits the screen.
+  const gridRef = useRef(null);
+  const [cols, setCols] = useState(4);
+  const tokens = memoryTokens(cards);
+  useLayoutEffect(() => {
+    const el = gridRef.current;
+    if (!el) return undefined;
+    const read = () => setCols(memoryColumns(el.getBoundingClientRect().width, widestTokenWidth(el, tokens) + CARD_SIDE, GRID_GAP));
+    read();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(read) : null;
+    ro?.observe(el);
+    document.fonts?.ready?.then(read);
+    return () => ro?.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the tokens only change with the cards, which never change
+  }, []);
 
   useFeedbackEffects(fb?.kind, fb?.key);
 
@@ -100,7 +135,12 @@ function MemoryRound({ words, speak, shell, onDone }) {
       <Instruction>{instruction("matchPairs")}</Instruction>
       {/* Board sits low, in thumb reach. */}
       <div aria-hidden="true" style={{ flex: 1 }} />
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, width: "100%", maxWidth: 420, alignSelf: "center", marginBottom: 12 }}>
+      <div ref={gridRef} data-cols={cols}
+        style={{
+          display: "grid", gap: GRID_GAP, width: "calc(100% + 16px)", maxWidth: 436, alignSelf: "center", marginBottom: 12,
+          fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", fontWeight: 600,
+          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+        }}>
         {cards.map(card => {
           const isMatched = matched.has(card.pairId);
           const isWrong = wrongIds.includes(card.id);
@@ -112,7 +152,7 @@ function MemoryRound({ words, speak, shell, onDone }) {
               aria-label={faceUp ? card.text : "Skjult kort"} aria-disabled={isMatched || undefined}
               className={`press ${isWrong && animate ? "fb-anim-wrong" : ""}`}
               style={{
-                position: "relative", height: CARD_HEIGHT, minWidth: 0, padding: "6px 4px", borderRadius: "var(--radius-control)",
+                position: "relative", height: CARD_HEIGHTS[cols], minWidth: 0, padding: "6px 4px", borderRadius: "var(--radius-control)",
                 border: `2px solid ${look.bd}`, background: look.bg, color: look.fg,
                 display: "flex", alignItems: "center", justifyContent: "center",
                 cursor: isMatched ? "default" : "pointer", transition: "background 0.18s ease, border-color 0.18s ease",

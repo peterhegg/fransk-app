@@ -4,7 +4,7 @@ import { langCode } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
 import {
   GameShell, GameStart, ResultScreen, NotEnoughWords, Instruction, PromptCard, PromptText, FeedbackIcon, effectPrefs,
-  useGameRecord, useFeedbackEffects, instruction, BUTTON_TEXT, GAME_TEXT, RESULT_TEXT,
+  useGameRecord, useFeedbackEffects, useGameClock, instruction, BUTTON_TEXT, GAME_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
 import {
   firstMeaning, tidspressPool, tidspressOptions, tidspressPoints, recordSubtitle, TIDSPRESS_MIN_WORDS, STREAK_FOR_BONUS,
@@ -45,10 +45,8 @@ function TidspressRound({ words, shell, onDone }) {
     return () => pending.forEach(clearTimeout);
   }, []);
 
-  useEffect(() => {
-    const id = setInterval(() => setTimeLeft(t => Math.max(0, t - 1)), 1000);
-    return () => clearInterval(id);
-  }, []);
+  // Stands still while the exit dialog is open.
+  useGameClock(() => setTimeLeft(t => Math.max(0, t - 1)));
 
   useEffect(() => {
     if (timeLeft > 0 || finishedRef.current) return;
