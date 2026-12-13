@@ -307,6 +307,49 @@ describe("Kryssord on the game shell", () => {
   });
 });
 
+describe("Kryssord: dyslexia rules", () => {
+  const css = readFileSync(join(here, "../styles/spill-b.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const rule = (selector) => css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*\\{([^}]*)\\}`))?.[1] ?? "";
+
+  it("scrolls softly only when the animation switch is on", () => {
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      localStorage.setItem("fransk-user-profile", JSON.stringify({ fxAnimation: false }));
+      render();
+      click(rows()[0]);
+      expect(scroll).toHaveBeenLastCalledWith({ block: "start", behavior: "auto" });
+      localStorage.setItem("fransk-user-profile", JSON.stringify({ fxAnimation: true }));
+      click(rows()[1]);
+      expect(scroll).toHaveBeenLastCalledWith({ block: "start", behavior: "smooth" });
+    } finally { delete Element.prototype.scrollIntoView; }
+  });
+
+  it("hints and the active hint use the shared line height", () => {
+    expect(rule(".kw-hint")).toMatch(/line-height:\s*var\(--ex-line\)/);
+    expect(rule(".kw-clue")).toMatch(/line-height:\s*var\(--ex-line\)/);
+  });
+
+  it("the square numbers are 13 px, and a numbered square keeps its letter clear of the number", () => {
+    expect(rule(".kw-num")).toMatch(/font-size:\s*13px/);
+    expect(rule('.kw-cell[data-numbered="true"]')).toMatch(/align-items:\s*flex-end/);
+    render();
+    const numbered = [...container.querySelectorAll(".kw-cell")].filter(c => c.querySelector(".kw-num"));
+    expect(numbered.length).toBeGreaterThan(0);
+    for (const c of numbered) expect(c.dataset.numbered).toBe("true");
+    for (const c of [...container.querySelectorAll(".kw-cell")].filter(c => !c.querySelector(".kw-num"))) expect(c.hasAttribute("data-numbered")).toBe(false);
+  });
+
+  it("a typed word in the hint list is not capitals-only and not letter-spaced", () => {
+    expect(rule('.kw-hint-state[data-typed="true"]')).not.toMatch(/text-transform|letter-spacing/);
+    expect(rule('.kw-hint-state[data-typed="true"]')).toMatch(/font-weight/);
+  });
+
+  it("the grid keeps one capital letter per square (a letter, not a word)", () => {
+    expect(rule(".kw-cell")).toMatch(/text-transform:\s*uppercase/);
+  });
+});
+
 describe("source rules", () => {
   const read = (name) => readFileSync(join(here, name), "utf8");
   const files = { screen: read("./KryssordScreen.jsx"), css: read("../styles/spill-b.css"), logic: read("./kryssordLogic.js") };

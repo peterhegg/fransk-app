@@ -1,10 +1,11 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { shuffle, logGameSession } from "../utils.jsx";
 import { VOCAB_CAT_MAP } from "../content.js";
 import { getActiveLang } from "../languages/index.js";
 import { getCatForWord, FALLBACK_CAT } from "../wordbank/categories.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { GameShell, ResultScreen, FeedbackBox, SpeakableWord, PrimaryButton, NotEnoughWords, Instruction, submitScore, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, GAME_TEXT } from "../components/frame/index.js";
+import { restartable } from "./speakAgain.js";
+import { GameShell, ResultScreen, FeedbackBox, FeedbackIcon, SpeakableWord, PrimaryButton, NotEnoughWords, Instruction, effectPrefs, submitScore, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, GAME_TEXT } from "../components/frame/index.js";
 
 const MIN_WORDS_PER_CAT = 3;
 const WORDS_PER_CAT = 4;
@@ -48,7 +49,7 @@ function buildGame(words) {
 // Category colours are tokens (light/dark), not green/red: those mean right/wrong.
 const CAT_COLORS = ["var(--cat-1)", "var(--cat-2)", "var(--cat-3)", "var(--cat-4)"];
 
-export default function KategorisorteringScreen({ words, grammarWords, onBack, speak, screen, showWords, onNav }) {
+export default function KategorisorteringScreen({ words, grammarWords, onBack, speak: appSpeak, screen, showWords, onNav }) {
   const allWords = [...words, ...(grammarWords || [])];
   const [game, setGame] = useState(() => buildGame(allWords));
   const [idx, setIdx] = useState(0);
@@ -58,6 +59,8 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
   const [wrong, setWrong] = useState(0);
   const [record, setRecord] = useState(null);
   const lockedRef = useRef(false);
+  const speak = useMemo(() => restartable(appSpeak), [appSpeak]);
+  const [animate] = useState(() => effectPrefs().animation);
 
   const bottomNav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
   const shell = { title: "Kategorisortering", icon: "🗂️", onBack, bottomNav };
@@ -160,15 +163,18 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
           const isChosenWrong = feedback && !feedback.correct && cat === feedback.chosen;
           const dimmed = feedback && !isCorrect && !isChosenWrong;
           return (
-            <button key={cat} onClick={() => handleAnswer(cat)} className={`ex-option press ${isCorrect ? "fb-anim-correct" : isChosenWrong ? "fb-anim-wrong" : ""}`}
+            <button key={cat} onClick={() => handleAnswer(cat)} data-state={isCorrect ? "correct" : isChosenWrong ? "wrong" : undefined}
+              className={`ex-option press ${animate ? (isCorrect ? "fb-anim-correct" : isChosenWrong ? "fb-anim-wrong" : "") : ""}`}
               style={{
+                display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
                 borderWidth: 2, borderStyle: "solid",
                 borderColor: isCorrect ? "var(--fb-correct-border)" : isChosenWrong ? "var(--fb-wrong-border)" : color,
                 background: isCorrect ? "var(--fb-correct-bg)" : isChosenWrong ? "var(--fb-wrong-bg)" : "var(--surface-solid)",
                 color: isCorrect ? "var(--fb-correct)" : isChosenWrong ? "var(--fb-wrong)" : "var(--text)",
                 fontWeight: 600, cursor: feedback ? "default" : "pointer", opacity: dimmed ? 0.45 : 1,
               }}>
-              {cat}
+              {(isCorrect || isChosenWrong) && <FeedbackIcon kind={isCorrect ? "correct" : "wrong"} size={20} />}
+              <span>{cat}</span>
             </button>
           );
         })}

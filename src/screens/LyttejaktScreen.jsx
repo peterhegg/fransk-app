@@ -13,6 +13,7 @@ import {
   lyttejaktPool, buildQuestions, lyttejaktScore, LYTTEJAKT_MIN_WORDS, ROUND_WORDS, ROUND_SECONDS, MODES,
 } from "./lyttejaktLogic.js";
 import { recordSubtitle } from "./spillALogic.js";
+import { restartable } from "./speakAgain.js";
 import "../styles/spill-nye.css";
 
 // Local wording until the shared text file gets these (see the report).
@@ -60,7 +61,9 @@ function SlowIcon({ size = 22 }) {
 
 // One question: the word is read when it appears, the four buttons stay locked until it has been played,
 // then one tap answers. Reusable by other games (Tour-spurt) as it only talks to its parent through props.
-export function ListenQuestion({ q, number, timed, isLast, speak, speaking, onAnswer, onNext }) {
+export function ListenQuestion({ q, number, timed, isLast, speak: appSpeak, speaking, onAnswer, onNext }) {
+  // A tap on «Hør ordet» or «Sakte» plays the word, or plays it again; it never stops the sound.
+  const speak = useMemo(() => restartable(appSpeak), [appSpeak]);
   const [picked, setPicked] = useState(null);   // { key, ok } once answered
   const [ready, setReady] = useState(false);
   const [normalRate] = useState(() => listeningRate(loadListeningSpeed()));
@@ -245,7 +248,8 @@ function LyttejaktRound({ pool, mode, shell, speak, speaking, onDone, onGameComp
   );
 }
 
-export default function LyttejaktScreen({ words, onBack, speak, speaking, screen, showWords, onNav, onGameComplete }) {
+export default function LyttejaktScreen({ words, onBack, speak: appSpeak, speaking, screen, showWords, onNav, onGameComplete }) {
+  const speak = useMemo(() => restartable(appSpeak), [appSpeak]);
   const lang = getActiveLang();
   const g = useGameRecord("lyttejakt", { modes: MODES });
   const [stats, setStats] = useState(null);

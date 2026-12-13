@@ -259,6 +259,30 @@ describe("Tallsudoku game", () => {
   });
 });
 
+describe("Tallsudoku bottom menu", () => {
+  it("steps aside while a board is open (the grid needs the room) and is back on the pick screen", () => {
+    render();
+    expect(button("Banken")).toBeTruthy();
+    click(container.querySelector('[data-range="21-29"]'));
+    expect(container.querySelector(".sd-grid")).toBeTruthy();
+    expect(button("Banken")).toBeUndefined();
+    expect(button("Hjem")).toBeUndefined();
+    click(button("Tilbake"));
+    expect(container.querySelector(".sd-grid")).toBeNull();
+    expect(button("Banken")).toBeTruthy();
+  });
+
+  it("is back on the result screen", () => {
+    localStorage.setItem("sudoku-save", JSON.stringify(nearlyDone()));
+    render();
+    click(container.querySelector("[data-resume]"));
+    expect(button("Banken")).toBeUndefined();
+    enter(EMPTY[0], wordAt(EMPTY[0]));
+    expect(container.textContent).toContain("Sudoku fullført!");
+    expect(button("Banken")).toBeTruthy();
+  });
+});
+
 describe("Tallsudoku clock", () => {
   it("counts seconds, stands still while the page is hidden, and goes on when it is shown", () => {
     startGame();

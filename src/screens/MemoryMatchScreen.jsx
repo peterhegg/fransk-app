@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { logGameSession } from "../utils.jsx";
 import { langCode } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
@@ -7,6 +7,7 @@ import {
   formatScore, instruction, BUTTON_TEXT, GAME_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
 import { memoryPool, memoryRound, recordSubtitle, memoryTokens, memoryColumns, MEMORY_MIN_PAIRS } from "./spillALogic.js";
+import { restartable } from "./speakAgain.js";
 
 const FLIP_DELAY = 900;
 const RESULT_DELAY = 700;
@@ -43,7 +44,16 @@ const LOOK = {
   wrong: { bg: "var(--fb-wrong-bg)", bd: "var(--fb-wrong-border)", fg: "var(--fb-wrong)" },
 };
 
+function SpeakerIcon({ size = 16 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M11 5L6 9H3v6h3l5 4V5z" /><path d="M15.5 8.5a5 5 0 010 7" />
+    </svg>
+  );
+}
+
 function MemoryRound({ words, speak, shell, onDone }) {
+  const say = useMemo(() => restartable(speak), [speak]);
   const [cards] = useState(() => memoryRound(words).cards);
   const totalPairs = cards.length / 2;
   const [flipped, setFlipped] = useState(() => new Set());
@@ -92,10 +102,13 @@ function MemoryRound({ words, speak, shell, onDone }) {
   useFeedbackEffects(fb?.kind, fb?.key);
 
   const flip = (card) => {
+    const open = flipped.has(card.id) || matched.has(card.pairId);
+    // An open foreign card is tapped to hear it again (the whole card is the target); it never flips back.
+    if (open && card.side === "fr") { say?.(card.text, 0.8); return; }
     if (lockedRef.current || done) return;
-    if (flipped.has(card.id) || matched.has(card.pairId)) return;
+    if (open) return;
     setStarted(true);
-    if (card.side === "fr") speak?.(card.text, 0.8);
+    if (card.side === "fr") say?.(card.text, 0.8);
     setFlipped(new Set(flipped).add(card.id));
 
     if (!first) { setFirst(card); return; }
@@ -147,23 +160,29 @@ function MemoryRound({ words, speak, shell, onDone }) {
           const faceUp = flipped.has(card.id) || isMatched;
           const state = isMatched ? "correct" : isWrong ? "wrong" : faceUp ? card.side : "back";
           const look = LOOK[state];
+          const hearable = faceUp && card.side === "fr";
           return (
-            <button key={card.id} type="button" onClick={() => flip(card)} data-state={state} data-pair={card.pairId}
-              aria-label={faceUp ? card.text : "Skjult kort"} aria-disabled={isMatched || undefined}
+            <button key={card.id} type="button" onClick={() => flip(card)} data-state={state} data-pair={card.pairId} data-hearable={hearable ? "true" : undefined}
+              aria-label={hearable ? `Hør: ${card.text}` : faceUp ? card.text : "Skjult kort"} aria-disabled={(isMatched && !hearable) || undefined}
               className={`press ${isWrong && animate ? "fb-anim-wrong" : ""}`}
               style={{
                 position: "relative", height: CARD_HEIGHTS[cols], minWidth: 0, padding: "6px 4px", borderRadius: "var(--radius-control)",
                 border: `2px solid ${look.bd}`, background: look.bg, color: look.fg,
                 display: "flex", alignItems: "center", justifyContent: "center",
-                cursor: isMatched ? "default" : "pointer", transition: "background 0.18s ease, border-color 0.18s ease",
+                cursor: isMatched && !hearable ? "default" : "pointer", transition: "background 0.18s ease, border-color 0.18s ease",
               }}>
               {faceUp ? (
-                <span lang={card.side === "fr" ? langCode : "nb"}
-                  style={{ fontSize: "var(--ex-small-size)", fontWeight: 600, textAlign: "center", lineHeight: 1.2, overflowWrap: "anywhere", hyphens: "auto", fontFamily: "var(--font-body)" }}>
+                <span key="face" lang={card.side === "fr" ? langCode : "nb"}
+                  style={{ fontSize: "var(--ex-small-size)", fontWeight: 600, textAlign: "center", lineHeight: 1.4, overflowWrap: "normal", hyphens: "auto", fontFamily: "var(--font-body)" }}>
                   {card.text}
                 </span>
               ) : (
-                <span aria-hidden="true" style={{ fontSize: 28, lineHeight: 1 }}>?</span>
+                <span key="back" aria-hidden="true" style={{ fontSize: 28, lineHeight: 1 }}>?</span>
+              )}
+              {hearable && (
+                <span data-speaker style={{ position: "absolute", top: 4, left: 4, display: "flex" }}>
+                  <SpeakerIcon />
+                </span>
               )}
               {(isMatched || isWrong) && (
                 <span style={{ position: "absolute", top: 3, right: 3, display: "flex" }}>

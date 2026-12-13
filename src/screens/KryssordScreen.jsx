@@ -7,7 +7,7 @@ import AiFeedback from "../components/AiFeedback.jsx";
 import { Dock } from "../components/GameUI.jsx";
 import {
   GameShell, ResultScreen, NotEnoughWords, Instruction, AnswerInput, AnswerLine, PrimaryButton, SpeakableWord,
-  FeedbackIcon, ExitConfirm, useBackHandler, useGameClock, useGameRecord, formatScore,
+  FeedbackIcon, ExitConfirm, effectPrefs, useBackHandler, useGameClock, useGameRecord, formatScore,
   BUTTON_TEXT, EXIT_TEXT, FEEDBACK_TEXT, GAME_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
 import {
@@ -81,7 +81,7 @@ function KryssordRound({ board, lang, shell, onFinish, onNew }) {
   const pick = (id) => {
     setSelected(id);
     inputRef.current?.focus({ preventScroll: true });
-    blockRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+    blockRef.current?.scrollIntoView?.({ block: "start", behavior: effectPrefs().animation ? "smooth" : "auto" });
   };
   const onType = (value) => setTyped(prev => ({ ...prev, [selected]: sanitizeTyped(value, lang, current.fr.length) }));
   // Enter: on to the next word that is not filled; when everything is filled, close the keyboard.
@@ -123,7 +123,7 @@ function KryssordRound({ board, lang, shell, onFinish, onNew }) {
                 const letter = cellLetter(cell, r, c, cw.words, typed, selected);
                 const number = starts[`${r},${c}`];
                 return (
-                  <button key={c} type="button" className="kw-cell ex-btn" data-selected={cell.wordIds.includes(selected)}
+                  <button key={c} type="button" className="kw-cell ex-btn" data-selected={cell.wordIds.includes(selected)} data-numbered={number ? "true" : undefined}
                     aria-label={`Rute ${r + 1}, ${c + 1}${letter ? `: ${letter}` : ""}`}
                     onClick={() => pick(wordForCell(cell, selected))}>
                     {number && <span className="kw-num" aria-hidden="true">{number}</span>}
