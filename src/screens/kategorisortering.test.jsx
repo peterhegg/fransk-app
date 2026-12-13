@@ -85,3 +85,45 @@ describe("Kategorisortering: right and wrong on the category buttons", () => {
     tick(1000);
   });
 });
+
+describe("Kategorisortering: leaving right after the last card", () => {
+  const stored = () => Object.fromEntries(
+    Array.from({ length: localStorage.length }, (_, i) => [localStorage.key(i), localStorage.getItem(localStorage.key(i))]),
+  );
+  const answerAll = () => {
+    for (let i = 0; i < WORDS.length; i++) {
+      click(right());
+      if (i < WORDS.length - 1) tick(900);
+    }
+  };
+  const byText = (label) => [...container.querySelectorAll("button")].find(b => b.textContent.includes(label));
+
+  it("saves the round when the player waits", () => {
+    render();
+    answerAll();
+    tick(900);
+    expect(container.textContent).toContain("Glimrende sortering!");
+    expect(JSON.parse(localStorage.getItem("fransk-game-record-kategorisortering")).score).toBe(100);
+  });
+
+  it("saves nothing when the screen is gone before the result", () => {
+    render();
+    answerAll();
+    act(() => root.unmount());
+    tick(5000);
+    expect(stored()).toEqual({});
+    root = createRoot(container);
+  });
+
+  it("holds while the exit dialog is open, and saves nothing on «Avslutt»", () => {
+    render();
+    answerAll();
+    click(byText("← "));
+    tick(5000);
+    expect(stored()).toEqual({});
+    expect(container.textContent).not.toContain("Glimrende sortering!");
+    click(byText("Fortsett"));
+    tick(900);
+    expect(container.textContent).toContain("Glimrende sortering!");
+  });
+});

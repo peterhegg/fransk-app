@@ -5,11 +5,12 @@ import { getActiveLang } from "../languages/index.js";
 import { getCatForWord, FALLBACK_CAT } from "../wordbank/categories.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { restartable } from "./speakAgain.js";
-import { GameShell, ResultScreen, FeedbackBox, FeedbackIcon, SpeakableWord, PrimaryButton, NotEnoughWords, Instruction, effectPrefs, submitScore, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, GAME_TEXT } from "../components/frame/index.js";
+import { GameShell, ResultScreen, FeedbackBox, FeedbackIcon, SpeakableWord, PrimaryButton, NotEnoughWords, Instruction, useGameTimeout, effectPrefs, submitScore, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, GAME_TEXT } from "../components/frame/index.js";
 
 const MIN_WORDS_PER_CAT = 3;
 const WORDS_PER_CAT = 4;
 const MAX_CATS = 4;
+const RIGHT_MS = 900;
 
 // Map keys differ in case between languages (German nouns are capitalised),
 // and the bank keeps articles ("der Mann") that the map leaves out ("Mann").
@@ -65,6 +66,23 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
   const bottomNav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
   const shell = { title: "Kategorisortering", icon: "🗂️", onBack, bottomNav };
 
+  const advance = (scoreNow) => {
+    const total = game.queue.length;
+    setFeedback(null);
+    lockedRef.current = false;
+    if (idx + 1 >= total) {
+      logGameSession(total);
+      setRecord(submitScore("kategorisortering", null, Math.round((scoreNow / total) * 100)));
+      setDone(true);
+    } else {
+      setIdx(i => i + 1);
+    }
+  };
+
+  // A right answer moves on by itself. The timer waits while the exit dialog is
+  // open and is dropped with the screen, so a left round is never saved.
+  useGameTimeout(() => advance(score), feedback?.correct ? RIGHT_MS : null);
+
   if (!game) {
     return (
       <GameShell {...shell} confirmExit={false}>
@@ -78,18 +96,6 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
   const current = queue[idx] || null;
   const total = queue.length;
 
-  const advance = (scoreNow) => {
-    setFeedback(null);
-    lockedRef.current = false;
-    if (idx + 1 >= total) {
-      logGameSession(total);
-      setRecord(submitScore("kategorisortering", null, Math.round((scoreNow / total) * 100)));
-      setDone(true);
-    } else {
-      setIdx(i => i + 1);
-    }
-  };
-
   // Correct: moves on by itself. Wrong: waits for «Neste» so the right
   // category can be read (Peter: yes).
   const handleAnswer = (cat) => {
@@ -99,7 +105,6 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
     if (correct) setScore(s => s + 1);
     else setWrong(w => w + 1);
     setFeedback({ correct, correctCat: current.category, chosen: cat });
-    if (correct) setTimeout(() => advance(score + 1), 900);
   };
 
   const restart = () => {
