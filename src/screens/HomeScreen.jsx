@@ -26,6 +26,7 @@ import DagensOktCard from "../components/habit/DagensOktCard.jsx";
 import TourCountdown from "../components/habit/TourCountdown.jsx";
 import SpeakableWord from "../components/frame/SpeakableWord.jsx";
 import "../styles/hjem.css";
+import NoticeBar from "../components/NoticeBar.jsx";
 
 // MODE_IMAGES now comes from the active language (imported above).
 // Goals without an entry (or whose image fails to load) fall back to a CSS gradient.
@@ -998,7 +999,7 @@ function ConfettiBlast({ streak, onDone }) {
   );
 }
 
-export default function HomeScreen({ okt, words, setWords, grammarWords, streak, sessionMsgs, onStart, noWordsMsg, dagensLoading, isOnline, offlineBanner, screen, showWords, onNav, onShowWords, onProfileSave, tutorPrefs, onTutorPrefsChange, langId, onLangChange }) {
+export default function HomeScreen({ okt, words, setWords, grammarWords, streak, sessionMsgs, onStart, noWordsMsg, onCloseNoWords, dagensLoading, isOnline, offlineBanner, screen, showWords, onNav, onShowWords, onProfileSave, tutorPrefs, onTutorPrefsChange, langId, onLangChange }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [selectedWord, setSelectedWord] = useState(null);
@@ -1467,7 +1468,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
 
       </div>
 
-      {noWordsMsg && <div role="status" style={{ position: "fixed", left: 16, right: 16, bottom: "calc(88px + env(safe-area-inset-bottom, 0px))", background: "var(--surface-solid)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px 16px", textAlign: "center", fontSize: "var(--ex-body-size)", color: "var(--text)", zIndex: 50 }}>{noWordsMsg}</div>}
+      <NoticeBar message={noWordsMsg} onClose={onCloseNoWords} />
 
       <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
 
