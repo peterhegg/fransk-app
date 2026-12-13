@@ -11,17 +11,18 @@ import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import {
   ExerciseFrame, PromptCard, PromptText, Phonetic, EmptyState, ChoiceGrid, AnswerInput,
   FeedbackBox, AnswerLine, ResultScreen, PrimaryButton, SpeakableWord, useRetryOnce,
-  instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
+  useRoundProgress, MAX_RETURNS, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, ROUND_TEXT,
 } from "./frame/index.js";
 
 
 // Shared screen for Gloseøvelse AND Grammatikkøvelse.
 // Grading, points and queue order live in App.jsx (onSubmit / onNext). Retry once
 // is on for typed answers; onRetryScore(result), when given, scores the second try.
+// requeue tells where App puts a wrong card: "later" (3 places on) or "end" (end of round, once).
 export default function QuizExerciseScreen({
   title, icon, emptyMsg,
   queue, card, input, setInput, checked, result, stats, history = [], options, mode,
-  onSubmit, onNext, onBack, onRetryScore,
+  onSubmit, onNext, onBack, onRetryScore, requeue = "later", checkOptions,
   speak,
   screen, showWords, onNav,
   pointsInfo, autoPlay, onToggleAutoPlay, isOnline, tutorPrefs,
@@ -34,6 +35,7 @@ export default function QuizExerciseScreen({
   const [aiHintLoading, setAiHintLoading] = useState(false);
   const [secondInput, setSecondInput] = useState("");
   const [showResult, setShowResult] = useState(false);
+  const [wrongCards, setWrongCards] = useState([]); // missed on the first try, listed at the end
   const hintAbortRef = useRef(null);
 
   const cardKey = card ? `${card.id ?? card.fr}|${card.reverse ? 1 : 0}|${stats.correct + stats.wrong}` : "none";
@@ -65,24 +67,57 @@ export default function QuizExerciseScreen({
     }).catch(() => {}).finally(() => setAiHintLoading(false));
   };
 
+  useEffect(() => {
+    if (!checked || result !== "wrong" || !card) return;
+    setWrongCards(list => list.some(w => w.fr === card.fr) ? list : [...list, card]);
+  }, [checked, result, card]);
+
+  // Enter moves on once the answer is shown (focus is on the page, not a button).
+  const enterRef = useRef(null);
+  useEffect(() => {
+    const onKey = e => {
+      if (e.key !== "Enter" || e.repeat || e.target !== document.body || !enterRef.current) return;
+      if (document.querySelector("[role=dialog], [role=alertdialog]")) return;
+      e.preventDefault();
+      enterRef.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   useAutoSpeak(speak, card?.fr, autoPlay && !card?.reverse);
 
   useAutoSpeak(speak, card?.fr, retry.stage === "done" && autoPlay && !!card?.reverse && (retry.result === "correct" || retry.result === "close"), 300);
   const answered = stats.correct + stats.wrong;
-  const total = answered + queue.length - (checked ? 1 : 0);
+  const round = useRoundProgress(queue, checked);
   const isFromBank = !!card?.id;
   const isReverse = !!card?.reverse;
   const grammarTip = card?.topicId ? GRAMMAR_TOPICS.find(t => t.id === card.topicId) : null;
   const showTutor = !!tutorPrefs && tutorVisible(tutorPrefs);
-  const isLastCard = checked && queue.length <= 1 && result !== "wrong";
+  const comesBack = result === "wrong" && (requeue === "later" || (requeue === "end" && (card?._returns || 0) < MAX_RETURNS));
+  const isLastCard = checked && queue.length <= 1 && !comesBack;
 
+  // Assigned on every render; the key listener above reads the latest one.
+  enterRef.current = null;
   const frameProps = { title, icon, onBack, right: <AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />, bottomNav: <BottomNav screen={screen} showWords={showWords} onNav={onNav} /> };
 
   if (showResult) return (
-    <ExerciseFrame {...frameProps} onBack={onNext} confirmExit={false} progress={{ done: answered, total: answered }}>
+    <ExerciseFrame {...frameProps} onBack={onNext} confirmExit={false} progress={{ done: round.total, total: round.total }}>
       <ResultScreen
         stats={[{ label: RESULT_TEXT.correct, value: stats.correct, tone: "success" }, { label: RESULT_TEXT.wrong, value: stats.wrong, tone: "error" }]}
-        primary={{ label: BUTTON_TEXT.finish, onClick: onNext }} />
+        primary={{ label: BUTTON_TEXT.finish, onClick: onNext }}>
+        {wrongCards.length > 0 && (
+          <ul aria-label={RESULT_TEXT.wrongWords} style={{ listStyle: "none", margin: 0, padding: 0, width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
+            <li style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>{RESULT_TEXT.wrongWords}</li>
+            {wrongCards.map(w => (
+              <li key={w.fr} style={{ background: "var(--surface-solid)", border: "1px solid var(--border)", borderRadius: "var(--radius-inner)", padding: "8px 12px", fontSize: "var(--ex-body-size)", color: "var(--text)", textAlign: "left" }}>
+                <SpeakableWord text={w.fr} speak={speak}><span>{w.fr}</span></SpeakableWord>
+                <span style={{ color: "var(--text-subtle)" }}> = {w.no}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </ResultScreen>
     </ExerciseFrame>
   );
 
@@ -107,11 +142,12 @@ export default function QuizExerciseScreen({
 
   const submitSecond = () => {
     if (!secondInput.trim()) return;
-    const r2 = checkQuizAnswer(secondInput, card, isReverse);
-    retry.submitSecond(r2, secondInput);
+    const r2 = checkQuizAnswer(secondInput, card, isReverse, checkOptions);
+    if (!retry.submitSecond(r2, secondInput)) return;
     onRetryScore?.(r2);
   };
   const next = () => (isLastCard ? setShowResult(true) : onNext());
+  if (retry.stage === "done") enterRef.current = next;
 
   const instructionText = mode === "choice"
     ? instruction("chooseTranslation")
@@ -119,9 +155,9 @@ export default function QuizExerciseScreen({
 
   return (
     <>
-    <ExerciseFrame {...frameProps} progress={{ done: answered, total }} answered={answered} instruction={instructionText}>
+    <ExerciseFrame {...frameProps} progress={{ done: round.done, total: round.total }} answered={answered} instruction={instructionText}>
       <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)" }}>
-        {isFromBank ? `Repetisjon · nivå ${card.level}` : "Nytt ord"}
+        {round.repeating ? ROUND_TEXT.repeatWrong : isFromBank ? `Repetisjon · nivå ${card.level}` : "Nytt ord"}
       </div>
 
       <PromptCard>
@@ -143,7 +179,7 @@ export default function QuizExerciseScreen({
         ) : (
           <>
             <AnswerInput inputRef={inputRef} value={input} onChange={setInput} onSubmit={onSubmit}
-              placeholder={isReverse ? "Skriv på målspråket…" : "Skriv på norsk…"} lang={isReverse ? langCode : "no"} />
+              placeholder={isReverse ? `Skriv på ${langNameNo}…` : "Skriv på norsk…"} lang={isReverse ? langCode : "no"} />
             <PrimaryButton onClick={onSubmit} disabled={!input.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
           </>
         )
@@ -155,7 +191,7 @@ export default function QuizExerciseScreen({
             <AnswerLine label={FEEDBACK_TEXT.yourAnswer}>{input}</AnswerLine>
           </FeedbackBox>
           <AnswerInput value={secondInput} onChange={setSecondInput} onSubmit={submitSecond}
-            placeholder={isReverse ? "Skriv på målspråket…" : "Skriv på norsk…"} lang={isReverse ? langCode : "no"} />
+            placeholder={isReverse ? `Skriv på ${langNameNo}…` : "Skriv på norsk…"} lang={isReverse ? langCode : "no"} />
           <PrimaryButton onClick={submitSecond} disabled={!secondInput.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
         </>
       )}
@@ -170,7 +206,7 @@ export default function QuizExerciseScreen({
               <div style={{ flex: 1, paddingTop: 4 }}>
                 <div style={{ fontSize: "var(--ex-small-size)", color: "var(--fb-correct)", fontWeight: 700, marginBottom: 4 }}>Fem på rad</div>
                 <div style={{ fontFamily: "var(--font-display)", fontSize: 17, lineHeight: 1.45, color: "var(--text)" }}>
-                  {["Fem på rad — det sitter!", "Du er inne i en god rytme.", "Excellent! Fortsett sånn.", "Bra! Disse kan du nå.", "Flott fremgang!"][card.fr.charCodeAt(0) % 5]}
+                  {["Fem på rad — det sitter!", "Du er inne i en god rytme.", "Kjempebra! Fortsett sånn.", "Bra! Disse kan du nå.", "Flott fremgang!"][card.fr.charCodeAt(0) % 5]}
                 </div>
               </div>
             </div>
