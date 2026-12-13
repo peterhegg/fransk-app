@@ -7,8 +7,8 @@ Gren: `claude/gj-sikkerhet-1-b700d4`.
 
 | # | Alvor | Hvor | Hva | Status | Bevis |
 |---|---|---|---|---|---|
-| 1 | Høy (datatap) | `src/utils.jsx` `loadWords` | På ny enhet eller tom fransk bank settes aldri `fransk-wb-migration` / `fransk-phonetic-migration`. Første ord som lagres (tekstimport av sikkerhetskopi, Dagens gloser) kjøres gjennom alle gamle migreringer ved neste innlasting: setningsord slettes, egne kategorier overskrives, «à» legges til. Gammel feil, men treffer import-rundturen. | **Åpen, MIDT sendt** (delt fil). Diff: `midt-utils.patch` og test `midt-utils.test.patch` i notes-mappen. | Test: før fiks blir `["Je suis fatigué ce soir", "vélo" (Mine ord)]` til `["vélo" (Transport og reiser), "à"]`. Med fiks beholdes begge. |
-| 2 | Høy (test rød) | `src/languages/parity.test.js` mot `ByggSetningenScreen.jsx`, `OrdstokkenScreen.jsx` | `npm test` er rød på `gjennomgang`: paritetstesten (grunnmur) forbyr `lang.id === "de-CH"`, som skrive la inn for tyske substantiv med stor bokstav (09ae67d). | **Åpen, MIDT sendt.** Forslag: flagg `capitalisesNouns` i språkfilene. | `npx vitest run src/languages/parity.test.js` feiler. |
+| 1 | Høy (datatap) | `src/utils.jsx` `loadWords` | På ny enhet eller tom fransk bank settes aldri `fransk-wb-migration` / `fransk-phonetic-migration`. Første ord som lagres (tekstimport av sikkerhetskopi, Dagens gloser) kjøres gjennom alle gamle migreringer ved neste innlasting: setningsord slettes, egne kategorier overskrives, «à» legges til. Gammel feil, men treffer import-rundturen. | **Fikset av hovedøkt** (2284399-grunnlag): bare `fransk-wb-migration` markeres ferdig på tom bank. Fonetikk-migreringen kjører fortsatt, så gamle importerte ord får riktig lydskrift. | Test: før fiks blir `["Je suis fatigué ce soir", "vélo" (Mine ord)]` til `["vélo" (Transport og reiser), "à"]`. Med fiks beholdes begge. |
+| 2 | Høy (test rød) | `src/languages/parity.test.js` mot `ByggSetningenScreen.jsx`, `OrdstokkenScreen.jsx` | `npm test` er rød på `gjennomgang`: paritetstesten (grunnmur) forbyr `lang.id === "de-CH"`, som skrive la inn for tyske substantiv med stor bokstav (09ae67d). | **Løst av hovedøkt**: filene står i `KNOWN_LANGUAGE_BRANCHES`. Skrive flytter greinen til språkfilen. | `npx vitest run src/languages/parity.test.js` feiler. |
 | 3 | Middels (kategori tapes) | `src/screens/WordsScreen.jsx` import, `src/wordbank/categories.js` | Kategori fra import ble lagret uten `catLocked`. Ord i «Andre ord» (også etter sletting av kategori) eller i egen kategori som avviker fra innebygd, fikk annen kategori etter eksport → import, og gamle migreringer kunne overskrive dem. | **Fikset**: `withImportedCategory` låser importert kategori når den avviker fra ordets innebygde. Gjelder tekst- og JSON-import, nye og eksisterende ord. | `categories.test.js` «keeps an exported category through export and import» feiler uten fiks, grønn med. |
 | 4 | Lav | `WordsScreen.jsx` kategorinavn | Navn med `[` eller `]` ødelegger `[cat:…]` i tekst-eksporten (taggen leses ikke ved import, havner i den norske teksten). | **Fikset**: nytt/omdøpt navn med klammer avvises med melding. | Test «rejects brackets in category names». |
 | 5 | Lav | `WordsScreen.jsx` tekstimport | `[pts:.]` ga `NaN` poeng (lagres som `null`). | **Fikset**: bare endelige tall brukes. | Kodegjennomgang. |
@@ -27,6 +27,6 @@ Gren: `claude/gj-sikkerhet-1-b700d4`.
 - Sudoku: `isSolved` sjekker reglene, `repairSave` retter bare givne tall.
 
 ## Resultat på grenen
-- `npm test`: 549 av 550 grønne. Den ene røde er funn 2 (finnes allerede på `gjennomgang`).
+- `npm test`: 557 av 557 grønne (etter fletting av `gjennomgang` 2284399).
 - `npm run lint`: 0 feil, 9 advarsler (fantes fra før).
 - `npm run build`: grønn.
