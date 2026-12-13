@@ -5,6 +5,7 @@ import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { GameHeader, GameProgress, GameResult, LoadingState, Chip, Dock, PrimaryButton, GhostButton } from "../components/GameUI.jsx";
 import AiFeedback from "../components/AiFeedback.jsx";
+import { germanNouns, germanTileWord } from "./german-nouns.js";
 
 const TILE_SIZE = { minWidth: 44, minHeight: 44 };
 
@@ -113,9 +114,13 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
       .map(d => d.replace(/^[«""''`]+|[.!?,;:»""''`]+$/g, "").trim())
       .filter(Boolean)
       .slice(0, 3);
+    const germanTarget = lang.id === "de-CH" && dir === "no-fr";
+    const nouns = germanTarget
+      ? germanNouns([...words, ...(grammarWords || []), ...Object.values(lang.staticVocab).filter(Array.isArray).flat()])
+      : null;
     const allTiles = [
-      ...correctWords.map((w, j) => ({ id: `${i}-c${j}`, word: w.toLowerCase(), distractor: false })),
-      ...distractors.map((w, j) => ({ id: `${i}-d${j}`, word: w.toLowerCase(), distractor: true })),
+      ...correctWords.map((w, j) => ({ id: `${i}-c${j}`, word: germanTarget ? germanTileWord(w, j, nouns) : w.toLowerCase(), distractor: false })),
+      ...distractors.map((w, j) => ({ id: `${i}-d${j}`, word: germanTarget ? w : w.toLowerCase(), distractor: true })),
     ];
     setTiles(shuffle(allTiles));
     setPlaced([]);
