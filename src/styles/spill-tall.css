@@ -1,0 +1,70 @@
+/* Hør tallet and Tour-spurt. Colours come from design tokens only.
+   Playing and selected = --color-info (never --cream: it is red in light French mode, and red means wrong).
+   Right = --fb-correct*, wrong = --fb-wrong*, always together with a check or cross icon.
+   The play and slow buttons (.lj-*) come from spill-nye.css. */
+
+/* ── Hør tallet: start screen, the levels ── */
+.ht-levels-title { margin: 0; font-size: var(--ex-small-size); line-height: var(--ex-line); color: var(--text-subtle); }
+.ht-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ht-level {
+  min-height: var(--ex-touch); padding: 0 6px; cursor: pointer;
+  background-color: var(--surface-solid); color: var(--text);
+  border: 1.5px solid var(--text-muted); border-radius: var(--radius-control);
+  font-family: var(--font-body); font-size: var(--ex-body-size); line-height: var(--ex-line);
+}
+.ht-level[data-tour="true"] { grid-column: 1 / -1; }
+.ht-level[aria-checked="true"] {
+  background-image: linear-gradient(var(--color-info-bg), var(--color-info-bg));
+  border: 2px solid var(--color-info); font-weight: 700;
+}
+.ht-level:focus-visible, .ht-key:focus-visible { outline: 3px solid var(--color-info); outline-offset: 2px; }
+
+/* ── The number being typed ── */
+.ht-answer {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  min-height: 76px; padding: 8px 14px; text-align: center;
+  background-color: var(--surface-solid); color: var(--text);
+  border: 2px solid var(--text-muted); border-radius: var(--radius-card);
+}
+.ht-digits-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ht-digits {
+  min-width: 1ch; font-family: var(--font-body); font-size: 2.25rem; font-weight: 700;
+  line-height: var(--ex-line); font-variant-numeric: tabular-nums; letter-spacing: 0;
+}
+.ht-digits[data-empty="true"] { color: var(--text-subtle); font-weight: 500; }
+.ht-answer[data-state="correct"] {
+  background-image: linear-gradient(var(--fb-correct-bg), var(--fb-correct-bg));
+  border-color: var(--fb-correct-border); color: var(--fb-correct);
+}
+.ht-answer[data-state="wrong"] {
+  background-image: linear-gradient(var(--fb-wrong-bg), var(--fb-wrong-bg));
+  border-color: var(--fb-wrong-border); color: var(--fb-wrong);
+}
+
+/* After the answer: the right number, and how it is written (tap for sound). */
+.ht-reveal { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 0; color: var(--text); }
+.ht-correct-line { font-size: var(--ex-body-size); line-height: var(--ex-line); }
+.ht-correct-line span { color: var(--text-subtle); }
+.ht-correct-line strong { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ht-reveal .ex-speak { justify-content: center; max-width: 100%; font-size: var(--ex-body-size); font-weight: 600; line-height: var(--ex-line); text-align: center; }
+.ht-help { font-size: var(--ex-small-size); line-height: var(--ex-line); color: var(--text-subtle); }
+
+/* ── The keypad: low on the screen, in thumb reach. Keys are 52 px high. ── */
+.ht-keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ht-key {
+  min-height: var(--ex-touch); padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  background-color: var(--surface-solid); color: var(--text); border: 2px solid var(--text-muted); border-radius: var(--radius-control);
+  font-family: var(--font-body); font-size: 1.5rem; font-weight: 600; line-height: var(--ex-line); font-variant-numeric: tabular-nums;
+}
+.ht-key[data-kind="ok"] {
+  border-color: var(--color-info); font-size: var(--ex-instruction-size); font-weight: 700;
+}
+.ht-key[data-kind="ok"][data-ready="true"] { background-image: linear-gradient(var(--color-info-bg), var(--color-info-bg)); }
+/* Locked until the number has been played, and after the answer: plain, dashed, no hover. */
+.ht-key[data-state="locked"] { color: var(--text-subtle); border-style: dashed; cursor: default; }
+.ht-key[data-state="done"] { color: var(--text-subtle); border-color: var(--border); cursor: default; }
+.ht-key[aria-disabled="true"]:not([data-state]) { color: var(--text-subtle); border-color: var(--border); cursor: default; }
+
+/* Result: the numbers that went wrong, tap for sound. */
+.lj-missed li > .ht-miss-n { min-width: 3ch; color: var(--text); font-size: var(--ex-body-size); font-weight: 700; font-variant-numeric: tabular-nums; text-align: left; }
+.lj-missed li .ht-miss-word { flex: 1; min-width: 0; justify-content: flex-start; text-align: left; }
