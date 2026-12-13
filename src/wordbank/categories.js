@@ -23,6 +23,18 @@ export function withCategory(word, cat) {
   return { ...word, cat, catLocked: true };
 }
 
+// A category read from an import. Lock it unless it is the word's built-in
+// category, so "Andre ord" or a user category survives export, import and the
+// old category migrations.
+export function withImportedCategory(word, cat) {
+  if (!cat) return word;
+  if (cat === (VOCAB_CAT_MAP[word.fr] || FALLBACK_CAT)) return { ...word, cat };
+  return withCategory(word, cat);
+}
+
+// Category names end up inside "[cat:...]" in the text export.
+export const isValidCategoryName = (name) => !/[[\]]/.test(name);
+
 export function moveCategory(words, from, to) {
   return words.map(w => getCatForWord(w) === from ? withCategory(w, to) : w);
 }
