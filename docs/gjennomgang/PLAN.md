@@ -125,3 +125,9 @@ Kan endres underveis (se «Endre underveis» under). Skills startes med Skill-ve
 - 9 gamle lint-varsler (bl.a. SaySentenceScreen, SayWordScreen, utils.jsx).
 - Subagent-worktrees `.claude/worktrees/agent-*` ligger igjen (`agent-a35fe8bfdb96008c1` har forkastede ucommittede endringer): slett etter at alt er flettet.
 - Ikke testet i bruk: Intervju og Øv, ekte mikrofon/AI, Android-tastatur.
+
+## Ordlister: rettet, og små valg til Peter (usikre ord, ikke endret)
+- Rettet 2026-12-13 (`word-fixes-data.js`, migrering v3): ca. 70 lydskrifter, 80 norske tekster, 20 franske former, ca. 200 verbbøyninger (norsk), ca. 160 kategorier i `VOCAB_CAT_MAP`. Migreringen endrer bare verdier som er helt like en kjent feil; poeng, mål, lagret kategori og id røres ikke.
+- Peters importfil: IKKE importer `ordbank-rettet.txt` (poeng settes tilbake). Valgfritt: `kategorier-rettet.txt` (9 kategorier) eller «Velg flere» + «Flytt til».
+- Merk: flere norske svar er nå bestemt form («året»). «år» gir «nesten» (som «leilighet» for «leiligheten» i dag).
+- Usikre ord til Peter: (1) rouleur = «rulleren» → «flatkjøreren»? (2) Luz Ardiden «lyz ardidæ» eller «lyz ardidæn»? (3) n'importe = «uansett»: beholde? (4) «restauranten (flertall)» → «restaurantene» i hele appen? (5) sprinter = «spurteren / å spurte» i ett kort: beholde?
