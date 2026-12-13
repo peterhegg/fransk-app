@@ -357,8 +357,8 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
               resetKey={`bygg-${idx}`}
               style={{ minHeight: 44, fontSize: "var(--ex-small-size)" }}
               buildPrompt={() => buildFrench
-                ? `Norsk elev bygde en ${lang.label.toLowerCase()} setning feil.\nNorsk: "${current?.no}"\nKorrekt ${lang.label.toLowerCase()}: "${current?.fr}"\nEleven bygde: "${builtSentence}"\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt — feil ordstilling, bøying eller ordvalg for akkurat denne setningen. Gi én huskeregel knyttet til strukturen her.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`
-                : `Norsk elev oversatte en ${lang.label.toLowerCase()} setning til norsk feil.\n${lang.label}: "${current?.fr}"\nKorrekt norsk: "${current?.no}"\nEleven bygde: "${builtSentence}"\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt med oversettelsen — feil ordstilling, bøying eller ordvalg. Gi én huskeregel knyttet til denne setningen.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`}
+                ? `Norsk elev bygde en ${lang.nameNo} setning feil.\nNorsk: "${current?.no}"\nKorrekt ${lang.nameNo}: "${current?.fr}"\nEleven bygde: "${builtSentence}"\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt — feil ordstilling, bøying eller ordvalg for akkurat denne setningen. Gi én huskeregel knyttet til strukturen her.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`
+                : `Norsk elev oversatte en ${lang.nameNo} setning til norsk feil.\n${lang.nameNo[0].toUpperCase() + lang.nameNo.slice(1)}: "${current?.fr}"\nKorrekt norsk: "${current?.no}"\nEleven bygde: "${builtSentence}"\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt med oversettelsen — feil ordstilling, bøying eller ordvalg. Gi én huskeregel knyttet til denne setningen.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`}
             />
           )}
 
