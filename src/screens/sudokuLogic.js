@@ -1,4 +1,5 @@
 // Tallsudoku puzzle data and rule checks, shared by SudokuScreen and its tests.
+import { getActiveLang } from "../languages/index.js";
 
 // ── Sudoku puzzles ────────────────────────────────────────────────────────────
 export const PUZZLES = [
@@ -78,6 +79,7 @@ export const PUZZLES = [
 
 // ── Difficulty ────────────────────────────────────────────────────────────────
 export const DIFF_LABELS = { lett: "Lett", middels: "Middels", vanskelig: "Vanskelig" };
+export const DIFFICULTIES = Object.keys(DIFF_LABELS);
 
 // Deterministic LCG shuffle
 export function lcgShuffle(arr, seed) {
@@ -141,10 +143,27 @@ export function isSolved(board) {
   return board.length === 81 && board.every(v => v >= 1 && v <= 9) && computeConflicts(board).size === 0;
 }
 
-// A stored game is only resumed when it has a full board and clue list.
-export function isValidSave(save) {
+// A stored game is only resumed when everything in it can be trusted; anything else is deleted
+// by the screen and Peter gets the pick screen. The range must be one of the active language's.
+// difficulty and elapsed were not always saved: missing means "middels" and 0, but a wrong value is invalid.
+export const MAX_ELAPSED = 100 * 3600;
+
+export function isValidSave(save, rangeIds = getActiveLang().numberRanges.map(r => r.id)) {
+  if (!save || typeof save !== "object") return false;
   const full = (cells) => Array.isArray(cells) && cells.length === 81 && cells.every(v => Number.isInteger(v) && v >= 0 && v <= 9);
-  return !!save && typeof save === "object" && full(save.clues) && full(save.board);
+  if (!full(save.clues) || !full(save.board)) return false;
+  if (!rangeIds.includes(save.rangeId)) return false;
+  if (!Number.isInteger(save.puzzleIdx) || save.puzzleIdx < 0) return false;
+  if (save.difficulty != null && !DIFFICULTIES.includes(save.difficulty)) return false;
+  if (save.clues.some((v, i) => v !== 0 && save.board[i] !== v)) return false;
+  if (save.elapsed != null && !(Number.isFinite(save.elapsed) && save.elapsed >= 0 && save.elapsed <= MAX_ELAPSED)) return false;
+  return true;
+}
+
+// Time spent on a saved game, whole seconds. Saves from before the clock have none: 0.
+export function readElapsed(save) {
+  const e = save?.elapsed;
+  return Number.isFinite(e) && e >= 0 && e <= MAX_ELAPSED ? Math.floor(e) : 0;
 }
 
 // Saves made before puzzle 3's solution was corrected can hold "lett" givens
@@ -158,3 +177,21 @@ export function repairSave(save) {
   });
   return { ...save, clues, board };
 }
+
+// ── Number words ──────────────────────────────────────────────────────────────
+// Peter types the number word himself. Case, accents, hyphens and extra spaces do not matter.
+export function normalizeWord(str) {
+  return (str || "").toLowerCase().trim().replace(/\s+/g, " ")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-\s]+/g, " ").trim();
+}
+export function matchesWord(input, word) { return normalizeWord(input) === normalizeWord(word); }
+
+// The value 1-9 of the word Peter typed in a number range, or null when it is not one of its nine words.
+export function wordToValue(range, input) {
+  if (!range || !normalizeWord(input)) return null;
+  const i = range.words.findIndex(w => matchesWord(input, w));
+  return i < 0 ? null : i + 1;
+}
+
+// What a cell shows for the value 1-9: base + (value - 1) * step.
+export const rangeNumber = (range, value) => range.base + (value - 1) * (range.step || 1);
