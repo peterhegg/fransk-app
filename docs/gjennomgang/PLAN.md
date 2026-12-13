@@ -171,3 +171,10 @@ Fra gjennomgangen av `src/fr_grammar_lessons.js` (linjenummer i filen):
 - 330: «-sion» nevnes uten eksempel.
 - 411: «Norsk har bare to former», men det har også flertall.
 - 500: «å hete» og «å huske» er refleksive på fransk, ikke på norsk.
+
+## Beslutninger Peter må ta før deploy (fra sikkerhetsrunde 2 og helhetsgjennomgangen)
+
+- Reparere 21 av Peters ord der parentesen i norsk betydning er kuttet av en gammel feil? (Engangsmigrering: setter `no` tilbake bare når lagret verdi er nøyaktig den innebygde uten parentes.)
+- Rekord per brettstørrelse i Memory og Kryssord? (Endrer lagrede rekorder: eksisterende rekord beholdes for standardstørrelsen.)
+- Worker: push- og widget-rutene kjører før rate limit. Løsning velges av Sikkerhet; Worker deployes først etter Peters godkjenning.
+- Peter må selv utvide ignorer-listen i .gitignore for hemmelighetsfiler (se sikkerhet-runde-2.md, repoet er offentlig).
