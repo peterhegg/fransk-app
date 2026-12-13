@@ -4,6 +4,7 @@
 import { IcoGrid, IcoSwap, IcoList, IcoMic as IcoMicSvg, IcoPen, IcoChat as IcoChatSvg, IcoSpeak, IcoArrow, IcoFlame } from "./components/Icons.jsx";
 import { MASTERY_LABELS } from "./constants.js";
 import { photo } from "./photos.js";
+import { LANGUAGES } from "./languages/index.js";
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -12,6 +13,7 @@ export const VOCAB_EXERCISES = [
   { id: "glose",           label: "Gloseøvelse",     sub: "Glosekort med repetisjon",        Icon: IcoGrid },
   { id: "ordoversettelse", label: "Ordoversettelse", sub: "Skriv oversettelse, begge veier", Icon: IcoSwap },
   { id: "flervalg",        label: "Flervalg",        sub: "Velg riktig ord",                Icon: IcoList },
+  { id: "tom-hodet",       label: "Tøm hodet",       sub: "Skriv ordene du husker",          Icon: IcoList },
   { id: "si-ordet",        label: "Si ordet",        sub: "Hør og øv på uttalen",            Icon: IcoMicSvg },
   { id: "glose-tier-0",    label: `Øv: ${cap(MASTERY_LABELS[0])}`,                             sub: "Kun ord du ikke har lært ennå",          Icon: IcoGrid },
   { id: "glose-tier-1-2",  label: `Øv: ${cap(MASTERY_LABELS[1])} – ${cap(MASTERY_LABELS[2])}`, sub: "Ord du kjenner litt, men ikke behersker", Icon: IcoGrid },
@@ -31,8 +33,10 @@ export const SENTENCE_GRAMMAR_EXERCISES = [
   { id: "generert-flervalg",     label: "Generert flervalg",     sub: "AI-lager flervalg, begge retninger", Icon: IcoList },
   { id: "si-setningen",          label: "Si setningen!",         sub: "Hør og si hele setningen høyt",      Icon: IcoMicSvg },
   { id: "bygg-setningen",        label: "Bygg setningen",        sub: "Sett ordene i riktig rekkefølge",    Icon: IcoPen },
+  { id: "kommentator",           label: "Du er kommentatoren",   sub: "Lag TV-meldingen selv",              Icon: IcoPen, langs: ["fr"] },
+  { id: "lydbiter",              label: "Lydbiter",              sub: "Hør ordet, bygg det med lyder",      Icon: IcoPen, langs: ["fr"] },
   { id: "historiediktat",        label: "Historiediktat",        sub: "Hør historien, fyll inn ordene",     Icon: IcoMicSvg },
-  { id: "tour-kommentar",        label: "Tour-kommentar",        sub: "Hør sykkelkommentar, svar på norsk", Icon: IcoMicSvg, langs: ["fr"] },
+  { id: "tour-kommentar",        label: "Tour-kommentar",        sub: "Hør sykkelkommentar, svar på norsk", Icon: IcoMicSvg, langs: Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tourCommentary.lines.length) },
 ];
 
 // ③ Spill — playful drilling
@@ -63,6 +67,9 @@ const IMG = {
   "kategorisortering": "1549144511-f099e773c147", "ordstokken": "1488646953014-85cb44e25828",
   "kryssord": "1504711434969-e33886168f5c", "sudoku": "1527668752968-14dc70a27c95",
   "intervju": "1476514525535-07fb3b4ae5f1", "tour-kommentar": "1571068316344-75bc76f77890",
+  "kommentator": "1571068316344-75bc76f77890",
+  "tom-hodet": "1506126613408-eca07ce68773",
+  "lydbiter": "1478720568477-152d9b164e26",
 };
 export const exerciseImage = (id) => (IMG[id] ? photo(IMG[id]) : null);
 
@@ -74,9 +81,9 @@ const pick = (...ids) => ids.map(id => byId[id]);
 // Intervju) lives in the Snakk tab only. groupKey ties a row to its focus-group
 // selector ("vocab" / "grammar"); null = none.
 export const SKILL_ROWS = [
-  { id: "vocab",   title: "Ordforråd",         groupKey: "vocab",   items: pick("glose-tier-0", "glose-tier-1-2", "glose-tier-3-4", "glose", "flervalg") },
+  { id: "vocab",   title: "Ordforråd",         groupKey: "vocab",   items: pick("glose-tier-0", "glose-tier-1-2", "glose-tier-3-4", "glose", "flervalg", "tom-hodet") },
   { id: "speak",   title: "Uttale og lytting", groupKey: null,      items: pick("si-ordet", "si-setningen", "lyttedetektiv", "historiediktat", "tour-kommentar") },
-  { id: "write",   title: "Skrive",            groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "ordstokken", "oversett-grammatikken") },
+  { id: "write",   title: "Skrive",            groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "kommentator", "lydbiter", "ordstokken", "oversett-grammatikken") },
   { id: "grammar", title: "Grammatikk",        groupKey: "grammar", items: pick("grammatikk-ovelse", "artikkel-ovelse", "bøying-ovelse", "boyningstabell", "grammatikk-flervalg", "generert-flervalg", "grammatikk-teori") },
   { id: "games",   title: "Spill",             groupKey: null,      items: pick("memory-match", "tidspress", "kategorisortering", "kryssord", "sudoku") },
 ];

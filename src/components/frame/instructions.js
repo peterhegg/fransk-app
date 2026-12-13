@@ -22,10 +22,19 @@ export const INSTRUCTIONS = {
   spellWord: "Sett bokstavene i riktig rekkefølge.",
   buildSentenceIn: "Sett ordene i riktig rekkefølge på {lang}.",
   spellWordIn: "Sett bokstavene i riktig rekkefølge på {lang}.",
+  soundChunks: "Sett lydbitene i riktig rekkefølge.",
+  // Commentator
+  chooseLevel: "Velg nivå.",
+  commentate: "Lag meldingen på {lang}.",
+  commentateVerb: "Skriv verbet selv, og lag meldingen på {lang}.",
+  commentateNoun: "Skriv substantivet selv, og lag meldingen på {lang}.",
   // Grammar
   chooseArticle: "Velg riktig artikkel.",
   conjugate: "Skriv riktig form av verbet.",
   fillTable: "Fyll inn tabellen.",
+  // Recall
+  pickCategory: "Velg en kategori.",
+  recallWords: "Skriv ord du husker på {lang}.",
   // Games
   sortCategory: "Velg riktig kategori for ordet.",
   matchPairs: "Finn ordene som hører sammen.",
@@ -62,6 +71,8 @@ export const EMPTY_TEXT = {
   title: "For få ord",
   needWords: "Du trenger minst {need} ord for å spille. Nå har du {have}.",
   none: "Du har ingen ord her ennå.",
+  needFitting: "Du trenger minst {need} ord som passer i meldingene. Nå har du {have}.",
+  needChunkable: "Du trenger minst {need} ord som kan deles i lydbiter. Nå har du {have}.",
   howTo: "Lær nye ord i Dagens gloser, så kommer de hit.",
 };
 

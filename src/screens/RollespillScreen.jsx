@@ -18,12 +18,12 @@ const SCENARIOS_BY_LANG = {
     { id: "marked",     label: "På markedet",       icon: "🥖", desc: "Kjøp brød, ost og frukt",         role: "a French market vendor selling bread, cheese and produce" },
   ],
   "de-CH": [
-    { id: "restaurant", label: "På restaurant",    icon: "🍽️", desc: "Bestill mat og drikke",          role: "a friendly Swiss German-speaking waiter at a cozy Zurich Beizli" },
-    { id: "kafe",       label: "På kafeen",         icon: "☕", desc: "Bestill kaffe og et lite måltid", role: "a Swiss German café server in a Zurich Kaffeehaus" },
-    { id: "butikk",     label: "I butikken",        icon: "🛍️", desc: "Kjøp klær eller suvenirer",      role: "a helpful Swiss German shopkeeper" },
-    { id: "tog",        label: "På togstasjonen",   icon: "🚂", desc: "Kjøp billett, finn rett tog",     role: "a Swiss German train station clerk at Zürich HB" },
-    { id: "hotell",     label: "På hotellet",       icon: "🏨", desc: "Sjekk inn og få hjelp",           role: "a friendly Swiss German-speaking hotel receptionist" },
-    { id: "marked",     label: "På markedet",       icon: "🥖", desc: "Kjøp brød, ost og frukt",         role: "a Swiss German market vendor selling Zopf, Gruyère and seasonal produce" },
+    { id: "restaurant", label: "På restaurant",    icon: "🍽️", desc: "Bestill mat og drikke",          role: "a friendly Swiss waiter speaking Standard German at a cozy Zurich Beizli" },
+    { id: "kafe",       label: "På kafeen",         icon: "☕", desc: "Bestill kaffe og et lite måltid", role: "a Swiss café server speaking Standard German in a Zurich Kaffeehaus" },
+    { id: "butikk",     label: "I butikken",        icon: "🛍️", desc: "Kjøp klær eller suvenirer",      role: "a helpful Swiss shopkeeper speaking Standard German" },
+    { id: "tog",        label: "På togstasjonen",   icon: "🚂", desc: "Kjøp billett, finn rett tog",     role: "a Swiss train station clerk speaking Standard German at Zürich HB" },
+    { id: "hotell",     label: "På hotellet",       icon: "🏨", desc: "Sjekk inn og få hjelp",           role: "a friendly Swiss hotel receptionist speaking Standard German" },
+    { id: "marked",     label: "På markedet",       icon: "🥖", desc: "Kjøp brød, ost og frukt",         role: "a Swiss market vendor speaking Standard German, selling Zopf, Gruyère and seasonal produce" },
   ],
 };
 function getScenarios(langId) { return SCENARIOS_BY_LANG[langId] || SCENARIOS_BY_LANG.fr; }
@@ -41,7 +41,7 @@ function systemPrompt(scenario, profile, words, lang) {
     ? words.map(w => w.fr).join(", ")
     : null;
 
-  return `You are a ${lang.nameEn} conversation partner playing the role of ${scenario.role}. You help a Norwegian ${profile.level || "A1/A2"} learner${profile.dysleksi ? " with dyslexia" : ""} practice real ${lang.nameEn}.
+  return `You are a ${lang.promptName} conversation partner playing the role of ${scenario.role}. You help a Norwegian ${profile.level || "A1/A2"} learner${profile.dysleksi ? " with dyslexia" : ""} practice real ${lang.nameEn}.
 
 RULES:
 - Your ${lang.nameEn} replies must be short and simple (A1/A2, max 1-2 sentences).

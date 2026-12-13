@@ -33,20 +33,20 @@ function buildSentencePrompt(words, grammarWords) {
   const profile = loadUserProfile();
   const lvl = profile.level || "A1/A2";
   const lvlInstr = levelInstructions(lvl);
-  return `Du er en ${lang.label.toLowerCase()}-tutor som lager oversettelsesoppgaver (målspråk: ${lang.promptName || lang.nameEn}) for en norsk ${lvl}-elev${profile.dysleksi ? " med dysleksi" : ""}.
+  return `Du er en ${lang.nameNo}-tutor som lager oversettelsesoppgaver (målspråk: ${lang.promptName || lang.nameEn}) for en norsk ${lvl}-elev${profile.dysleksi ? " med dysleksi" : ""}.
 
-ORDBANK (bruk KUN disse ${lang.label.toLowerCase()} ordene + konjugerte former + funksjonsord): ${wordList}
+ORDBANK (bruk KUN disse ${lang.nameNo} ordene + konjugerte former + funksjonsord): ${wordList}
 
-Lag nøyaktig ${count} norske setninger som eleven skal oversette til ${lang.label.toLowerCase()}.
+Lag nøyaktig ${count} norske setninger som eleven skal oversette til ${lang.nameNo}.
 
 NIVÅKRAV (${lvl}): ${lvlInstr}
-- Naturlige, korrekte norske og ${lang.label.toLowerCase()} setninger
+- Naturlige, korrekte norske og ${lang.nameNo} setninger
 - Varier setningstyper (påstand, spørsmål, negasjon)
 
 I "alt" legger du opptil 3 andre oversettelser som er like riktige, for eksempel med annen lovlig ordstilling. Ta bare med helt feilfrie setninger med samme betydning. Bruk en tom liste hvis det ikke finnes noen.
 
 Svar KUN med en gyldig JSON-array, ingen markdown:
-[{"no":"norsk setning","fr":"korrekt ${lang.label.toLowerCase()} oversettelse","alt":["annen riktig oversettelse"]}]`;
+[{"no":"norsk setning","fr":"korrekt ${lang.nameNo} oversettelse","alt":["annen riktig oversettelse"]}]`;
 }
 
 export default function SentenceTranslationScreen({
@@ -128,10 +128,10 @@ export default function SentenceTranslationScreen({
       const res = await proxyFetch({
           model: "claude-haiku-4-5-20251001",
           max_tokens: 250,
-          system: `You are a ${lang.nameEn} tutor. Respond only with a valid JSON object, no markdown.`,
+          system: `You are a ${lang.promptName} tutor. Respond only with a valid JSON object, no markdown.`,
           messages: [{ role: "user", content: (() => {
             const profile = loadUserProfile();
-            return `Norsk ${profile.level || "A1/A2"}-elev oversatte en setning feil.\nNorsk: "${noSentence}"\nKorrekt ${lang.label.toLowerCase()}: "${frSentence}"\nEleven svarte: "${userInput}"${wordDiff ? `\nFeil: ${wordDiff}` : ""}\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt for akkurat disse ordene — ikke generelle regler. Gi én huskeregel knyttet til akkurat disse ordene/strukturen i denne setningen.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`;
+            return `Norsk ${profile.level || "A1/A2"}-elev oversatte en setning feil.\nNorsk: "${noSentence}"\nKorrekt ${lang.nameNo}: "${frSentence}"\nEleven svarte: "${userInput}"${wordDiff ? `\nFeil: ${wordDiff}` : ""}\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt for akkurat disse ordene — ikke generelle regler. Gi én huskeregel knyttet til akkurat disse ordene/strukturen i denne setningen.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`;
           })() }],
         }, { signal: controller.signal });
       const data = await res.json();

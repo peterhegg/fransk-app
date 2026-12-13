@@ -131,3 +131,23 @@ Kan endres underveis (se «Endre underveis» under). Skills startes med Skill-ve
 - Peters importfil: IKKE importer `ordbank-rettet.txt` (poeng settes tilbake). Valgfritt: `kategorier-rettet.txt` (9 kategorier) eller «Velg flere» + «Flytt til».
 - Merk: flere norske svar er nå bestemt form («året»). «år» gir «nesten» (som «leilighet» for «leiligheten» i dag).
 - Usikre ord til Peter: (1) rouleur = «rulleren» → «flatkjøreren»? (2) Luz Ardiden «lyz ardidæ» eller «lyz ardidæn»? (3) n'importe = «uansett»: beholde? (4) «restauranten (flertall)» → «restaurantene» i hele appen? (5) sprinter = «spurteren / å spurte» i ett kort: beholde?
+
+## Spørsmål til Peter om spill (fra dysleksi-revisjonen)
+
+Endrer læringsmåten, så ikke bygget uten Peters ja:
+- Memory: feil par vises 2 sekunder i stedet for 0,9.
+- Tidspress: resultatskjerm med liste over bommede ord og lyd.
+- Tre mindre forslag under «Kan vurderes» i `dysleksi-funn-spill.md` (notatmappen).
+- Historiediktat: Enter retter alt fra første felt (svarsjekk).
+- AI-svar kan trykkes for lyd (krever endret AI-instruks).
+- Lyd på svarvalg før svar.
+
+## Små spørsmål til Peter: «Du er kommentatoren» (fransk)
+
+Ingenting er endret før Peter svarer. Fra språkgranskingen av de 21 malene:
+1. f10 «L'échappée a deux minutes d'avance.»: norsk sier «foran feltet», men «sur le peloton» står ikke på fransk. Legge til på fransk, eller endre norsk?
+2. f17: norsk gjentar «foran» («er foran» + «foran feltet»). Bruke «er i tet» i hva-feltet?
+3. f15: norsk «gir opp». Sykkelspråk er «bryter».
+4. f07: også godta «Lentement, les coureurs montent le col.»?
+5. f09: også godta «Vers l'arrivée, le Suisse descend très vite.»?
+6. f20: «dans la montagne». TV sier oftere «en montagne».

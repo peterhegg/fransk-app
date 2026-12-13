@@ -50,7 +50,10 @@ const TidspressScreen = lazy(() => import("./screens/TidspressScreen.jsx"));
 const LyttedetektivScreen = lazy(() => import("./screens/LyttedetektivScreen.jsx"));
 const TourKommentarScreen = lazy(() => import("./screens/TourKommentarScreen.jsx"));
 const ByggSetningenScreen = lazy(() => import("./screens/ByggSetningenScreen.jsx"));
+const KommentatorScreen = lazy(() => import("./screens/KommentatorScreen.jsx"));
+const LydbiterScreen = lazy(() => import("./screens/LydbiterScreen.jsx"));
 const KategorisorteringScreen = lazy(() => import("./screens/KategorisorteringScreen.jsx"));
+const TomHodetScreen = lazy(() => import("./screens/TomHodetScreen.jsx"));
 const OrdstokkenScreen = lazy(() => import("./screens/OrdstokkenScreen.jsx"));
 const RollespillScreen = lazy(() => import("./screens/RollespillScreen.jsx"));
 const InterviewScreen = lazy(() => import("./screens/InterviewScreen.jsx"));
@@ -564,8 +567,11 @@ export default function App() {
     else if (id === "tidspress") setScreen("tidspress");
     else if (id === "lyttedetektiv") setScreen("lyttedetektiv");
     else if (id === "bygg-setningen") setScreen("bygg-setningen");
+    else if (id === "kommentator") setScreen("kommentator");
+    else if (id === "lydbiter") setScreen("lydbiter");
     else if (id === "kategorisortering") setScreen("kategorisortering");
     else if (id === "ordstokken") setScreen("ordstokken");
+    else if (id === "tom-hodet") setScreen("tom-hodet");
     else if (id === "rollespill") setScreen("rollespill");
     else if (id === "intervju") { setOktIntervju(false); setScreen("intervju"); }
     else if (id === "kryssord") setScreen("kryssord");
@@ -1082,8 +1088,20 @@ export default function App() {
     <ByggSetningenScreen words={gloseWords} grammarWords={gramWords} onBack={backToHub} speak={speak} speaking={speaking} isOnline={isOnline} {...navProps} />
   );
 
+  if (screen === "kommentator") return (
+    <KommentatorScreen words={words} grammarWords={grammarWords} onBack={backToHub} speak={speak} {...navProps} />
+  );
+
+  if (screen === "lydbiter") return (
+    <LydbiterScreen words={gloseWords} grammarWords={gramWords} onBack={backToHub} speak={speak} {...navProps} />
+  );
+
   if (screen === "kategorisortering") return (
     <KategorisorteringScreen words={gloseWords} grammarWords={gramWords} onBack={backToHub} speak={speak} speaking={speaking} {...navProps} />
+  );
+
+  if (screen === "tom-hodet") return (
+    <TomHodetScreen words={words} onBack={backToHub} speak={speak} {...navProps} />
   );
 
   if (screen === "ordstokken") return (
