@@ -55,12 +55,40 @@ describe("translate the sentence", () => {
   it("sends with Enter and accepts an alternative from the AI", async () => {
     const event = await answer("Je rentre aujourd'hui");
     expect(event.defaultPrevented).toBe(true);
-    expect(container.textContent).toContain("✓ Riktig!");
+    expect(container.textContent).toContain("Riktig!");
     expect(bodies).toHaveLength(1);
   });
 
   it("shows the main key when the answer is wrong", async () => {
     await answer("Bonjour");
-    expect(container.textContent).toContain("Fasit: Aujourd'hui je rentre.");
+    await answer("Salut");
+    expect(container.textContent).toContain("Riktig svar: Aujourd'hui je rentre.");
+  });
+});
+
+describe("translate the sentence, try once more", () => {
+  const today = () => JSON.parse(localStorage.getItem("fransk-activity-log"))[0];
+  const bar = () => container.querySelector('[role="progressbar"]').getAttribute("aria-valuenow");
+
+  it("gives a second attempt without showing the key", async () => {
+    await answer("Bonjour");
+    expect(container.textContent).toContain("Ikke helt. Prøv én gang til.");
+    expect(container.textContent).not.toContain("rentre");
+    expect(container.textContent).not.toContain("Riktig svar:");
+    expect(container.querySelector("textarea").value).toBe("");
+    expect(bar()).toBe("1");
+  });
+
+  it("logs the second attempt as an answer, keeps progress and stats from the first", async () => {
+    localStorage.clear();
+    await answer("Bonjour");
+    expect(today()).toMatchObject({ grammar: 1 });
+    expect(today().sentences).toBeUndefined();
+    await answer("Je rentre aujourd'hui");
+    expect(container.textContent).toContain("Riktig nå!");
+    expect(today()).toMatchObject({ answers: 2, grammar: 2, sentences: 1 });
+    expect(bar()).toBe("1");
+    await act(async () => { [...container.querySelectorAll("button")].find(b => b.textContent === "Se resultat").click(); });
+    expect(container.textContent).toMatch(/0Riktige1Feil/i);
   });
 });

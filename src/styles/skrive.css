@@ -1,0 +1,4 @@
+/* Tile exercises: let the content fill the frame so answer zone and tiles sit low (thumb reach). */
+main > div:has(> .skrive-fill) { flex: 1 0 auto; }
+.skrive-fill { flex: 1 0 auto; width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--ex-gap); }
+.skrive-low { width: 100%; margin-top: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; }
