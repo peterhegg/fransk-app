@@ -1443,6 +1443,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
       {selectedWord && (
         <WordDetailModal
           word={selectedWord}
+          words={words}
           onClose={() => setSelectedWord(null)}
           onSave={updated => {
             setWords(prev => prev.map(w => w.id === updated.id ? updated : w));
