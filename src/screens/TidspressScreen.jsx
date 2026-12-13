@@ -142,7 +142,7 @@ export default function TidspressScreen({ words, onBack, screen, showWords, onNa
   if (g.phase === "start") {
     return (
       <GameShell {...shell} key="start" confirmExit={false}>
-        <GameStart icon="⚡" title="Tidspress" instruction={instruction("timedChoose")} record={g.record} onStart={g.start}>
+        <GameStart instruction={instruction("timedChoose")} record={g.record} onStart={g.start}>
           <p style={{ margin: 0, fontSize: "var(--ex-body-size)", color: "var(--text-muted)", lineHeight: "var(--ex-line)" }}>
             {STREAK_FOR_BONUS} riktige på rad gir 1,5× poeng.
           </p>

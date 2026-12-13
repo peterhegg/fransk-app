@@ -230,7 +230,7 @@ export default function GalgespillScreen({ words, onBack, speak: appSpeak, scree
   if (g.phase === "start") {
     return (
       <GameShell {...shell} key="start" confirmExit={false}>
-        <GameStart icon="🚴" title={TEXT.title} instruction={TEXT.instruction} record={g.record} onStart={g.start}>
+        <GameStart instruction={TEXT.instruction} record={g.record} onStart={g.start}>
           <div className="gg-start-figure"><Cyclist stage={0} animate={animate} /></div>
         </GameStart>
       </GameShell>
