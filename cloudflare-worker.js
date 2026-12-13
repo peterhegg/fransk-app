@@ -122,9 +122,27 @@ async function recordCost(env, model, inputTokens, outputTokens) {
   try { await env.RATE_LIMIT_KV.put(key, String(spent + cost), { expirationTtl: 90000 }); } catch {}
 }
 
+// Per-isolate, per-minute limit that never touches KV. It guards the routes
+// that write to KV before any KV-based limit runs (so floods can't burn the KV
+// quota), and backs up the KV limits, which fail open once that quota is gone.
+const PUSH_WIDGET_RATE_PER_MINUTE = 30;
+const WIDGET_PAGE_RATE_PER_MINUTE = 60;
+const MEMORY_LIMIT_MAX_KEYS = 10000;
+const memoryCounts = new Map();
+export function resetMemoryLimits() { memoryCounts.clear(); }
+function memoryAllow(prefix, ip, limit) {
+  const key = `${prefix}:${ip}:${Math.floor(Date.now() / 60000)}`;
+  const count = memoryCounts.get(key) || 0;
+  if (count >= limit) return false;
+  if (!memoryCounts.has(key) && memoryCounts.size >= MEMORY_LIMIT_MAX_KEYS) memoryCounts.clear();
+  memoryCounts.set(key, count + 1);
+  return true;
+}
+
 // One bucket per IP per minute. A fixed window (unlike a TTL refreshed on every
 // request) resets on schedule even under steady use.
 async function checkRateLimit(env, ip, prefix = "rl", limit = RATE_LIMIT_PER_MINUTE) {
+  if (!memoryAllow(prefix, ip, limit)) return false;
   const key = `${prefix}:${ip}:${Math.floor(Date.now() / 60000)}`;
   const count = parseInt((await kvGet(env, key)) || "0");
   if (count >= limit) return false;
@@ -855,7 +873,8 @@ function isPushEndpoint(endpoint) {
 }
 
 async function handlePushSubscribe(body, env, corsHeaders) {
-  if (!body?.endpoint || !body?.keys?.p256dh || !body?.keys?.auth || !isPushEndpoint(body.endpoint)) {
+  if (!body?.endpoint || !body?.keys?.p256dh || !body?.keys?.auth || !isPushEndpoint(body.endpoint)
+    || String(body.endpoint).length > 1000 || String(body.keys.p256dh).length > 200 || String(body.keys.auth).length > 100) {
     return new Response("Bad subscription", { status: 400, headers: corsHeaders });
   }
   const sub = {
@@ -1130,7 +1149,12 @@ async function handleRequest(request, env, ctx) {
     // Widget page: public GET, no auth or origin check needed
     if (request.method === "GET") {
       const m = pathname.match(/^\/widget\/([a-f0-9]{24})$/);
-      if (m) return handleWidgetPage(m[1], env);
+      if (m) {
+        if (!memoryAllow("wg", clientKey(request.headers.get("CF-Connecting-IP") || "unknown"), WIDGET_PAGE_RATE_PER_MINUTE)) {
+          return new Response("Too Many Requests", { status: 429, headers: { "Retry-After": "60" } });
+        }
+        return handleWidgetPage(m[1], env);
+      }
       return new Response("Not Found", { status: 404 });
     }
 
@@ -1185,6 +1209,11 @@ async function handleRequest(request, env, ctx) {
 
     // Routes that never call the Anthropic API — dispatch before budget/rate
     // gating so they can't be blocked by AI usage limits that don't apply to them.
+    if (pathname.startsWith("/push/") || pathname === "/widget/sync") {
+      if (!memoryAllow("pw", clientKey(request.headers.get("CF-Connecting-IP") || "unknown"), PUSH_WIDGET_RATE_PER_MINUTE)) {
+        return jsonResponse({ error: "Too Many Requests", code: "rate_limited" }, 429, corsHeaders, { "Retry-After": "60" });
+      }
+    }
     if (pathname === "/push/subscribe") return handlePushSubscribe(body, env, corsHeaders);
     if (pathname === "/push/test") return handlePushTest(body, env, corsHeaders);
     if (pathname === "/push/unsubscribe") return handlePushUnsubscribe(body, env, corsHeaders);

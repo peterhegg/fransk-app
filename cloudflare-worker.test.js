@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import worker, { handlePushTest, dayIsDone, reminderBody, daysToGoal } from "./cloudflare-worker.js";
+import worker, { handlePushTest, dayIsDone, reminderBody, daysToGoal, resetMemoryLimits } from "./cloudflare-worker.js";
 
 const ORIGIN = "https://peterhegg.github.io";
 
@@ -24,6 +24,7 @@ const post = (path, body, headers = {}) => new Request(`https://w.example${path}
 
 let upstream;
 beforeEach(() => {
+  resetMemoryLimits();
   upstream = vi.fn(async () => new Response(JSON.stringify({
     content: [{ type: "text", text: JSON.stringify({ reply: "Hallo!", correction: null }) }],
     usage: { input_tokens: 10, output_tokens: 5 },
@@ -73,6 +74,53 @@ describe("rate limiting", () => {
     kv.get = async () => { throw new Error("kv down"); };
     const res = await worker.fetch(post("/voice", { userMessage: "Hi" }), makeEnv(kv), ctx);
     expect(res.status).toBe(200);
+  });
+});
+
+describe("KV quota protection", () => {
+  const ip = { "CF-Connecting-IP": "9.9.9.9" };
+  const subBody = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh: "p", auth: "a" } };
+  const countingKV = () => {
+    const kv = makeKV();
+    const put = kv.put; kv.puts = 0;
+    kv.put = async (k, v, o) => { kv.puts++; return put(k, v, o); };
+    return kv;
+  };
+
+  it("caps push and widget writes per IP before they reach KV", async () => {
+    const kv = countingKV(), env = makeEnv(kv);
+    let last;
+    for (let i = 0; i < 31; i++) last = await worker.fetch(post("/push/subscribe", subBody, ip), env, ctx);
+    expect(last.status).toBe(429);
+    expect(kv.puts).toBe(30);
+    const sync = await worker.fetch(post("/widget/sync", { uuid: "a".repeat(24) }, ip), env, ctx);
+    expect(sync.status).toBe(429);
+    expect(kv.puts).toBe(30);
+    const other = await worker.fetch(post("/widget/sync", { uuid: "a".repeat(24) }, { "CF-Connecting-IP": "8.8.8.8" }), env, ctx);
+    expect(other.status).toBe(200);
+  });
+
+  it("caps public widget page reads per IP", async () => {
+    const kv = makeKV(); let gets = 0;
+    const get = kv.get; kv.get = async (k) => { gets++; return get(k); };
+    const page = () => worker.fetch(new Request(`https://w.example/widget/${"b".repeat(24)}`, { headers: ip }), makeEnv(kv), ctx);
+    for (let i = 0; i < 60; i++) expect((await page()).status).toBe(200);
+    expect((await page()).status).toBe(429);
+    expect(gets).toBe(60);
+  });
+
+  it("still limits Claude calls per minute when KV writes fail (quota used up)", async () => {
+    const kv = makeKV();
+    kv.put = async () => { throw new Error("quota"); };
+    let last;
+    for (let i = 0; i < 21; i++) last = await worker.fetch(post("/voice", { userMessage: "Hi" }, ip), makeEnv(kv), ctx);
+    expect(last.status).toBe(429);
+    expect(upstream).toHaveBeenCalledTimes(20);
+  });
+
+  it("rejects oversized push keys", async () => {
+    const res = await worker.fetch(post("/push/subscribe", { ...subBody, keys: { p256dh: "p".repeat(5000), auth: "a" } }, ip), makeEnv(), ctx);
+    expect(res.status).toBe(400);
   });
 });
 
