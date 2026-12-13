@@ -336,8 +336,6 @@ function markWordBankMigrationsDone() {
   try { if (!localStorage.getItem(WB_MIGRATION_KEY)) localStorage.setItem(WB_MIGRATION_KEY, String(WB_MIGRATION_VERSION)); } catch {}
 }
 
-// Keep an unparseable value under a side key so a later save of the empty
-// fallback can't destroy the only copy of the user's data.
 // One-time copy of the stored value before ids are repaired, never overwritten.
 function stashIdRepairBackup(key, raw) {
   try {
@@ -346,6 +344,8 @@ function stashIdRepairBackup(key, raw) {
   } catch {}
 }
 
+// Keep an unparseable value under a side key so a later save of the empty
+// fallback can't destroy the only copy of the user's data.
 function stashCorrupt(key, raw) {
   try {
     const stashKey = key + "-corrupt-backup";
