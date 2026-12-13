@@ -35,6 +35,7 @@ export const REQUIRED = {
 export const OPTIONAL = {
   formLabels: "FormExerciseScreen/BoyningsTabellScreen faller tilbake til egne etiketter",
   goalImages: "HomeScreen faller tilbake til GOAL_IMAGES",
+  commentatorTemplates: "bare fransk har maler; «Du er kommentatoren» er skjult ellers (langs i exercises.jsx)",
 };
 // Goals every language must have (the Tour de France main goal included).
 const SHARED_GOALS = ["core", "everyday", "tdf"];
