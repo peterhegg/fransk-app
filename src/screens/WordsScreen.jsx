@@ -4,7 +4,7 @@ import { VOCAB_CAT_ORDER, VOCAB_LIST, VOCAB_CAT_MAP, STATIC_VOCAB, langCode } fr
 import { getWordTier } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import WordDetailModal from "../components/WordDetailModal.jsx";
-import { FALLBACK_CAT, getCatForWord, listCategories, moveCategory } from "../wordbank/categories.js";
+import { FALLBACK_CAT, getCatForWord, isValidCategoryName, listCategories, moveCategory, withImportedCategory } from "../wordbank/categories.js";
 import { getActiveLang } from "../languages/index.js";
 import { speak as ttsSpeak } from "../tts.js";
 import { nextWordId } from "../wordbank/ids.js";
@@ -62,6 +62,7 @@ function CatManageModal({ onClose, customCats, onChange, words, setWords }) {
   const addCat = () => {
     const name = newCatName.trim();
     if (!name) return;
+    if (!isValidCategoryName(name)) { setMessage("Bruk ikke [ eller ] i navnet."); return; }
     if (allCats.includes(name)) { setMessage("Navnet finnes allerede."); return; }
     onChange([...customCats, name]);
     setNewCatName(""); setMessage("");
@@ -72,6 +73,7 @@ function CatManageModal({ onClose, customCats, onChange, words, setWords }) {
   const confirmRename = (oldName) => {
     const newName = renameValue.trim();
     if (!newName || newName === oldName) { setRenamingCat(null); return; }
+    if (!isValidCategoryName(newName)) { setMessage("Bruk ikke [ eller ] i navnet."); return; }
     if (allCats.includes(newName)) { setMessage("Navnet finnes allerede."); return; }
     setWords(prev => moveCategory(prev, oldName, newName));
     onChange([...customCats.filter(c => c !== oldName), newName]);
@@ -189,24 +191,23 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
           if (!w.fr) continue;
           const existing = updated.find(e => e.fr === w.fr);
           if (existing) {
-            updated = updated.map(e => e.fr !== w.fr ? e : {
+            updated = updated.map(e => e.fr !== w.fr ? e : withImportedCategory({
               ...e,
               no: w.no ?? e.no, phonetic: w.phonetic ?? e.phonetic,
               forms: w.forms?.length ? w.forms : e.forms,
               level: w.level ?? e.level, nextReview: w.nextReview ?? e.nextReview,
               points: w.points ?? e.points, goal: w.goal ?? e.goal,
-              ...(w.cat ? { cat: w.cat } : {}),
-            });
+            }, w.cat));
             updated_count++;
           } else {
-            updated.push({
+            updated.push(withImportedCategory({
               id: nextWordId(),
               fr: w.fr, no: w.no || "", phonetic: w.phonetic || "",
               forms: w.forms || [], level: w.level ?? 0,
               nextReview: w.nextReview ?? Date.now() + SR_INTERVALS[0] * 86400000,
               added: w.added ?? Date.now(), points: w.points || 0,
-              goal: w.goal || "core", ...(w.cat ? { cat: w.cat } : {}),
-            });
+              goal: w.goal || "core",
+            }, w.cat));
             added++;
           }
         }
@@ -232,7 +233,8 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
             ? goalMatch[1].trim()
             : (importedCat ? (CAT_TO_GOAL[importedCat] || CAT_TO_GOAL[VOCAB_CAT_MAP[fr]] || "core") : "core");
           const ptsMatch = rest.match(/\[pts:([\d.]+)\]\s*$/);
-          const importedPoints = ptsMatch ? parseFloat(ptsMatch[1]) : null;
+          const parsedPoints = ptsMatch ? parseFloat(ptsMatch[1]) : NaN;
+          const importedPoints = Number.isFinite(parsedPoints) ? parsedPoints : null;
           if (ptsMatch) rest = rest.slice(0, ptsMatch.index).trim();
           const pm = rest.match(/\(([^)]+)\)\s*$/);
           const phonetic = pm ? pm[1].trim() : "";
@@ -242,13 +244,13 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
             if (importedPoints !== null || importedCat !== null) {
               updated = updated.map(w => {
                 if (w.fr !== fr) return w;
-                return { ...w, ...(importedPoints !== null ? { points: importedPoints } : {}), ...(importedCat ? { cat: importedCat } : {}) };
+                return withImportedCategory({ ...w, ...(importedPoints !== null ? { points: importedPoints } : {}) }, importedCat);
               });
               updated_count++;
             }
             continue;
           }
-          updated.push({ id: nextWordId(), fr, no, phonetic, forms: [], level: 0, nextReview: Date.now() + SR_INTERVALS[0] * 86400000, added: Date.now(), points: importedPoints ?? 0, goal: importedGoal, ...(importedCat ? { cat: importedCat } : {}) });
+          updated.push(withImportedCategory({ id: nextWordId(), fr, no, phonetic, forms: [], level: 0, nextReview: Date.now() + SR_INTERVALS[0] * 86400000, added: Date.now(), points: importedPoints ?? 0, goal: importedGoal }, importedCat));
           added++;
         }
         return updated;
@@ -462,6 +464,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
         <WordDetailModal
           word={selectedWord}
           extraCats={allCats}
+          words={words}
           onClose={() => setSelectedWord(null)}
           onSave={updated => {
             setWords(prev => prev.map(w => w === selectedWord ? updated : w));

@@ -1,15 +1,17 @@
-# Spec: Lyttejakt og Galgespill (+ kort om Hør tallet)
+# Spec: nye spill (Lyttejakt, Galgespill, Hør tallet, Tour-spurt)
 
-Økt: `spill`. Dato: 2026-12-13. Status: **utkast til Peter. Ingenting bygges** før spillskallet fra `grunnmur` er merget og Peter har sett og godkjent denne specen.
+Økt: `spill`. Dato: 2026-12-13. Status: **valgt av Peter** (beslutning 12): disse fire bygges. Byggingen starter når spillskallet fra `grunnmur` er flettet inn i `gjennomgang`.
+
+**Peters valg (beslutninger.md nr. 10–12):** Galgespill-figur = **syklist**. Standardvalgene i specen er godkjent: knapper låst til ordet er spilt, 10-ords- og 60 s-modus, rekka slutter ved første tapte ord.
 Bakgrunn: `spillforslag.md` (nr. 1, 2 og 3). Peter likte både lyttespill og galgespill.
 
-## Felles for begge spill
+## Felles for alle spillene
 
 **Problem.** Spill-raden har ingen lyttespill og ikke noe stavespill med støtte (Kryssord er krevende). Peters hovedmål er å forstå fransk Tour de France-kommentar i juli 2027, og han har dysleksi. Han trenger korte, morsomme runder som trener **lyd → skrift** og **staving bokstav for bokstav**, uten fritekst.
 
 **Bygger på (fra `grunnmur`):** spillhode, tynn fremdriftslinje, rett/feil-stil (farge + ikon + animasjon + lyd + vibrasjon, bryter i innstillinger), start- og resultatskjerm, highscore-hook (`useGameRecord(gameId)` el.l.), `SpeakableWord`, standardformuleringer, tom-bank-melding. Spillene skal **ikke** lage egne varianter av disse.
 
-**Felles krav (gjelder begge, P0):**
+**Felles krav (gjelder alle, P0):**
 - Ord fra ordbanken: `gloseWords` (gruppefiltrert, som i dag), svake/forfalne ord først (samme logikk som `selectExerciseWords`).
 - Egen rekord per spill og per språk. **Ingen ordpoeng**: spillene endrer ikke `points` på ord. De kan kalle `logGameSession` og `logDailyAnswer("vocab")` som andre spill.
 - Fransk og de-CH helt likt. Språkspesifikke ting (TTS-stemme, bokstavsett, artikler) hentes fra språkfilen. Ingen hardkodet «fransk». Tysk: alltid «ss», aldri «ß».
@@ -118,7 +120,7 @@ Peter trener bevisst staving ved å skrive av ord (dysleksi). Kryssord krever at
 1. Startskjerm: tittel, én setning («Gjett ordet, én bokstav av gangen.»), rekord, Start.
 2. Norsk ord vises som hint. Fremmedordet vises som streker (`_ _ _ _ _`). Mellomrom, bindestrek og apostrof vises fra start.
 3. Stort skjermtastatur (bokstavsett fra språkfilen). Trykket bokstav blir grønn (finnes) eller rød (finnes ikke) og kan ikke trykkes igjen.
-4. 7 liv, vist som et nøytralt bilde (forslag: syklist som går tom for energi, eller ballong som mister luft; Peter velger).
+4. 7 liv, vist som en **syklist som går tom for energi** (Peters valg). Bildet endres trinnvis.
 5. Etter 3 feil kan Peter trykke **Hør ordet** (hjelp, koster ikke liv).
 6. Løst: hele ordet blir grønt, leses opp, neste ord. Tapt: hele ordet vises (manglende bokstaver markert), leses opp, rekken slutter.
 7. Resultat: antall ord løst på rad, rekord / «Ny rekord!», ordene i rekken med trykk-for-lyd.
@@ -161,18 +163,112 @@ Peter trener bevisst staving ved å skrive av ord (dysleksi). Kryssord krever at
 ### Åpne spørsmål
 | Spørsmål | Hvem | Blokkerer? |
 |---|---|---|
-| Bilde for liv: syklist som går tom for energi, ballong, eller noe annet? | Peter | Ja, før design |
+| ~~Bilde for liv~~ | Peter | **Avklart: syklist** |
 | Skal rekken slutte ved første tapte ord, eller telle «løst av 10»? | Peter | Nei (standard: rekke) |
 | Passer et fullt tastatur (26–29 taster) på 375 px med ≥ 44 px høyde? Trolig 3 rader à 9–10 taster, ca. 34 px brede. | design/`grunnmur` | Nei, avklares i skisse |
 
 ---
 
-## 3. Hør tallet (kort beskrivelse)
+## 3. Hør tallet
 
-Et tall leses opp (TTS). Peter taster tallet på et stort talltastatur. 10 tall per runde, eller 60 sekunder. Nivåene følger Tallsudokus tallrekker (1–9 … 100–900), pluss et TdF-nivå med avstander og tider (f.eks. 12 km, 3 min 40). Feil: riktig tall vises med tallordet og leses opp igjen. Rekord per nivå, ingen ordpoeng. Trener lytteforståelse av tall, motstykket til Tallsudoku der man skriver tallordene. Svært godt for dysleksi: svaret er siffer. Bruker tallordene fra språkfilen, så Sudoku-tallordene bør flyttes dit først (delt fil, ligger i hovedøktens kø). Kost: S. Full spec skrives hvis Peter velger det.
+### Problemstilling
+TdF-kommentar er full av tall: kilometer til mål, minutter og sekunder i tidsforskjell, etappenummer, plasseringer. Tallsudoku trener å **skrive** tallord. Ingenting trener å **høre** tall i fart, og det er dette Peter trenger i juli 2027.
+
+### Mål
+1. Peter kan høre et tall og taste det uten å lese noe tallord.
+2. Nivåene følger Tallsudoku, så det han skriver der kan han høre her.
+3. Et eget TdF-nivå med tall slik de brukes i sykkelkommentar.
+
+### Ikke-mål
+- Ikke skriving av tallord (det gjør Tallsudoku).
+- Ikke hele setninger fra kommentar (P2).
+- Ikke regnestykker.
+
+### Slik spilles det
+1. Startskjerm: én setning («Hør tallet og tast det inn.»), valg av nivå, valg **10 tall** eller **60 sekunder**, rekord for valgt nivå og modus, Start.
+2. Tallet leses opp automatisk. Knapper for å høre igjen og høre sakte. Tastaturet er låst til første avspilling har startet (samme standard som Lyttejakt).
+3. Stort talltastatur (0–9, slett, OK). Svaret vises i store sifre mens Peter taster.
+4. Riktig: grønn + hake + lyd/vibrasjon. Feil: rød + kryss, riktig tall vises med tallordet under (når det finnes i `numberRanges`), og tallet leses opp igjen.
+   - 10-tall-modus: Peter trykker **Neste** etter feil. Ingen prøv-igjen: tastatur-svar er flervalg-aktig gjetting, og beslutning 4 begrenser prøv-igjen til skrevne svar.
+   - 60 s-modus: riktig svar vises 1 s, så neste.
+5. Resultat: riktige, feil, rekord / «Ny rekord!», liste over tall som ble feil (trykk for lyd).
+
+### Krav (P0)
+| Krav | Akseptkriterier |
+|---|---|
+| Nivåer | De 12 Tallsudoku-rekkene fra `numberRanges` i språkfilen (1–9 … 100–900), pluss «TdF-tall». Ingen ny tallordliste i skjermen. |
+| TdF-tall | Tall trekkes fra faste maler i språkfilen (felt f.eks. `tourNumbers`): etappe 1–21, plassering 1–180, km til mål 1–250, tidsforskjell i sekunder 1–59 og minutter 1–20. Opplest med enhet («à douze kilomètres», «zwölf Kilometer»), svaret er bare tallet. Malene er korte og ligger per språk. |
+| Opplesing | Tallet sendes som sifre til TTS med språkets stemme (nettleseren leser «97» som «quatre-vingt-dix-sept» / «siebenundneunzig»). Testes på Peters Android for begge språk før bygging er ferdig. |
+| Rekord | Per nivå og modus, egen per språk. 10-modus: flest riktige (lik score: raskest tid). 60 s: flest riktige. Ingen ordpoeng. |
+| Fremdrift | Tynn linje: andel av 10, eller gjenstående tid. |
+| Tom bank | Ikke relevant. Spillet trenger ikke ordbanken. |
+
+**P1:** tallord-visning for alle tall (krever tall-til-ord-funksjon per språk); nivå «blandet» som trekker fra alle rekkene Peter har spilt i Tallsudoku.
+**P2:** korte innspilte kommentarsnutter med tall i.
+
+### Åpne spørsmål
+| Spørsmål | Hvem | Blokkerer? |
+|---|---|---|
+| Leser Android-stemmen tall riktig på de-CH (sveitsiske tall er like de tyske)? | utvikling, test på enhet | Nei |
+| Maler for TdF-tall: ligger i språkfilen (delt fil, hovedøktens kø). | hovedøkt | Ja, før TdF-nivået |
+
+**Kost:** S. Bygges etter Lyttejakt (gjenbruker lyd- og avspillingsknapp).
+
+---
+
+## 4. Tour-spurt
+
+### Problemstilling
+Peter har et klart mål (TdF juli 2027) og 42 TdF-ord i banken, men ingen øvelse knytter ordene og tallene til selve rittet på en morsom måte. En etappe med fremdrift gir en tydelig fortelling: hvert riktig svar er meter fremover.
+
+### Mål
+1. Én etappe tar 3–5 minutter og blander de ferdighetene Peter trenger på TdF: høre ord, kjenne igjen ord, høre tall.
+2. TdF-ord kommer først, så andre ord fra banken.
+3. Peter konkurrerer mot sin egen beste tid (spøkelsesrytter), ikke mot andre.
+
+### Ikke-mål
+- Ingen ny oppgavetype. Tour-spurt bruker oppgavene fra Lyttejakt, Hør tallet og vanlig flervalg.
+- Ingen ekte løypedata, kart eller ekte ryttere.
+- Ingen skriving av fritekst (holder tempo og dysleksi-vennlighet).
+
+### Slik spilles det
+1. Startskjerm: «Svar riktig for å komme fram til mål.», beste etappetid, valg **Etappe** (på tid) eller **Rolig etappe** (uten tid), Start.
+2. Øverst: en enkel løypestripe med rytteren din og spøkelsesrytteren (din beste tid). Under: én oppgave av gangen.
+3. Etappen har 15 oppgaver, blandet:
+   - Lyttejakt-oppgave: hør ord, velg riktig skrivemåte (4 valg).
+   - Flervalg fremmed → norsk (4 valg).
+   - Hør tallet med TdF-tall (talltastatur).
+4. Riktig: rytteren rykker fram én post, grønn + hake + lyd/vibrasjon. Feil: rød + kryss, riktig svar vises 1,5 s, rytteren mister fart (+5 s straff på etappetiden). Ingen prøv-igjen (flervalg/tempo).
+5. Mål: etappetid = brukt tid + straff. «Ny rekord!» hvis den slår beste tid. Liste over feil med trykk-for-lyd.
+
+### Krav (P0)
+| Krav | Akseptkriterier |
+|---|---|
+| Ordutvalg | TdF-ord (`goal === "tdf"`) først, svake/forfalne først innen gruppen, så resten av banken. Bruker hele ordbanken uavhengig av valgt gruppe (TdF er poenget). Det krever at `App.jsx` sender `words` i tillegg til `gloseWords`: delt fil, hovedøktens kø. |
+| Oppgavemiks | 15 oppgaver: ca. 6 lytte, 6 flervalg, 3 tall. Ingen ord to ganger i én etappe. Ingen tall-oppgave hvis `tourNumbers` mangler for språket (da flere ordoppgaver). |
+| Minstekrav | Minst 8 ord i banken, ellers felles tom-bank-melding. Under 8 TdF-ord: fyll med andre ord uten melding. |
+| Tid | «Etappe»: klokke går, straff ved feil, rekord = laveste etappetid. «Rolig etappe»: ingen klokke, ingen spøkelse, ingen rekord. |
+| Spøkelsesrytter | Viser posisjonen rytteren hadde på samme tidspunkt i beste etappe (lagres som én liste med 15 passeringstider sammen med rekorden via felles hook). |
+| Rekord | Laveste etappetid, egen per språk. Ingen ordpoeng. |
+| Gjenbruk | Oppgavekomponentene fra Lyttejakt og Hør tallet gjenbrukes, ikke kopieres. |
+| Lys/mørk | Løypestripen og rytterne bruker tokens, målt kontrast. Rytteren er samme figur som i Galgespill (syklist, Peters valg). |
+
+**P1:** etappetyper (flat, fjell = flere tall-oppgaver, tempo = kortere); kommentarlyd «Allez !» / «Hopp!» ved rekord.
+**P2:** «Tour 2027»: 21 etapper som låses opp én etter én fram mot juli.
+
+### Åpne spørsmål
+| Spørsmål | Hvem | Blokkerer? |
+|---|---|---|
+| Straff 5 s per feil og 15 oppgaver: riktig balanse? Justeres etter test. | Peter | Nei (standard som over) |
+| Bruke hele banken i stedet for valgt gruppe er et unntak fra hvordan spill henter ord i dag. OK? | hovedøkt | Nei (standard: hele banken, TdF først) |
+
+**Kost:** M. Bygges sist av de fire, etter Lyttejakt og Hør tallet.
 
 ## Tidslinje og avhengigheter
-1. `grunnmur` merger spillskall, highscore-hook, rett/feil-stil og `SpeakableWord` til `gjennomgang`.
-2. Peter ser denne specen og svarer på spørsmålene merket «blokkerer».
-3. Hovedøkt registrerer nye spill i `exercises.jsx` (rad `games`) og `App.jsx` (delte filer).
-4. Bygg: Lyttejakt (S) og Galgespill (S–M) som to barneøkter (Sonnet medium, egne worktrees). Hver med tester for `fr` og `de-CH`, lys/mørk-skjermbilder og `npm test`/`lint`/`build` grønne.
+1. `grunnmur` fletter spillskall, highscore-hook, rett/feil-stil og `SpeakableWord` inn i `gjennomgang`.
+2. Hovedøkt legger inn delte endringer: registrering av de fire spillene i `exercises.jsx` (rad `games`) og `App.jsx`; `tourNumbers` i språkfilene; `words` til Tour-spurt.
+3. Bygg som barneøkter under `spill` (Sonnet medium, egne worktrees), i denne rekkefølgen:
+   - Lyttejakt (S) og Galgespill (S–M) parallelt.
+   - Hør tallet (S) etter Lyttejakt (gjenbruker lydknapp og oppgaveflyt).
+   - Tour-spurt (M) til slutt (gjenbruker Lyttejakt- og Hør tallet-oppgavene og syklisten fra Galgespill).
+4. Hvert spill: tester for `fr` og `de-CH`, lys/mørk-skjermbilder (mobil), test med Peters testbank (lokal, ikke i git) inkl. tom og liten bank, `npm test`/`lint`/`build` grønne.
