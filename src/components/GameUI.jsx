@@ -125,8 +125,10 @@ export function Chip({ children, tone = "idle", onClick, style }) {
   }}>{children}</button>;
 }
 
-export function StatCard({ label, value, tone = "accent" }) {
-  const color = { accent: "var(--cream)", success: "var(--fb-correct)", error: "var(--fb-wrong)", neutral: "var(--text)" }[tone];
+// Red means wrong: --cream is red in light French mode, so a stat never paints with it. «accent» is kept as an alias of
+// «neutral» for callers that still pass it (right = success, wrong = error, everything else = the text colour).
+export function StatCard({ label, value, tone = "neutral" }) {
+  const color = { accent: "var(--text)", success: "var(--fb-correct)", error: "var(--fb-wrong)", neutral: "var(--text)" }[tone] || "var(--text)";
   return <div style={{
     background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-card)",
     padding: "16px 18px", textAlign: "center", minWidth: 82,
