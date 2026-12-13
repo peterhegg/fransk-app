@@ -4,6 +4,7 @@
 import { IcoGrid, IcoSwap, IcoList, IcoMic as IcoMicSvg, IcoPen, IcoChat as IcoChatSvg, IcoSpeak, IcoArrow, IcoFlame } from "./components/Icons.jsx";
 import { MASTERY_LABELS } from "./constants.js";
 import { photo } from "./photos.js";
+import { LANGUAGES } from "./languages/index.js";
 
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -32,7 +33,7 @@ export const SENTENCE_GRAMMAR_EXERCISES = [
   { id: "si-setningen",          label: "Si setningen!",         sub: "Hør og si hele setningen høyt",      Icon: IcoMicSvg },
   { id: "bygg-setningen",        label: "Bygg setningen",        sub: "Sett ordene i riktig rekkefølge",    Icon: IcoPen },
   { id: "historiediktat",        label: "Historiediktat",        sub: "Hør historien, fyll inn ordene",     Icon: IcoMicSvg },
-  { id: "tour-kommentar",        label: "Tour-kommentar",        sub: "Hør sykkelkommentar, svar på norsk", Icon: IcoMicSvg, langs: ["fr"] },
+  { id: "tour-kommentar",        label: "Tour-kommentar",        sub: "Hør sykkelkommentar, svar på norsk", Icon: IcoMicSvg, langs: Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tourCommentary.lines.length) },
 ];
 
 // ③ Spill — playful drilling
