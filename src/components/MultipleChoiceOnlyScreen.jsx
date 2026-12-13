@@ -8,10 +8,28 @@ import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.js
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import {
   ExerciseFrame, PromptCard, PromptText, Phonetic, EmptyState, ChoiceGrid,
-  FeedbackBox, AnswerLine, ResultScreen, PrimaryButton, SpeakableWord,
+  FeedbackBox, FeedbackIcon, AnswerLine, ResultScreen, PrimaryButton, SpeakableWord,
   instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
 } from "./frame/index.js";
 
+
+// The options stay after answering: the right one green, a wrong pick red.
+function AnsweredChoices({ options, selected, correct, lang }) {
+  return (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, width: "100%" }}>
+      {options.map((opt, i) => {
+        const mark = opt === correct ? "correct" : opt === selected ? "wrong" : null;
+        return (
+          <button key={i} lang={lang} className="ex-option" data-mark={mark || undefined} disabled
+            style={{ cursor: "default", color: "var(--text)", ...(mark && { background: `var(--fb-${mark}-bg)`, borderColor: `var(--fb-${mark}-border)`, fontWeight: 600 }) }}>
+            {mark && <span style={{ color: `var(--fb-${mark})`, marginRight: 6, display: "inline-flex", verticalAlign: "middle" }}><FeedbackIcon kind={mark} /></span>}
+            {opt}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 // Multiple-choice-only exercise with 0.25 pts correct / -2 pts wrong.
 // 20 questions: first 10 fr→no, then 10 no→fr (or fewer if bank is small).
@@ -54,7 +72,7 @@ export default function MultipleChoiceOnlyScreen({
 
   useAutoSpeak(speak, card?.fr, autoPlay && !card?.reverse);
 
-  useAutoSpeak(speak, card?.fr, checked && autoPlay && !!card?.reverse && (result === "correct" || result === "close"), 300);
+  useAutoSpeak(speak, card?.fr, checked && autoPlay && !!card?.reverse, 300);
 
   const submit = () => {
     if (!selected || !card) return;
@@ -149,6 +167,8 @@ export default function MultipleChoiceOnlyScreen({
         </>
       ) : (
         <>
+          <AnsweredChoices options={options} selected={selected} lang={isReverse ? langCode : "no"}
+            correct={(isReverse ? card.fr : card.no).split(/\s*\/\s*/)[0].trim()} />
           {result === "correct" ? (
             <FeedbackBox kind="correct" effectKey={effectKey}>
               {isReverse && (<>{targetWord}<Phonetic>{card.phonetic}</Phonetic>{speakButtons}</>)}
@@ -159,6 +179,7 @@ export default function MultipleChoiceOnlyScreen({
               <AnswerLine label={FEEDBACK_TEXT.yourAnswer}>{selected}</AnswerLine>
               <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong lang={isReverse ? langCode : "no"}>{isReverse ? card.fr : card.no}</AnswerLine>
               <Phonetic>{card.phonetic}</Phonetic>
+              {isReverse && speakButtons}
               <PointsBadge pointsInfo={pointsInfo} />
             </FeedbackBox>
           )}
