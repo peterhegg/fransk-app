@@ -52,6 +52,7 @@ const TourKommentarScreen = lazy(() => import("./screens/TourKommentarScreen.jsx
 const ByggSetningenScreen = lazy(() => import("./screens/ByggSetningenScreen.jsx"));
 const KommentatorScreen = lazy(() => import("./screens/KommentatorScreen.jsx"));
 const LydbiterScreen = lazy(() => import("./screens/LydbiterScreen.jsx"));
+const EgenSetningScreen = lazy(() => import("./screens/EgenSetningScreen.jsx"));
 const KategorisorteringScreen = lazy(() => import("./screens/KategorisorteringScreen.jsx"));
 const TomHodetScreen = lazy(() => import("./screens/TomHodetScreen.jsx"));
 const OrdstokkenScreen = lazy(() => import("./screens/OrdstokkenScreen.jsx"));
@@ -572,6 +573,7 @@ export default function App() {
     else if (id === "bygg-setningen") setScreen("bygg-setningen");
     else if (id === "kommentator") setScreen("kommentator");
     else if (id === "lydbiter") setScreen("lydbiter");
+    else if (id === "egen-setning") setScreen("egen-setning");
     else if (id === "kategorisortering") setScreen("kategorisortering");
     else if (id === "ordstokken") setScreen("ordstokken");
     else if (id === "tom-hodet") setScreen("tom-hodet");
@@ -1100,6 +1102,10 @@ export default function App() {
 
   if (screen === "kommentator") return (
     <KommentatorScreen words={words} grammarWords={grammarWords} onBack={backToHub} speak={speak} {...navProps} />
+  );
+
+  if (screen === "egen-setning") return (
+    <EgenSetningScreen words={gloseWords} grammarWords={gramWords} isOnline={isOnline} onBack={backToHub} speak={speak} {...navProps} />
   );
 
   if (screen === "lydbiter") return (
