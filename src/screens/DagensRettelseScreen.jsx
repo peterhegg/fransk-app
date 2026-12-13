@@ -5,10 +5,9 @@ import {
   checkQuizAnswer, applyAnswerToWord, incrementAnswerCount, clearWordError,
   logDailyAnswer, logWordAnswer, touchStreak,
   shuffle} from "../utils.jsx";
-import { MASTERY_POINTS, PROXY_URL} from "../constants.js";
+import { PROXY_URL } from "../constants.js";
 import { langCode } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
-import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "../components/PointsBadge.jsx";
 import { AutoPlayToggle, SpeakButton } from "../components/AudioControls.jsx";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import { tutorName } from "../hooks/useTutorPrefs.js";
@@ -38,9 +37,6 @@ export default function DagensRettelseScreen({
   const [result, setResult] = useState("");
   const [stats, setStats] = useState({ correct: 0, wrong: 0 });
   const [history, setHistory] = useState([]);
-  const [pointsInfo, setPointsInfo] = useState(null);
-  const [fireworksDone, setFireworksDone] = useState(false);
-  const [tierPopDone, setTierPopDone] = useState(false);
   const [done, setDone] = useState(false);
   const [aiHint, setAiHint] = useState(null);
   const [aiHintLoading, setAiHintLoading] = useState(false);
@@ -108,12 +104,12 @@ export default function DagensRettelseScreen({
       const at = Math.min(3, remaining.length);
       const recycled = [...remaining.slice(0, at), { ...card }, ...remaining.slice(at)];
       setQueue(recycled); setCard(recycled[0]);
-      setInput(""); setChecked(false); setResult(""); setPointsInfo(null); setFireworksDone(false); setTierPopDone(false);
+      setInput(""); setChecked(false); setResult("");
       return;
     }
     if (!remaining.length) { touchStreak(); setDone(true); return; }
     setQueue(remaining); setCard(remaining[0]);
-    setInput(""); setChecked(false); setResult(""); setPointsInfo(null); setFireworksDone(false); setTierPopDone(false);
+    setInput(""); setChecked(false); setResult("");
   };
 
   const navBar = (
@@ -284,8 +280,6 @@ export default function DagensRettelseScreen({
           )}
         </AnimatePresence>
 
-        {pointsInfo && <PointsBadge info={pointsInfo} onFireworksDone={() => setFireworksDone(true)} onTierPopDone={() => setTierPopDone(true)} />}
-
         {checked && (
           <div style={{ padding: "12px 0 108px" }}>
             <button ref={revealOnMount} onClick={next} style={{ width: "100%", padding: "15px", background: "var(--cream)", color: "var(--bg)", border: "none", borderRadius: 14, fontSize: 16, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-body)" }}>
@@ -294,14 +288,6 @@ export default function DagensRettelseScreen({
           </div>
         )}
       </div>
-
-      {pointsInfo?.justMastered && !fireworksDone && <Fireworks onDone={() => setFireworksDone(true)} />}
-      {pointsInfo && pointsInfo.tierAfter > pointsInfo.tierBefore && !pointsInfo.justMastered && !fireworksDone && (
-        <ConfettiBurst onDone={() => setFireworksDone(true)} />
-      )}
-      {pointsInfo && pointsInfo.tierAfter > pointsInfo.tierBefore && !tierPopDone && (
-        <TierPop tier={pointsInfo.tierAfter} onDone={() => setTierPopDone(true)} />
-      )}
 
       <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
     </div>
