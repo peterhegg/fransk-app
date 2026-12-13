@@ -34,7 +34,7 @@ export const INTERVIEW_VOCAB = [
   // Writing and publishing
   N("romancier", "m", "romanforfatteren", "romåsjæ"),
   N("lecteur", "m", "leseren", "læktør"),
-  N("éditeur", "m", "forlegger / redaktør", "editør"),
+  N("éditeur", "m", "forleggeren / redaktøren", "editør"),
   N("maison d'édition", "f", "forlaget", "mæzå dedisjå", "maisons d'édition"),
   N("manuscrit", "m", "manuskriptet", "manyskri"),
   N("chapitre", "m", "kapittelet", "sjapitr"),
@@ -71,7 +71,7 @@ export const INTERVIEW_VOCAB = [
   // Inner life and themes
   N("solitude", "f", "ensomheten", "solityd", false),
   N("mélancolie", "f", "melankolien", "melåkoli", false),
-  N("angoisse", "f", "angsten", "ångwas"),
+  N("angoisse", "f", "angsten", "ågwas"),
   N("désespoir", "m", "fortvilelsen", "dezæspwar", false),
   N("ennui", "m", "kjedsomheten", "ånwi", false),
   N("désir", "m", "begjæret", "dezir"),

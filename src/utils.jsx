@@ -1,4 +1,4 @@
-import { runPhoneticMigration } from "./phonetic-migration.js";
+import { runPhoneticMigration, runGrammarFixMigration } from "./phonetic-migration.js";
 import { tutorName } from "./hooks/useTutorPrefs.js";
 import { nextWordId, repairDuplicateIds } from "./wordbank/ids.js";
 import {
@@ -386,7 +386,7 @@ export function loadGrammarWords() {
     const arr = JSON.parse(s);
     const fixed = repairDuplicateIds(arr);
     if (fixed !== arr) { stashIdRepairBackup(GRAMMAR_WORDS_KEY, s); saveGrammarWords(fixed); }
-    return fixed;
+    return runGrammarFixMigration(fixed, { save: saveGrammarWords, langId: getActiveLang().id });
   } catch { stashCorrupt(GRAMMAR_WORDS_KEY, s); return []; }
 }
 export function saveGrammarWords(w) { try { localStorage.setItem(GRAMMAR_WORDS_KEY, JSON.stringify(w)); } catch {} }

@@ -70,5 +70,5 @@ Siste konsonant er som regel stum: petit → `pəti`, grand → `grå`, grande �
 - Gjenskrivingen gjelder selve ordet, ikke artikkelen: eau → `o` (ikke `lo`), orange → `oråsj`.
 
 ## 9. Etter endring
-Ord brukeren allerede har lagret (ordbanken i localStorage) migreres én gang til gjeldende `p` av `src/phonetic-migration.js` (flagg `fransk-phonetic-migration`, versjon 1). Bump versjonen i den filen hvis `p` endres på nytt. Ord som ikke finnes i `static_vocab.js` (egne/AI-genererte) røres ikke. Poeng, nivå og forfallsdatoer endres aldri.
+Ord brukeren allerede har lagret (ordbanken i localStorage) migreres én gang til gjeldende `p` av `src/phonetic-migration.js` (flagg `fransk-phonetic-migration`, versjon 3). Ved nye rettelser: legg den gamle, gale verdien i `src/word-fixes-data.js` og bump versjonen. Bare verdier som er helt like en kjent gal verdi byttes. Ord som ikke finnes i `static_vocab.js` (egne/AI-genererte) røres ikke. Poeng, nivå og forfallsdatoer endres aldri.
 Setningene i `constants.js` (`phonetic:`) og AI-prompten i `languages/fr.js` følger samme stil.
