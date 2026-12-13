@@ -29,7 +29,7 @@ function readLegacy(gameId, mode) {
 export function loadRecord(gameId, mode) {
   try {
     const raw = JSON.parse(localStorage.getItem(recordKey(gameId, mode)) || "null");
-    if (raw && typeof raw.score === "number") return raw;
+    if (raw && Number.isFinite(raw.score) && raw.score >= 0) return raw;
   } catch { /* broken value: fall through to legacy */ }
   const legacy = readLegacy(gameId, mode);
   if (legacy == null) return null;

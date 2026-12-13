@@ -19,7 +19,7 @@ export const ACTIVE_LANG_KEY = "sprakappen-lang";
 export function loadActiveLangId() {
   try {
     const id = localStorage.getItem(ACTIVE_LANG_KEY);
-    return id && LANGUAGES[id] ? id : DEFAULT_LANG;
+    return id && Object.hasOwn(LANGUAGES, id) ? id : DEFAULT_LANG;
   } catch {
     return DEFAULT_LANG;
   }
@@ -33,7 +33,7 @@ export function getActiveLang() {
 export function useLang() {
   const [langId, setLangId] = useState(loadActiveLangId);
   const setLang = useCallback((id) => {
-    if (!LANGUAGES[id] || id === loadActiveLangId()) return;
+    if (!Object.hasOwn(LANGUAGES, id) || id === loadActiveLangId()) return;
     try {
       localStorage.setItem(ACTIVE_LANG_KEY, id);
     } catch {}
