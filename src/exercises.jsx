@@ -35,6 +35,7 @@ export const SENTENCE_GRAMMAR_EXERCISES = [
   { id: "bygg-setningen",        label: "Bygg setningen",        sub: "Sett ordene i riktig rekkefølge",    Icon: IcoPen },
   { id: "kommentator",           label: "Du er kommentatoren",   sub: "Lag TV-meldingen selv",              Icon: IcoPen, langs: ["fr"] },
   { id: "lydbiter",              label: "Lydbiter",              sub: "Hør ordet, bygg det med lyder",      Icon: IcoPen, langs: ["fr"] },
+  { id: "egen-setning",          label: "Min egen setning",       sub: "Skriv med to ord, få rettelse",      Icon: IcoPen },
   { id: "historiediktat",        label: "Historiediktat",        sub: "Hør historien, fyll inn ordene",     Icon: IcoMicSvg },
   { id: "tour-kommentar",        label: "Tour-kommentar",        sub: "Hør sykkelkommentar, svar på norsk", Icon: IcoMicSvg, langs: Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tourCommentary.lines.length) },
 ];
@@ -70,6 +71,7 @@ const IMG = {
   "kommentator": "1571068316344-75bc76f77890",
   "tom-hodet": "1506126613408-eca07ce68773",
   "lydbiter": "1478720568477-152d9b164e26",
+  "egen-setning": "1455390582262-044cdead277a",
 };
 export const exerciseImage = (id) => (IMG[id] ? photo(IMG[id]) : null);
 
@@ -83,7 +85,7 @@ const pick = (...ids) => ids.map(id => byId[id]);
 export const SKILL_ROWS = [
   { id: "vocab",   title: "Ordforråd",         groupKey: "vocab",   items: pick("glose-tier-0", "glose-tier-1-2", "glose-tier-3-4", "glose", "flervalg", "tom-hodet") },
   { id: "speak",   title: "Uttale og lytting", groupKey: null,      items: pick("si-ordet", "si-setningen", "lyttedetektiv", "historiediktat", "tour-kommentar") },
-  { id: "write",   title: "Skrive",            groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "kommentator", "lydbiter", "ordstokken", "oversett-grammatikken") },
+  { id: "write",   title: "Skrive",            groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "kommentator", "lydbiter", "egen-setning", "ordstokken", "oversett-grammatikken") },
   { id: "grammar", title: "Grammatikk",        groupKey: "grammar", items: pick("grammatikk-ovelse", "artikkel-ovelse", "bøying-ovelse", "boyningstabell", "grammatikk-flervalg", "generert-flervalg", "grammatikk-teori") },
   { id: "games",   title: "Spill",             groupKey: null,      items: pick("memory-match", "tidspress", "kategorisortering", "kryssord", "sudoku") },
 ];

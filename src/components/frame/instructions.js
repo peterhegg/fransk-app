@@ -23,6 +23,7 @@ export const INSTRUCTIONS = {
   buildSentenceIn: "Sett ordene i riktig rekkefølge på {lang}.",
   spellWordIn: "Sett bokstavene i riktig rekkefølge på {lang}.",
   soundChunks: "Sett lydbitene i riktig rekkefølge.",
+  ownSentence: "Skriv en kort setning med begge ordene på {lang}.",
   // Commentator
   chooseLevel: "Velg nivå.",
   commentate: "Lag meldingen på {lang}.",
@@ -73,11 +74,26 @@ export const EMPTY_TEXT = {
   none: "Du har ingen ord her ennå.",
   needFitting: "Du trenger minst {need} ord som passer i meldingene. Nå har du {have}.",
   needChunkable: "Du trenger minst {need} ord som kan deles i lydbiter. Nå har du {have}.",
+  needSingleWords: "Du trenger minst {need} enkeltord. Nå har du {have}.",
   howTo: "Lær nye ord i Dagens gloser, så kommer de hit.",
 };
 
 export const ROUND_TEXT = {
   repeatWrong: "Nå kommer ordene du hadde feil.",
+};
+
+export const OWN_SENTENCE_TEXT = {
+  placeholder: "Skriv setningen på {lang}…",
+  checking: "Sjekker…",
+  approved: "Godkjent:",
+  fixed: "Rettet:",
+  rewrite: "Skriv setningen én gang til, riktig.",
+  rewritten: "Riktig skrevet!",
+  skip: "Hopp over",
+  overruled: "Se på forskjellen mellom de to setningene.",
+  wordNotSeen: "Jeg finner ikke «{word}» i setningen. Sjekk at du brukte ordet.",
+  offline: "Ingen internettforbindelse. Setningen din står her.",
+  badReply: "Svaret kunne ikke leses. Prøv igjen.",
 };
 
 export const BUTTON_TEXT = {
