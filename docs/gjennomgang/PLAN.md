@@ -73,7 +73,40 @@ Ferdig når: 1 øvelse per type er flyttet som bevis, test/lint/build grønne, s
 - Etter hver fase: konsistensrevisjon (grep etter avvik fra felles ramme, tekst, farger), skjermbilder, rapport til Peter.
 - Peter spørres kun ved **veldig store ting**: fjerne/slå sammen øvelse, endre læringsmåte, endre lagrede data, merge/deploy. Da: kort, tydelig, dagligdagse ord.
 
+## Verktøy og plugins per oppgave
+Kan endres underveis (se «Endre underveis» under). Skills startes med Skill-verktøyet.
+
+| Oppgave | Bruk | Merknad |
+|---|---|---|
+| Kartlegge kode, finne hardkodet fransk | Read/Grep, `Explore`-agent (kun lesing) | Sonnet. Ingen endringer. |
+| Vurdere hvor lett en funksjon er å bruke | `design:design-critique` + skjermbilder | Mobilvisning (375×812), lys og mørk. |
+| Tilgjengelighet, dysleksi, kontrast | `design:accessibility-review` + egen kontrasttest (vitest, bygges av `grunnmur`) | Kontrasten måles, ikke bare vurderes. |
+| Tekst i øvelser (kort norsk, én setning) | `design:ux-copy` | Resultatet legges i standardformuleringer-filen. |
+| Felles ramme, tokens, lys/mørk-farger | `design:design-system`, `src/design-system.css` | Kun `grunnmur` endrer. |
+| Se appen, ta skjermbilder, lys/mørk | Innebygd nettleser: `preview_start`, `resize_window` (mobil + `colorScheme`), `computer`/`get_page_text` | Aldri mikrofon. Aldri les `.env`. Falske testdata. |
+| Starte appen lokalt | skill `run` + `preview_start` | Vite dev-server. |
+| Ideer og rangering av nye spill/øvelser | `product-management:brainstorm`, `product-management:product-brainstorming`, `WebSearch` ved behov | Kun forslag. Skisser kan vises med `visualize`-widget. |
+| Beskrive et nytt spill Peter har valgt | `product-management:write-spec` | Først etter Peters valg. |
+| Opprydding og kvalitet etter en økt | skills `simplify`, `code-review` (medium) | Før merge opp. |
+| Finne og rette bugger | skill `bugreview`, `engineering:debug` | `sikkerhet` + hver funksjonsøkt. |
+| Sikkerhet | skills `sikkerhetsanalyse`, `security-review` | `sikkerhet`-økten. |
+| Tester | `vitest` (`npm test`), `engineering:testing-strategy`, `npm run lint`, `npm run build` | Grønt før merge opp. |
+| Språkparitet fr / de-CH | Egen vitest-test fra `grunnmur` | Feiler ved avvik. |
+| AI-kall (Snakk, Tutor, rollespill) | skill `claude-api` | Kun `snakk-hjem`. Alt via Cloudflare-proxyen. |
+| Teknisk gjeld | `engineering:tech-debt` | Kun rapport, ingen refaktorering uten avtale. |
+| Før merge til main og deploy | `engineering:deploy-checklist` | Kun hovedøkt, etter Peters ja. |
+
+**Ikke brukt:** Figma (ingen Figma-fil), iOS-simulator (Peter bruker Android), Claude i Chrome og datastyring (kun hvis Peter ber om det).
+
+**Valgfrie plugins, ikke installert (krever Peters ja):** `A11y Enforcer` (WCAG-sjekk av React-kode, kontrast; community), `UI Design Review` (UXKIN, designgjennomgang av skjermbilder; community), `Spec Security Review` (Trackmind, sikkerhetsgjennomgang; community), `Axe Accessibility` (Deque, sender kode til ekstern tjeneste; kun hvis Peter ønsker det). Nytte: dobbeltsjekk av kontrast og tilgjengelighet. Risiko: tredjepart, ikke vurdert av oss. Standard: ikke bruk.
+
+### Endre underveis
+- En økt som ser behov for et annet verktøy sender MIDT til overordnet: hva, hvorfor, hvilken oppgave.
+- Overordnet godkjenner innenfor eget område. Nytt plugin, tredjepartstjeneste eller noe som sender kode ut av maskinen går til hovedøkt, og til Peter hvis det må installeres.
+- Hovedøkt oppdaterer tabellen over og skriver en linje i statusloggen.
+
 ## Statuslogg (hovedøkt oppdaterer)
 - 2026-12-13: plan skrevet, `gjennomgang`-gren opprettet fra `main` (57a378c).
-- 2026-12-13: fase 0 startet. Økter: `grunnmur` (Fable høy, gren gj-grunnmur), `ordforrad`/`skrive`/`grammatikk` (Sonnet, kun kartlegging), `spill` (Opus, kartlegging + 10 spillforslag). Appen kan ikke velge `source_branch` her, så økter kuttes fra `main` og tar `git merge --ff-only gjennomgang` som første steg. `gj-base` er en reserve-gren på samme commit.
-- Neste: `sikkerhet` startes etter første område er merget. `uttale` og `snakk-hjem` startes i fase 2.
+- 2026-12-13: forsøkt å starte fase 0 (`grunnmur`, `ordforrad`, `skrive`, `grammatikk`, `spill`). **Alle seks forsøk feilet ved oppstart**: appen får ikke lest repoets git-oppsett. Ingen økt kjører. Årsak ikke funnet (mistanke: `extensions.worktreeconfig=true` i `.git/config`, ubekreftet). Appen kan heller ikke velge `source_branch` her. Reserve-gren `gj-base` ligger på samme commit som `gjennomgang`.
+- Planlagt oppsett når oppstart virker: `grunnmur` (Fable høy → Opus), `ordforrad`/`skrive`/`grammatikk` (Sonnet, kun kartlegging), `spill` (Opus, kartlegging + 10 spillforslag). Økter kuttes fra `main` og tar `git merge --ff-only gjennomgang` som første steg. `sikkerhet` startes etter første område er merget. `uttale` og `snakk-hjem` i fase 2.
+- 2026-12-13: verktøy- og plugin-tabell lagt til (Peters ønske).

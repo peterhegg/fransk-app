@@ -73,3 +73,6 @@ Svar på dette i SLUTT-rapporten, kort:
 8. Trykk-for-lyd på fremmedord, dysleksi-tilpasning.
 9. Tester, lint og build grønne. Ingen datatap.
 10. Forslag til forbedringer/nye øvelser (kun forslag).
+
+## 8. Verktøy og plugins
+Bruk verktøyene i tabellen «Verktøy og plugins per oppgave» i `PLAN.md`. Trenger du noe annet: send MIDT til overordnet med hva og hvorfor. Ikke installer plugins selv. Ikke send kode eller data til eksterne tjenester uten at hovedøkt har sagt ja.
