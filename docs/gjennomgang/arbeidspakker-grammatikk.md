@@ -113,9 +113,17 @@ Rettet:
 - Bøyingstest: Enter gikk ikke videre etter svar. «Neste» får nå fokus.
 
 Funn som gjenstår:
-- Artikkeltest og Bøyingstest: «Tilbake» avslutter midt i økta uten spørsmål (felles ramme gir bekreftelse).
 - Bøyningstabellen: fasiten vises i feltet man tester (uavklart, venter på Peter).
 - Ingen sveipebevegelser i mine skjermer.
 
 Målt uten funn (ingen knapper under 44 px): Artikkeltest, Bøyingstest (før svar), Grammatikkteori, Banken (forsiden).
 Ikke målt: Dagens rettelse (krever feilhistorikk), åpnet grammatikkbank, tysk, lyst tema.
+
+## Flyttet til felles ramme (G1, G2, G3, G8)
+Artikkeltest, Bøyingstest, Bøyningstabell, Dagens rettelse og Grammatikkbanken.
+- «Tilbake» midt i en økt spør nå «Vil du avslutte øvelsen?».
+- Ett nytt forsøk på skrevne svar (Bøyingstest, Bøyningstabell, Dagens rettelse). Forsøk 2 teller som svar; fremdrift, telling og kø følger forsøk 1. Ikke i Artikkeltest (valg).
+- Bøyningstabell: samme svarregler som øvrig grammatikk (tysk: umlaut teller; fransk: aksenter kun med «streng aksentsjekk»).
+- Tallteller («1 / 15») er byttet med tynn fremdriftslinje.
+
+Sett i nettleser (375×812): fransk mørkt og lyst (Bøyingstest, Rettelse, Tabell), tysk mørkt (Artikkeltest, Banken). Ikke sett: tysk lyst, resultatskjermene, ekte mobiltastatur.
