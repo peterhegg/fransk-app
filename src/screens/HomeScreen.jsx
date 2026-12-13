@@ -1180,6 +1180,57 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
           </div>
         </div>
 
+        {/* Search + profile: right under the header so it is visible without scrolling */}
+        <div style={{ padding: "0 var(--space-5) var(--space-4)", display: "flex", gap: 10, position: "relative" }}>
+          <div style={{ flex: 1, minHeight: 48, borderRadius: "var(--radius-control)", background: "var(--surface)", border: `1px solid ${searchOpen ? "var(--cream)" : "var(--border)"}`, display: "flex", alignItems: "center", padding: "0 14px", gap: 10, transition: "border-color 0.2s" }}>
+            <IcoSearch size={16} stroke="var(--text-muted)" sw={1.5} />
+            <input
+              ref={searchRef}
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              onFocus={() => setSearchOpen(true)}
+              placeholder="Søk på ord eller tema…"
+              style={{ flex: 1, background: "none", border: "none", outline: "none", fontSize: "var(--font-size-md)", color: "var(--text)", fontFamily: "var(--font-body)", minHeight: 44 }}
+            />
+            {searchQuery && (
+              <button aria-label="Tøm søk" onClick={() => { setSearchQuery(""); setSearchOpen(false); }} style={{ background: "none", border: "none", color: "var(--text-subtle)", cursor: "pointer", fontSize: "var(--ex-body-size)", minWidth: 44, minHeight: 44, flexShrink: 0 }}>✕</button>
+            )}
+          </div>
+          <button aria-label="Profil" onClick={() => setProfileOpen(true)} style={{ width: 46, minHeight: 48, borderRadius: "var(--radius-control)", background: "var(--surface)", border: "1px solid var(--border)", display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0 }}>
+            <IcoUser size={18} stroke="var(--text-subtle)" sw={1.5} />
+          </button>
+        </div>
+
+        {/* Search results */}
+        {searchOpen && searchQuery.trim().length > 0 && (
+          <div style={{ margin: "0 20px 16px", background: "var(--surface)", borderRadius: 16, boxShadow: "var(--shadow-md)", border: "1px solid var(--border)", overflow: "hidden", maxHeight: 280, overflowY: "auto" }}>
+            {searchResults.length === 0 ? (
+              <div style={{ padding: "16px", textAlign: "center", color: "var(--text-subtle)", fontSize: "var(--ex-body-size)" }}>Ingen ord funnet</div>
+            ) : searchResults.map((w, i) => {
+              const tier = getWordTier(w.points || 0);
+              return (
+                <div key={w.id || i} onClick={() => { setSelectedWord(w); setSearchOpen(false); }}
+                  style={{ borderBottom: i < searchResults.length - 1 ? "1px solid var(--border)" : "none", padding: "6px 16px", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: "var(--font-body)" }}>
+                  <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
+                    <span style={{ fontSize: "var(--font-size-lg)", fontStyle: "italic", color: "var(--text)", fontFamily: "var(--font-display)" }}>{w.fr}</span>
+                    {w.no && <span style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginLeft: 8 }}>= {w.no}</span>}
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+                    <button aria-label={`Hør ${w.fr}`} onClick={(e) => { e.stopPropagation(); speakFr(w.fr); }}
+                      style={{ background: "var(--track)", border: "none", borderRadius: 8, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: "var(--ex-body-size)", flexShrink: 0 }}>
+                      🔊
+                    </button>
+                    <span style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontWeight: 500, whiteSpace: "nowrap" }}><TierDot tier={tier} />{MASTERY_LABELS[tier]}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+        {searchOpen && !searchQuery && (
+          <div style={{ position: "fixed", inset: 0, zIndex: 10 }} onClick={() => setSearchOpen(false)} />
+        )}
+
         {okt && (
           <>
             <DagensOktCard session={okt.session} dueCount={dueCount} dagensDone={!!dagensDone} hasWords={words.length > 0} streak={streak}
@@ -1264,57 +1315,6 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
               </div>
             </div>
           </div>
-        )}
-
-        {/* Search + profile */}
-        <div style={{ padding: "0 var(--space-5) var(--space-4)", display: "flex", gap: 10, position: "relative" }}>
-          <div style={{ flex: 1, minHeight: 48, borderRadius: "var(--radius-control)", background: "var(--surface)", border: `1px solid ${searchOpen ? "var(--cream)" : "var(--border)"}`, display: "flex", alignItems: "center", padding: "0 14px", gap: 10, transition: "border-color 0.2s" }}>
-            <IcoSearch size={16} stroke="var(--text-muted)" sw={1.5} />
-            <input
-              ref={searchRef}
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              onFocus={() => setSearchOpen(true)}
-              placeholder="Søk på ord eller tema…"
-              style={{ flex: 1, background: "none", border: "none", outline: "none", fontSize: "var(--font-size-md)", color: "var(--text)", fontFamily: "var(--font-body)", minHeight: 44 }}
-            />
-            {searchQuery && (
-              <button aria-label="Tøm søk" onClick={() => { setSearchQuery(""); setSearchOpen(false); }} style={{ background: "none", border: "none", color: "var(--text-subtle)", cursor: "pointer", fontSize: "var(--ex-body-size)", minWidth: 44, minHeight: 44, flexShrink: 0 }}>✕</button>
-            )}
-          </div>
-          <button aria-label="Profil" onClick={() => setProfileOpen(true)} style={{ width: 46, minHeight: 48, borderRadius: "var(--radius-control)", background: "var(--surface)", border: "1px solid var(--border)", display: "grid", placeItems: "center", cursor: "pointer", flexShrink: 0 }}>
-            <IcoUser size={18} stroke="var(--text-subtle)" sw={1.5} />
-          </button>
-        </div>
-
-        {/* Search results */}
-        {searchOpen && searchQuery.trim().length > 0 && (
-          <div style={{ margin: "0 20px 16px", background: "var(--surface)", borderRadius: 16, boxShadow: "var(--shadow-md)", border: "1px solid var(--border)", overflow: "hidden", maxHeight: 280, overflowY: "auto" }}>
-            {searchResults.length === 0 ? (
-              <div style={{ padding: "16px", textAlign: "center", color: "var(--text-subtle)", fontSize: "var(--ex-body-size)" }}>Ingen ord funnet</div>
-            ) : searchResults.map((w, i) => {
-              const tier = getWordTier(w.points || 0);
-              return (
-                <div key={w.id || i} onClick={() => { setSelectedWord(w); setSearchOpen(false); }}
-                  style={{ borderBottom: i < searchResults.length - 1 ? "1px solid var(--border)" : "none", padding: "6px 16px", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: "var(--font-body)" }}>
-                  <div style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
-                    <span style={{ fontSize: "var(--font-size-lg)", fontStyle: "italic", color: "var(--text)", fontFamily: "var(--font-display)" }}>{w.fr}</span>
-                    {w.no && <span style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginLeft: 8 }}>= {w.no}</span>}
-                  </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                    <button aria-label={`Hør ${w.fr}`} onClick={(e) => { e.stopPropagation(); speakFr(w.fr); }}
-                      style={{ background: "var(--track)", border: "none", borderRadius: 8, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: "var(--ex-body-size)", flexShrink: 0 }}>
-                      🔊
-                    </button>
-                    <span style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontWeight: 500, whiteSpace: "nowrap" }}><TierDot tier={tier} />{MASTERY_LABELS[tier]}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        {searchOpen && !searchQuery && (
-          <div style={{ position: "fixed", inset: 0, zIndex: 10 }} onClick={() => setSearchOpen(false)} />
         )}
 
         {/* Dagens øvelse — horisontal scroll */}
