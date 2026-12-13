@@ -23,6 +23,8 @@ const { default: TranslationExerciseScreen } = await import("../TranslationExerc
 const { default: MultipleChoiceOnlyScreen } = await import("../MultipleChoiceOnlyScreen.jsx");
 const { submitScore, loadRecord, recordKey, isBetter, formatScore } = await import("./gameRecord.js");
 const { default: GameStart } = await import("./GameStart.jsx");
+const { default: GameShell } = await import("./GameShell.jsx");
+const { handleBackPress } = await import("./backGuard.js");
 const { default: ResultScreen } = await import("./ResultScreen.jsx");
 const { requeueAtEnd, roundProgress, cardKeyOf, REQUEUE_WRONG, requeuesWrong } = await import("./roundQueue.js");
 
@@ -356,5 +358,44 @@ describe("game record", () => {
     expect(container.textContent).toContain(GAME_TEXT.newRecord);
     render(<ResultScreen record={{ isRecord: false, previous: 75 }} unit="seconds" stats={[]} />);
     expect(container.textContent).toContain("Rekord: 1:15");
+  });
+});
+
+describe("fixed button row and phone back", () => {
+  it("keeps one button in the same bottom row through answer → feedback", () => {
+    const card = { id: 1, fr: "la pomme", no: "eple" };
+    const props = { title: "Gloseøvelse", icon: "◈", emptyMsg: "", queue: [card, { id: 2, fr: "le chat", no: "katt" }], card, input: "eple", setInput: () => {},
+      checked: false, result: "", stats: { correct: 0, wrong: 0 }, history: [], options: [], mode: "text", onSubmit: () => {}, onNext: () => {}, onBack: () => {},
+      speak: () => {}, screen: "x", showWords: false, onNav: () => {} };
+    render(<QuizExerciseScreen {...props} />);
+    const bar = () => container.querySelector("[data-action-bar]");
+    expect(bar().textContent).toBe("Sjekk svar");
+    render(<QuizExerciseScreen {...props} checked result="correct" stats={{ correct: 1, wrong: 0 }} />);
+    expect(bar().textContent).toBe("Neste");
+    expect(container.querySelectorAll("[data-action-bar] button")).toHaveLength(1);
+  });
+
+  it("phone back: asks after an answer, closes the dialog on a second press", () => {
+    const onBack = vi.fn();
+    render(<ExerciseFrame title="T" onBack={onBack} answered={0}><p>x</p></ExerciseFrame>);
+    act(() => { expect(handleBackPress()).toBe(true); });
+    expect(onBack).toHaveBeenCalledTimes(1);
+    render(<ExerciseFrame title="T" onBack={onBack} answered={2}><p>x</p></ExerciseFrame>);
+    act(() => { handleBackPress(); });
+    expect(container.textContent).toContain("Vil du avslutte øvelsen?");
+    act(() => { handleBackPress(); });
+    expect(container.textContent).not.toContain("Vil du avslutte øvelsen?");
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("games say the round is not saved", () => {
+    render(<GameShell title="Memory" onBack={() => {}} answered={1}><p>x</p></GameShell>);
+    click("Tilbake");
+    expect(container.textContent).toContain("Runden blir ikke lagret.");
+  });
+
+  it("nothing registered → App handles back", () => {
+    act(() => root.render(<p>home</p>));
+    expect(handleBackPress()).toBe(false);
   });
 });

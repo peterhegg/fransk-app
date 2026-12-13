@@ -11,7 +11,7 @@ const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 export const VOCAB_EXERCISES = [
   { id: "glose",           label: "Gloseøvelse",     sub: "Glosekort med repetisjon",        Icon: IcoGrid },
   { id: "ordoversettelse", label: "Ordoversettelse", sub: "Skriv oversettelse, begge veier", Icon: IcoSwap },
-  { id: "flervalg",        label: "Flervalg",        sub: "Velg riktig svar, 0,25 pt/rett",  Icon: IcoList },
+  { id: "flervalg",        label: "Flervalg",        sub: "Velg riktig ord",                Icon: IcoList },
   { id: "si-ordet",        label: "Si ordet",        sub: "Hør og øv på uttalen",            Icon: IcoMicSvg },
   { id: "glose-tier-0",    label: `Øv: ${cap(MASTERY_LABELS[0])}`,                             sub: "Kun ord du ikke har lært ennå",          Icon: IcoGrid },
   { id: "glose-tier-1-2",  label: `Øv: ${cap(MASTERY_LABELS[1])} – ${cap(MASTERY_LABELS[2])}`, sub: "Ord du kjenner litt, men ikke behersker", Icon: IcoGrid },

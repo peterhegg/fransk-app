@@ -67,6 +67,11 @@ export const BUTTON_TEXT = {
   tryAgain: "Prøv igjen",
 };
 
+export const GAME_EXIT_TEXT = {
+  title: "Vil du avslutte spillet?",
+  body: "Runden blir ikke lagret.",
+};
+
 export const EXIT_TEXT = {
   title: "Vil du avslutte øvelsen?",
   body: "Svarene du har gitt er lagret.",
