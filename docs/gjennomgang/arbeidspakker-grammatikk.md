@@ -127,3 +127,8 @@ Artikkeltest, Bøyingstest, Bøyningstabell, Dagens rettelse og Grammatikkbanken
 - Tallteller («1 / 15») er byttet med tynn fremdriftslinje.
 
 Sett i nettleser (375×812): fransk mørkt og lyst (Bøyingstest, Rettelse, Tabell), tysk mørkt (Artikkeltest, Banken). Ikke sett: tysk lyst, resultatskjermene, ekte mobiltastatur.
+
+## Runde 2 (tysk i nettleser)
+- Sett i tysk lyst tema: Bøyingstest, Artikkeltest med resultatskjerm, Bøyningstabell, Dagens rettelse, Grammatikkbanken, Generert flervalg.
+- Generert flervalg: feil spørsmål kommer tilbake på slutten (lagt inn av grunnmur, nå med egen test).
+- Funn, gjenstår (G4): Generert flervalg bruker ikke felles ramme. I lyst tema er den avslåtte «Bekreft svar»-knappen nesten usynlig og oppgaveteksten liten (10 px).
