@@ -9,6 +9,7 @@ export const MIN_CARDS = 6;
 export const MIN_TIMES = 2;
 // No answer may outnumber the second most common one by more than this.
 const MAX_LEAD = 2;
+const TDF_HEAD_START = 3;
 
 const clean = (s) => String(s || "").trim();
 
@@ -75,11 +76,11 @@ export function tensePool(words, grammarWords = [], { lang, isTdf = () => false 
   });
 }
 
-// One card from the list: verbs not yet in the round first, Tour de France verbs
-// before the rest.
+// One card from the list, spread over verbs. Tour de France verbs come first: each
+// may get three cards before another verb gets one.
 function take(list, uses) {
   let best = 0;
-  const rank = (c) => (uses.get(c.group) || 0) * 2 + (c.tdf ? 0 : 1);
+  const rank = (c) => (uses.get(c.group) || 0) + (c.tdf ? 0 : TDF_HEAD_START);
   for (let i = 1; i < list.length; i++) if (rank(list[i]) < rank(list[best])) best = i;
   const [card] = list.splice(best, 1);
   uses.set(card.group, (uses.get(card.group) || 0) + 1);

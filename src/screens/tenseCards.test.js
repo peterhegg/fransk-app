@@ -90,8 +90,10 @@ describe("buildTenseQueue", () => {
   });
 
   it("takes Tour de France verbs first", () => {
-    const queue = buildTenseQueue(verbs, [], { lang: "fr", isTdf: w => ["rouler", "grimper", "lâcher"].includes(w.fr) });
-    for (const v of ["rouler", "grimper", "lâcher"]) expect(queue.filter(c => c.verb === v).length).toBeGreaterThanOrEqual(3);
+    for (let i = 0; i < 200; i++) {
+      const queue = buildTenseQueue(verbs, [], { lang: "fr", isTdf: w => ["rouler", "grimper", "lâcher"].includes(w.fr) });
+      for (const v of ["rouler", "grimper", "lâcher"]) expect(queue.filter(c => c.verb === v).length).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it("does not let one answer take over the round", () => {
