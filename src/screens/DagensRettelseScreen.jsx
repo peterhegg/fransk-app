@@ -204,7 +204,9 @@ export default function DagensRettelseScreen({
             <div style={{ fontSize: 13, color: "var(--cream-deep)", fontFamily: "var(--font-body)", marginBottom: 4 }}>[{card.phonetic}]</div>
           )}
           {!isReverse && (
-            <SpeakButton fr={card.fr} speak={speak} speaking={speaking} size={22} style={{ marginTop: 6 }} />
+            <div style={{ display: "flex", justifyContent: "center", marginTop: 6 }}>
+              <SpeakButton onClick={() => speak(card.fr)} />
+            </div>
           )}
         </motion.div>
 
