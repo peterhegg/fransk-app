@@ -5,3 +5,7 @@ dist
 .DS_Store
 .dev.vars
 *.local
+.claude/testdata/
+.claude/worktrees/
+.claude/settings.local.json
+public/__*
