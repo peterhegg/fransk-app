@@ -6,18 +6,24 @@ import { useVoiceRecognition, micErrorText } from "../hooks/useVoiceRecognition.
 import { recordingSupported } from "../pronunciation/support.js";
 import PronunciationFallback from "../components/PronunciationFallback.jsx";
 import { revealOnMount } from "../reveal.js";
+import { getActiveLang } from "../languages/index.js";
+import { langCode } from "../content.js";
+import { ExerciseFrame, PromptCard, FeedbackBox, ResultScreen, EmptyState, GhostButton, SpeakableWord, useBackHandler, instruction, BUTTON_TEXT, RESULT_TEXT } from "../components/frame/index.js";
 
 // Recording + scoring code only loads when this screen actually shows the coach.
 const PronunciationCoach = lazy(() => import("../components/PronunciationCoach.jsx"));
 const WeakSoundsPanel = lazy(() => import("../components/WeakSoundsPanel.jsx"));
 
-function levelInstructions(level) {
+const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+
+// Tense names come from the language file (fr: passé composé / imparfait).
+function levelInstructions(level, { pastTense, narrativeTense }) {
   const l = level || "A1/A2";
   if (l === "A1") return "Maks 5 ord. Kun presens, enkle pronomen.";
   if (l === "A1/A2") return "Maks 8 ord. Presens, enkel negasjon.";
-  if (l === "A2") return "8-9 ord. Presens og passé composé, spørsmål.";
-  if (l === "A2/B1") return "9-11 ord. Passé composé, imparfait, konjunksjoner.";
-  if (l === "B1") return "10-13 ord. Imparfait, futur, objektpronomen.";
+  if (l === "A2") return `8-9 ord. Presens og ${pastTense}, spørsmål.`;
+  if (l === "A2/B1") return `9-11 ord. ${capitalize(pastTense)}, ${narrativeTense}, konjunksjoner.`;
+  if (l === "B1") return `10-13 ord. ${capitalize(narrativeTense)}, futur, objektpronomen.`;
   return "12+ ord. Komplekse strukturer med variert grammatikk.";
 }
 
@@ -29,17 +35,18 @@ function buildPrompt(words, grammarWords) {
   const count = Math.min(8, Math.max(2, Math.floor(allWords.length / 5)));
   const profile = loadUserProfile();
   const lvl = profile.level || "A1/A2";
-  return `Du er en fransktutor som lager uttalelsesoppgaver for en norsk ${lvl}-elev${profile.dysleksi ? " med dysleksi" : ""}.
+  const { nameNo, quizPrompt } = getActiveLang();
+  return `Du er en ${nameNo}tutor som lager uttalelsesoppgaver for en norsk ${lvl}-elev${profile.dysleksi ? " med dysleksi" : ""}.
 
-ORDBANK (bruk KUN disse franske ordene + konjugerte former + funksjonsord): ${wordList}
+ORDBANK (bruk KUN disse ${nameNo}e ordene + konjugerte former + funksjonsord): ${wordList}
 
-Lag nøyaktig ${count} norske setninger som eleven skal si høyt på fransk.
+Lag nøyaktig ${count} norske setninger som eleven skal si høyt på ${nameNo}.
 
-NIVÅKRAV (${lvl}): ${levelInstructions(lvl)}
+NIVÅKRAV (${lvl}): ${levelInstructions(lvl, quizPrompt)}
 - Enkle setninger som er lette å uttale
 
 Svar KUN med en gyldig JSON-array, ingen markdown:
-[{"no":"norsk setning","fr":"korrekt fransk oversettelse"}]`;
+[{"no":"norsk setning","fr":"korrekt ${nameNo} oversettelse"}]`;
 }
 
 function normalizeSentence(s) {
@@ -94,13 +101,14 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
   const [heard, setHeard] = useState("");
   const [done, setDone] = useState(false);
   const [stats, setStats] = useState({ correct: 0, wrong: 0 });
-  const [history, setHistory] = useState([]);
   const hasSpoken = useRef(false);
   const abortRef = useRef(null);
   const { status, error: micError, startListening } = useVoiceRecognition();
   // null = Azure pronunciation scoring; a reason string = old Web Speech flow ("ikke uttalescore").
   const [coachDown, setCoachDown] = useState(() => (recordingSupported() ? null : "unsupported"));
   const [showWeak, setShowWeak] = useState(false);
+  const [attempted, setAttempted] = useState(false); // current sentence has a scored try (progress + exit question)
+  useBackHandler(() => { setShowWeak(false); return true; }, showWeak);
 
   const current = sentences[idx] || null;
 
@@ -134,7 +142,7 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
       const res = await proxyFetch({
           model: "claude-haiku-4-5-20251001",
           max_tokens: 600,
-          system: "You are a French sentence generator. Respond only with a valid JSON array, no markdown.",
+          system: `You are a ${getActiveLang().promptName} sentence generator. Respond only with a valid JSON array, no markdown.`,
           messages: [{ role: "user", content: prompt }],
         }, { signal: controller.signal });
       const data = await res.json();
@@ -168,14 +176,13 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
       const { matched } = matchSentence(transcript, current.fr);
       const res = matched ? "correct" : "incorrect";
       setResult(res);
+      setAttempted(true);
       logDailyAnswer("grammar");
       if (matched) logSentenceAnswer();
       if (matched) {
         setStats(st => ({ correct: st.correct + 1, wrong: st.wrong }));
-        setHistory(h => [...h, "correct"]);
       } else {
         setStats(st => ({ correct: st.correct, wrong: st.wrong + 1 }));
-        setHistory(h => [...h, "wrong"]);
       }
     }, {
       continuous: true,
@@ -187,14 +194,13 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
 
   // Called once per scored attempt from the pronunciation coach.
   const handleCoachResult = (summary) => {
+    setAttempted(true);
     logDailyAnswer("grammar");
     if (summary.passed) {
       logSentenceAnswer();
       setStats(st => ({ correct: st.correct + 1, wrong: st.wrong }));
-      setHistory(h => [...h, "correct"]);
     } else {
       setStats(st => ({ correct: st.correct, wrong: st.wrong + 1 }));
-      setHistory(h => [...h, "wrong"]);
     }
   };
 
@@ -202,6 +208,7 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
     hasSpoken.current = false;
     setResult(null);
     setHeard("");
+    setAttempted(false);
     if (idx + 1 >= sentences.length) {
       setDone(true);
       return;
@@ -217,196 +224,95 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
     </Suspense>
   );
 
-  const header = (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)", boxShadow: "var(--shadow-sm)" }}>
-      <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: "var(--text)" }}><MicIcon /> Si setningen!</div>
-      <div style={{ width: 60 }} />
-    </div>
-  );
+  const nav = showWords ? <BottomNav screen={screen} showWords={showWords} onNav={onNav} /> : null;
+  const frame = { title: "Si setningen!", icon: <MicIcon />, onBack, bottomNav: nav };
 
   if (loading) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      {header}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32, textAlign: "center" }}>
-        <div style={{ fontSize: 32, opacity: 0.4 }}>
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--cream)" strokeWidth="2">
-            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="16" y2="12"/><line x1="3" y1="18" x2="19" y2="18"/>
-          </svg>
-        </div>
-        <div style={{ fontSize: 15, color: "var(--text-subtle)" }}>Genererer setninger fra ordbanken din…</div>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+    <ExerciseFrame {...frame}>
+      <div role="status"><EmptyState icon="📝" message="Genererer setninger fra ordbanken din…" /></div>
+    </ExerciseFrame>
   );
 
-  if (error) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      {header}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32, textAlign: "center" }}>
-        <div style={{ fontSize: 14, color: "var(--text-subtle)", lineHeight: 1.8 }}>
-          {error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør «Dagens fem gloser» for å lære dine første ord."
-            : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
-            : "Kunne ikke hente setninger. Prøv igjen."}
-        </div>
-        {(error === "parse" || error === "network") && (
-          <button onClick={retryFetch} style={{ background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--on-accent)", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 20px" }}>Prøv igjen</button>
-        )}
-        <button onClick={onBack} style={{ background: "rgba(230,211,168,0.1)", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 12, color: "var(--cream)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 20px" }}>← Tilbake</button>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
-  );
+  if (error) {
+    const canRetry = error === "parse" || error === "network";
+    return (
+      <ExerciseFrame {...frame} primary={canRetry ? { label: BUTTON_TEXT.tryAgain, onClick: retryFetch } : { label: BUTTON_TEXT.back, onClick: onBack }}>
+        <EmptyState message={error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør «Dagens fem gloser» for å lære dine første ord."
+          : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
+          : "Kunne ikke hente setninger. Prøv igjen."} />
+      </ExerciseFrame>
+    );
+  }
 
   if (done) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      {header}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, textAlign: "center", gap: 20 }}>
-        <div style={{ fontSize: 48 }}>🗣️</div>
-        <div style={{ fontSize: 22, fontWeight: 600, color: "var(--text)" }}>Bra jobba!</div>
-        <div style={{ display: "flex", gap: 16 }}>
-          <div style={{ background: "rgba(0,184,148,0.10)", border: "1px solid rgba(0,184,148,0.35)", borderRadius: 16, padding: "18px 24px", textAlign: "center", minWidth: 90 }}>
-            <div style={{ fontSize: 26, fontWeight: 700, color: "var(--color-success)" }}>{stats.correct}</div>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1, marginTop: 4 }}>Riktige</div>
-          </div>
-          <div style={{ background: "rgba(225,112,85,0.08)", border: "1px solid rgba(225,112,85,0.3)", borderRadius: 16, padding: "18px 24px", textAlign: "center", minWidth: 90 }}>
-            <div style={{ fontSize: 26, fontWeight: 700, color: "var(--color-error)" }}>{stats.wrong}</div>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1, marginTop: 4 }}>Feil</div>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-          {history.map((h, i) => (
-            <div key={i} style={{ width: 10, height: 10, borderRadius: "50%", background: h === "correct" ? "var(--color-success)" : "var(--color-error)" }} />
-          ))}
-        </div>
-        <button onClick={() => setShowWeak(true)} style={{ minHeight: 56, padding: "0 24px", borderRadius: 14, background: "var(--bg)", color: "var(--text)", border: "1.5px solid var(--border)", fontFamily: "var(--font-body)", fontSize: 16, cursor: "pointer" }}>📊 Se svake lyder</button>
-        <button onClick={onBack} className="btn-shine"
-          style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "600", fontSize: 15, padding: "14px 40px", cursor: "pointer", marginTop: 8 }}>
-          Tilbake til hjem
-        </button>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+    <ExerciseFrame {...frame} confirmExit={false}>
+      <ResultScreen icon="🗣️"
+        stats={[{ label: RESULT_TEXT.correct, value: stats.correct, tone: "success" }, { label: RESULT_TEXT.wrong, value: stats.wrong, tone: "error" }]}
+        primary={{ label: BUTTON_TEXT.finish, onClick: onBack }}
+        secondary={{ label: "📊 Se svake lyder", onClick: () => setShowWeak(true) }} />
+    </ExerciseFrame>
   );
 
+  const isLast = idx >= sentences.length - 1;
+  // The coach brings its own buttons; the fixed row is only for the Web Speech fallback.
+  const primary = !coachDown ? undefined
+    : result === "correct" ? { label: isLast ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next }
+    : {
+      label: isListening ? <><PulsingDot /> Hører på deg...</> : result === "incorrect" ? "🎙 Prøv igjen" : "🎙 Si setningen",
+      onClick: handleListen,
+      disabled: isListening,
+    };
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)", boxShadow: "var(--shadow-sm)" }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: "var(--text)" }}><MicIcon /> Si setningen!</div>
-        <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1 }}>{idx + 1}/{sentences.length}</div>
-      </div>
-
-      <div style={{ height: 3, background: "var(--border)" }}>
-        <div style={{ height: "100%", background: "var(--cream)", width: `${((idx + 1) / sentences.length) * 100}%`, transition: "width 0.3s" }} />
-      </div>
-
-      <div style={{ flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", alignItems: "center", padding: "24px 20px", gap: 20 }}>
-        <div style={{ fontSize: 10, color: "var(--text-muted)", letterSpacing: 2 }}>
-          Si denne setningen på fransk
+    <ExerciseFrame {...frame} instruction={instruction("saySentence")} primary={primary}
+      progress={{ done: idx + (attempted ? 1 : 0), total: sentences.length }} answered={idx + (attempted ? 1 : 0)}>
+      <PromptCard>
+        <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text-subtle)", lineHeight: "var(--ex-line)" }}>{current?.no}</div>
+        <SpeakableWord text={current?.fr} speak={speak} rate={0.8}>
+          <span style={{ fontSize: "calc(var(--ex-instruction-size) * 1.4)", lineHeight: 1.4, fontFamily: "var(--font-display)", fontStyle: "italic" }}>{current?.fr}</span>
+        </SpeakableWord>
+        <div style={{ display: "flex", gap: 12, width: "100%", marginTop: 8 }}>
+          <GhostButton onClick={() => speak(current.fr, 0.8)} style={{ flex: 1, border: `1.5px solid ${speaking ? "var(--cream)" : "var(--border)"}` }}>🔊 Hør</GhostButton>
+          <GhostButton onClick={() => speak(current.fr, 0.4)} style={{ flex: 1 }}>🐢 Sakte</GhostButton>
         </div>
+      </PromptCard>
 
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 20, padding: "28px 32px", textAlign: "center", width: "100%", maxWidth: 360, boxShadow: "var(--shadow-md)" }}>
-          <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 6 }}>{current?.no}</div>
-          <div style={{ fontSize: 24, color: "var(--text)", fontFamily: "var(--font-display)", fontStyle: "italic", lineHeight: 1.4, marginBottom: 18 }}>{current?.fr}</div>
-          <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-            <button onClick={() => speak(current.fr, 0.8)} title="Hør setningen"
-              style={{ background: speaking ? "rgba(230,211,168,0.08)" : "var(--bg)", border: `1.5px solid ${speaking ? "var(--cream)" : "var(--border)"}`, borderRadius: 12, padding: "10px 16px", cursor: "pointer", fontSize: 13, color: "var(--text)", fontFamily: "var(--font-body)", fontWeight: 500 }}>
-              🔊 Hør
-            </button>
-            <button onClick={() => speak(current.fr, 0.4)} title="Sakte"
-              style={{ background: "var(--bg)", border: "1.5px solid var(--border)", borderRadius: 12, padding: "10px 16px", cursor: "pointer", fontSize: 13, color: "var(--text)", fontFamily: "var(--font-body)", fontWeight: 500 }}>
-              🐢 Sakte
-            </button>
-          </div>
-        </div>
-
-        {!coachDown ? (
-          <Suspense fallback={<div style={{ color: "var(--text-subtle)", padding: 20 }}>Laster …</div>}>
-            <PronunciationCoach key={idx} referenceText={current.fr} kind="sentence" onUnavailable={setCoachDown}
-              onResult={handleCoachResult} onNext={next} nextLabel={idx >= sentences.length - 1 ? "Ferdig 🎉" : "Neste setning →"} />
-          </Suspense>
-        ) : (<>
+      {!coachDown ? (
+        <Suspense fallback={<div style={{ color: "var(--text-subtle)", padding: 20 }}>Laster …</div>}>
+          <PronunciationCoach key={idx} referenceText={current.fr} kind="sentence" onUnavailable={setCoachDown}
+            onResult={handleCoachResult} onNext={next} nextLabel={isLast ? "Ferdig 🎉" : "Neste setning →"} />
+        </Suspense>
+      ) : (<>
         <PronunciationFallback reason={coachDown} onRetry={() => setCoachDown(null)} />
-        {/* Feedback */}
         {result === "correct" && (
-          <div style={{ background: "rgba(34,197,94,0.12)", border: "1.5px solid rgba(34,197,94,0.4)", borderRadius: 14, padding: "14px 24px", textAlign: "center", width: "100%", maxWidth: 360 }}>
-            <div style={{ fontSize: 22, marginBottom: 4 }}>✅</div>
-            <div style={{ fontSize: 15, color: "var(--text)", fontWeight: 600 }}>Setningen ble gjenkjent</div>
-            {heard && <div style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 4 }}>Hørte: «{heard}»</div>}
+          <div ref={revealOnMount} style={{ width: "100%" }}>
+            <FeedbackBox kind="correct" title="Setningen ble gjenkjent" effectKey={idx}>
+              {heard && <div>Hørte: «<span lang={langCode}>{heard}</span>»</div>}
+            </FeedbackBox>
           </div>
         )}
         {result === "incorrect" && (
-          <div style={{ background: "rgba(239,68,68,0.1)", border: "1.5px solid rgba(239,68,68,0.35)", borderRadius: 14, padding: "16px 24px", textAlign: "center", width: "100%", maxWidth: 360 }}>
-            <div style={{ fontSize: 20, marginBottom: 6 }}>❌</div>
-            {heard
-              ? <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 8 }}>Hørte: «{heard}»</div>
-              : <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 8 }}>Ingenting ble fanget opp — si det litt høyere</div>
-            }
-            <div style={{ fontSize: 14, color: "var(--text)", marginBottom: 4, fontStyle: "italic" }}>{current?.fr}</div>
-            <div style={{ display: "flex", gap: 8, marginTop: 10, justifyContent: "center" }}>
-              <button onClick={() => speak(current.fr, 0.6)}
-                style={{ background: "none", border: "1px solid rgba(230,211,168,0.4)", borderRadius: 10, padding: "7px 14px", color: "var(--cream-deep)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)" }}>
-                🔊 Hør igjen
-              </button>
-              <button onClick={next}
-                style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 14px", color: "var(--text-subtle)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)" }}>
-                {idx >= sentences.length - 1 ? "Avslutt →" : "Gå videre →"}
-              </button>
-            </div>
+          <div ref={revealOnMount} style={{ width: "100%" }}>
+            <FeedbackBox kind="wrong" title="Setningen ble ikke gjenkjent" effectKey={idx}>
+              {heard
+                ? <div>Hørte: «<span lang={langCode}>{heard}</span>»</div>
+                : <div>Ingenting ble fanget opp — si det litt høyere</div>
+              }
+              <SpeakableWord text={current?.fr} speak={speak} rate={0.6} style={{ fontStyle: "italic" }} />
+              <div style={{ display: "flex", gap: 8, width: "100%", marginTop: 4 }}>
+                <GhostButton onClick={() => speak(current.fr, 0.6)} style={{ flex: 1 }}>🔊 Hør igjen</GhostButton>
+                <GhostButton onClick={next} style={{ flex: 1 }}>{isLast ? BUTTON_TEXT.seeResult : "Gå videre →"}</GhostButton>
+              </div>
+            </FeedbackBox>
           </div>
         )}
 
         {micError && !isListening && result !== "correct" && (
-          <div role="alert" style={{ fontSize: 13, color: "var(--text-subtle)", textAlign: "center", maxWidth: 360 }}>{micErrorText(micError)}</div>
+          <div role="alert" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", textAlign: "center" }}>{micErrorText(micError)}</div>
         )}
-
-        {/* Action buttons */}
-        {result === "correct" ? (
-          <button ref={revealOnMount} onClick={next} className="btn-shine"
-            style={{ background: "linear-gradient(135deg, #22c55e, #16a34a)", border: "none", borderRadius: 14, color: "white", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 16, padding: "16px 48px", cursor: "pointer", boxShadow: "0 4px 16px rgba(34,197,94,0.35)" }}>
-            {idx >= sentences.length - 1 ? "Ferdig 🎉" : "Neste setning →"}
-          </button>
-        ) : (
-          <button
-            onClick={handleListen}
-            disabled={isListening}
-            style={{
-              background: isListening
-                ? "rgba(46,107,230,0.15)"
-                : "var(--cream)",
-              border: isListening ? "2px solid var(--accent)" : "none",
-              borderRadius: 14,
-              color: isListening ? "var(--accent)" : "var(--bg)",
-              fontFamily: "var(--font-body)",
-              fontWeight: "600",
-              fontSize: 16,
-              padding: "16px 48px",
-              cursor: isListening ? "default" : "pointer",
-              boxShadow: isListening ? "none" : "0 4px 16px rgba(230,211,168,0.15)",
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-            }}>
-            {isListening ? (
-              <><PulsingDot /> Hører på deg...</>
-            ) : (
-              <>{result === "incorrect" ? "🎙 Prøv igjen" : "🎙 Si setningen"}</>
-            )}
-          </button>
-        )}
-        </>)}
-        <button onClick={() => setShowWeak(true)} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 15, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 48, padding: "0 12px" }}>📊 Svake lyder</button>
-
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-          {history.map((h, i) => (
-            <div key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: h === "correct" ? "var(--color-success)" : "var(--color-error)" }} />
-          ))}
-        </div>
-      </div>
-
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+      </>)}
+      <button onClick={() => setShowWeak(true)} className="ex-btn" style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: "var(--ex-small-size)", cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 48, padding: "0 12px" }}>📊 Svake lyder</button>
+    </ExerciseFrame>
   );
 }
 
@@ -417,7 +323,8 @@ function PulsingDot() {
       width: 10,
       height: 10,
       borderRadius: "50%",
-      background: "var(--accent)",
+      background: "currentColor",
+      marginRight: 8,
       animation: "pulse 1s ease-in-out infinite",
     }} />
   );

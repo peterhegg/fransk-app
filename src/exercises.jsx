@@ -32,7 +32,7 @@ export const SENTENCE_GRAMMAR_EXERCISES = [
   { id: "si-setningen",          label: "Si setningen!",         sub: "Hør og si hele setningen høyt",      Icon: IcoMicSvg },
   { id: "bygg-setningen",        label: "Bygg setningen",        sub: "Sett ordene i riktig rekkefølge",    Icon: IcoPen },
   { id: "historiediktat",        label: "Historiediktat",        sub: "Hør historien, fyll inn ordene",     Icon: IcoMicSvg },
-  { id: "tour-kommentar",        label: "Tour-kommentar",        sub: "Hør sykkelkommentar, svar på norsk", Icon: IcoMicSvg },
+  { id: "tour-kommentar",        label: "Tour-kommentar",        sub: "Hør sykkelkommentar, svar på norsk", Icon: IcoMicSvg, langs: ["fr"] },
 ];
 
 // ③ Spill — playful drilling

@@ -5,9 +5,13 @@ import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { ListeningSpeedControl } from "../components/AudioControls.jsx";
 import { useListeningSpeed } from "../hooks/useListeningSpeed.js";
-import { GameHeader, GameProgress, GameResult, LoadingState, OptionButton, AudioButton, Dock, PrimaryButton, GhostButton } from "../components/GameUI.jsx";
+import { OptionButton, AudioButton } from "../components/GameUI.jsx";
+import { ExerciseFrame, FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, useExitConfirm, instruction, FEEDBACK_TEXT, BUTTON_TEXT, EXIT_TEXT, GAME_EXIT_TEXT, GAME_TEXT, RESULT_TEXT } from "../components/frame/index.js";
+import { revealOnMount } from "../reveal.js";
 
 const ROUNDS = 8;
+// Nothing is logged before the round ends, so leaving loses it.
+const EXIT_ROUND = { title: EXIT_TEXT.title, body: GAME_EXIT_TEXT.body };
 
 function levelInstructions(level) {
   const l = level || "A1/A2";
@@ -91,10 +95,17 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
 
   const nav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
   const current = rounds[idx] || null;
+  const answered = phase === "play" ? idx + (selected !== null ? 1 : 0) : 0;
+  const [requestBack, exitDialog] = useExitConfirm(onBack, answered, true, EXIT_ROUND);
 
   const playAudio = useCallback(() => {
     if (current) speak(current.fr, rate);
   }, [current, speak, rate]);
+
+  // Declared first: the flag must be cleared before the auto-play effect reads it.
+  useEffect(() => {
+    hasSpokenRef.current = false;
+  }, [idx]);
 
   useEffect(() => {
     if (phase === "play" && current && !hasSpokenRef.current) {
@@ -103,10 +114,6 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- auto-play once per new round; hasSpokenRef gates repeats
   }, [phase, idx]);
-
-  useEffect(() => {
-    hasSpokenRef.current = false;
-  }, [idx]);
 
   const startOrd = () => {
     const pool = shuffle([...words, ...(grammarWords || [])]);
@@ -169,63 +176,61 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
     else { setPhase("mode"); }
   };
 
-  // ── Mode ──────────────────────────────────────────────────────────────────
-  if (phase === "mode") return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px", gap: 28 }}>
-        <div style={{ fontSize: 56 }}>🔊</div>
-        <div style={{ textAlign: "center" }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 32, fontWeight: 500, color: "var(--text)", letterSpacing: "-0.5px" }}>Lyttedetektiv</div>
-          <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 8, fontFamily: "var(--font-body)", lineHeight: 1.5 }}>
-            Hør fransklyden — velg riktig norsk.
-          </div>
-        </div>
-        {loadError && (
-          <div style={{ fontSize: 13, color: "var(--color-error)", fontFamily: "var(--font-body)", textAlign: "center" }}>
-            Nettverksfeil. Prøv igjen eller velg ord-modus.
-          </div>
-        )}
-        <div style={{ display: "flex", gap: 12, width: "100%", maxWidth: 320 }}>
-          <button onClick={startOrd} className="press" style={{ flex: 1, padding: "20px 12px", background: "rgba(251,191,36,0.12)", border: "2px solid var(--color-streak)", borderRadius: 18, cursor: "pointer", textAlign: "center" }}>
-            <div style={{ fontSize: 28, marginBottom: 8 }}>🎵</div>
-            <div style={{ fontSize: 15, fontWeight: 600, color: "var(--color-streak)", fontFamily: "var(--font-body)" }}>Ord</div>
-            <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 4, fontFamily: "var(--font-body)", lineHeight: 1.4 }}>Hør et ord,<br />velg norsk</div>
-          </button>
-          <button onClick={startSetning} disabled={!isOnline} className="press" style={{ flex: 1, padding: "20px 12px", background: isOnline ? "var(--color-info-bg)" : "var(--surface)", border: `2px solid ${isOnline ? "var(--color-info)" : "var(--border)"}`, borderRadius: 18, cursor: isOnline ? "pointer" : "not-allowed", textAlign: "center", opacity: isOnline ? 1 : 0.5 }}>
-            <div style={{ fontSize: 28, marginBottom: 8 }}>🎙️</div>
-            <div style={{ fontSize: 15, fontWeight: 600, color: "var(--color-info)", fontFamily: "var(--font-body)" }}>Setning</div>
-            <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 4, fontFamily: "var(--font-body)", lineHeight: 1.4 }}>Hør AI-setning,<br />velg norsk</div>
-          </button>
-        </div>
-        <button onClick={onBack} className="press" style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>Tilbake</button>
-      </div>
-      {nav}
-    </div>
+  const frame = (props, children) => (
+    <>
+      <ExerciseFrame title="Lyttedetektiv" onBack={requestBack} confirmExit={false} bottomNav={nav} {...props}>
+        {children}
+      </ExerciseFrame>
+      {exitDialog}
+    </>
   );
 
+  // ── Mode ──────────────────────────────────────────────────────────────────
+  if (phase === "mode") return frame({ instruction: instruction("listenChoose") }, <>
+    <div aria-hidden="true" style={{ fontSize: 56 }}>🔊</div>
+    {loadError && (
+      <div role="alert" style={{ fontSize: "var(--ex-small-size)", color: "var(--color-error)", textAlign: "center" }}>
+        Nettverksfeil. Prøv igjen eller velg ord-modus.
+      </div>
+    )}
+    <div style={{ display: "flex", gap: 12, width: "100%", maxWidth: 320 }}>
+      <button onClick={startOrd} className="press" style={{ flex: 1, padding: "20px 12px", background: "rgba(251,191,36,0.12)", border: "2px solid var(--color-streak)", borderRadius: 18, cursor: "pointer", textAlign: "center" }}>
+        <div aria-hidden="true" style={{ fontSize: 28, marginBottom: 8 }}>🎵</div>
+        <div style={{ fontSize: "var(--ex-body-size)", fontWeight: 600, color: "var(--color-streak)", fontFamily: "var(--font-body)" }}>Ord</div>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 4, fontFamily: "var(--font-body)", lineHeight: 1.4 }}>Hør et ord,<br />velg norsk</div>
+      </button>
+      <button onClick={startSetning} disabled={!isOnline} className="press" style={{ flex: 1, padding: "20px 12px", background: isOnline ? "var(--color-info-bg)" : "var(--surface)", border: `2px solid ${isOnline ? "var(--color-info)" : "var(--border)"}`, borderRadius: 18, cursor: isOnline ? "pointer" : "not-allowed", textAlign: "center", opacity: isOnline ? 1 : 0.5 }}>
+        <div aria-hidden="true" style={{ fontSize: 28, marginBottom: 8 }}>🎙️</div>
+        <div style={{ fontSize: "var(--ex-body-size)", fontWeight: 600, color: "var(--color-info)", fontFamily: "var(--font-body)" }}>Setning</div>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 4, fontFamily: "var(--font-body)", lineHeight: 1.4 }}>Hør AI-setning,<br />velg norsk</div>
+      </button>
+    </div>
+  </>);
+
   // ── Loading ───────────────────────────────────────────────────────────────
-  if (phase === "loading") return <LoadingState label="Lager setninger…" bottomNav={nav} />;
+  if (phase === "loading") return frame({}, <div role="status" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+    <div aria-hidden="true" style={{ width: 34, height: 34, border: "3px solid var(--border)", borderTopColor: "var(--cream)", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
+    <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Lager setninger…</div>
+  </div>);
 
   // ── Done ──────────────────────────────────────────────────────────────────
   if (phase === "done") {
     const pct = Math.round((score / rounds.length) * 100);
     const icon = pct >= 80 ? "🏅" : pct >= 50 ? "👍" : "🎧";
     const title = pct >= 80 ? "Utmerket lytting!" : pct >= 50 ? "Bra jobbet!" : "Øv mer på lytting!";
-    return (
-      <GameResult
+    return frame({ progress: { done: rounds.length, total: rounds.length } }, (
+      <ResultScreen
         icon={icon}
         title={title}
         stats={[
-          { label: "Riktige", value: score, tone: "success" },
-          { label: "Feil",    value: wrong, tone: "error" },
-          { label: "Prosent", value: `${pct}%`, tone: "accent" },
+          { label: RESULT_TEXT.correct, value: score, tone: "success" },
+          { label: RESULT_TEXT.wrong, value: wrong, tone: "error" },
+          { label: GAME_TEXT.percent, value: `${pct}%`, tone: "accent" },
         ]}
-        primary={{ label: "Spill igjen", onClick: () => restart(gameMode) }}
+        primary={{ label: BUTTON_TEXT.playAgain, onClick: () => restart(gameMode) }}
         secondary={{ label: "Bytt modus", onClick: () => { setPhase("mode"); setLoadError(false); setIdx(0); setScore(0); setWrong(0); setSelected(null); lockedRef.current = false; } }}
-        tertiary={{ label: "Hjem", onClick: onBack }}
-        bottomNav={nav}
       />
-    );
+    ));
   }
 
   // ── Play ──────────────────────────────────────────────────────────────────
@@ -240,67 +245,48 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
     return "disabled";
   };
 
-  return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", paddingBottom: 188 }}>
-      <GameHeader
-        onBack={onBack}
-        backLabel="Avslutt"
-        title={gameMode === "ord" ? "♪ Ord" : "🎙 Setning"}
-        right={<span style={{ fontSize: 13, color: "var(--color-success)", fontFamily: "var(--font-body)", fontWeight: 600 }}>{score}/{rounds.length}</span>}
-      />
+  return frame({
+    title: gameMode === "ord" ? "Ord" : "Setning",
+    icon: gameMode === "ord" ? "♪" : "🎙",
+    right: <span aria-label={`${score} riktige av ${rounds.length}`} style={{ fontSize: "var(--ex-small-size)", color: "var(--fb-correct)", fontWeight: 700 }}>{score}/{rounds.length}</span>,
+    progress: { done: answered, total: rounds.length },
+    instruction: instruction("listenChoose"),
+    primary: showFeedback ? { label: idx + 1 >= rounds.length ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: handleNext, enter: true } : null,
+  }, <>
+    <AudioButton
+      playing={speaking}
+      onClick={playAudio}
+      onSlow={() => current && speak(current.fr, 0.45)}
+    />
+    <ListeningSpeedControl speed={speed} onChange={setSpeed} large />
 
-      <GameProgress total={rounds.length} current={idx} />
-
-      {/* Audio card */}
-      <div style={{ padding: "0 20px 20px" }}>
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 24, padding: "20px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-          <div style={{ fontSize: 12, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 1.5, fontFamily: "var(--font-body)" }}>
-            Hva sier de?
-          </div>
-          <AudioButton
-            playing={speaking}
-            onClick={playAudio}
-            onSlow={() => current && speak(current.fr, 0.45)}
-          />
-          <ListeningSpeedControl speed={speed} onChange={setSpeed} />
-          {showFeedback && (
-            <div style={{ fontSize: 13, color: isCorrect ? "var(--color-success)" : "var(--color-error)", fontFamily: "var(--font-body)", fontWeight: 500, textAlign: "center" }}>
-              {current.fr}
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Options */}
-      <div style={{
-        padding: "0 20px",
-        display: isSentenceMode ? "flex" : "grid",
-        flexDirection: "column",
-        gridTemplateColumns: isSentenceMode ? undefined : "1fr 1fr",
-        gap: 10,
-      }}>
-        {current?.options.map(opt => (
-          <OptionButton
-            key={opt}
-            state={optionState(opt)}
-            onClick={() => !showFeedback && handleAnswer(opt)}
-            align={isSentenceMode ? "left" : "center"}
-            style={{ fontSize: opt.length > 30 ? 12 : opt.length > 15 ? 13 : 15 }}
-          >
-            {opt}
-          </OptionButton>
-        ))}
-      </div>
-
-      {showFeedback && (
-        <Dock>
-          <PrimaryButton onClick={handleNext} style={{ flex: 1 }}>
-            {idx + 1 >= rounds.length ? "Se resultat" : "Neste →"}
-          </PrimaryButton>
-        </Dock>
-      )}
-
-      {nav}
+    <div style={{
+      width: "100%",
+      display: isSentenceMode ? "flex" : "grid",
+      flexDirection: "column",
+      gridTemplateColumns: isSentenceMode ? undefined : "1fr 1fr",
+      gap: 10,
+    }}>
+      {current?.options.map(opt => (
+        <OptionButton
+          key={opt}
+          state={optionState(opt)}
+          onClick={() => !showFeedback && handleAnswer(opt)}
+          align={isSentenceMode ? "left" : "center"}
+          style={{ fontSize: "var(--ex-body-size)", minHeight: "var(--ex-touch)", overflowWrap: "anywhere" }}
+        >
+          {opt}
+        </OptionButton>
+      ))}
     </div>
-  );
+
+    {showFeedback && (
+      <div ref={revealOnMount} style={{ width: "100%" }}>
+        <FeedbackBox kind={isCorrect ? "correct" : "wrong"} effectKey={idx}>
+          <SpeakableWord text={current.fr} speak={(text) => speak(text, rate)} />
+          {!isCorrect && <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>{current.correct}</AnswerLine>}
+        </FeedbackBox>
+      </div>
+    )}
+  </>);
 }

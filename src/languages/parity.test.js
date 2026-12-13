@@ -40,7 +40,8 @@ export const OPTIONAL = {
 const SHARED_GOALS = ["core", "everyday", "tdf"];
 const MODE_IMAGE_KEYS = ["dagens-glose", "glose", "dagens-grammatikk", "grammatikk-ovelse", "teksthjelp", "fri"];
 // Exercises that exist in only some languages, on purpose.
-const LANGUAGE_ONLY = { intervju: ["fr"] };
+// tour-kommentar: the commentator lines are hand-written French only.
+const LANGUAGE_ONLY = { intervju: ["fr"], "tour-kommentar": ["fr"] };
 
 describe.each(langs)("språkfil %s", (id, L) => {
   it("har alle påkrevde felt med riktig type", () => {
@@ -161,9 +162,9 @@ describe("én felles kode for alle språk", () => {
     "components/StreakTaptModal.jsx": 1, "components/WordDetailModal.jsx": 1,
     "screens/ChatScreen.jsx": 5, "screens/DagensRettelseScreen.jsx": 7,
     "screens/FormExerciseScreen.jsx": 1, "screens/GrammatikkTeoriScreen.jsx": 22, "screens/InterviewScreen.jsx": 2,
-    "screens/KryssordScreen.jsx": 1, "screens/LyttedetektivScreen.jsx": 1, "screens/MemoryMatchScreen.jsx": 1,
-    "screens/SaySentenceScreen.jsx": 5, "screens/SayWordScreen.jsx": 1,
-    "screens/TidspressScreen.jsx": 3, "screens/TourKommentarScreen.jsx": 1, "screens/VoiceScreen.jsx": 1,
+    "screens/KryssordScreen.jsx": 1, 
+    
+    "screens/VoiceScreen.jsx": 1,
     "screens/WordsScreen.jsx": 2,
   };
   const countFrench = (f) => read(f).split("\n")

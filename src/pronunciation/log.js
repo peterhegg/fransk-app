@@ -1,7 +1,8 @@
 // Per-word and per-sound pronunciation history in localStorage. The key starts
 // with "fransk-" so it travels with backups, and storage-namespace.js isolates
 // it per language automatically.
-import { collectSoundSamples, SOUNDS } from "./sounds.js";
+import { collectSoundSamples, soundsFor } from "./sounds.js";
+import { activeLocale } from "./locale.js";
 
 export const LOG_KEY = "fransk-pronunciation-log";
 const MAX_ATTEMPTS = 100;
@@ -64,9 +65,11 @@ export function logAttempt(attempt) {
 const avg = (a) => a.reduce((s, x) => s + x, 0) / a.length;
 
 // Top-N weakest sounds, worst first: deficit scaled by how much evidence there is.
-export function weakSounds(log, limit = 5) {
+export function weakSounds(log, limit = 5, locale = activeLocale()) {
+  // Only the language's own categories: another language's ids never show.
+  const set = soundsFor(locale);
   return Object.entries(log.sounds)
-    .filter(([id, s]) => SOUNDS[id] && s && s.n >= MIN_SAMPLES && Array.isArray(s.recent) && s.recent.length)
+    .filter(([id, s]) => Object.hasOwn(set, id) && s && s.n >= MIN_SAMPLES && Array.isArray(s.recent) && s.recent.length)
     .map(([id, s]) => ({ id, n: s.n, avg: Math.round(avg(s.recent)) }))
     .filter(s => s.avg < WEAK_BELOW)
     .sort((a, b) => (100 - b.avg) * Math.min(b.n, 6) - (100 - a.avg) * Math.min(a.n, 6))

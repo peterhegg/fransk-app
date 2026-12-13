@@ -1,13 +1,14 @@
 // Calls the Worker's /pronounce (Azure scoring) and /pronounce/coach (Claude) routes.
 import { proxyFetch } from "../api.js";
 import { bytesToBase64 } from "./wav.js";
+import { activeLocale, DEFAULT_LOCALE } from "./locale.js";
 
 export class PronounceError extends Error {
   constructor(code, status) { super(code); this.code = code; this.status = status; }
 }
 
 // Errors that mean "scoring is not available right now" → use the old Web Speech flow.
-const FALLBACK_CODES = new Set(["azure_unconfigured", "azure_daily_limit", "azure_monthly_limit", "azure_error", "network", "too_large"]);
+const FALLBACK_CODES = new Set(["azure_unconfigured", "azure_daily_limit", "azure_monthly_limit", "azure_error", "network", "too_large", "language_unsupported"]);
 export const shouldFallBack = (code) => FALLBACK_CODES.has(code);
 
 // `onDiagnostics` (optional) switches on the Worker's debug mode and receives one
@@ -17,6 +18,7 @@ export async function assessPronunciation({ wav, referenceText, signal, onDiagno
   const debug = typeof onDiagnostics === "function";
   const startedAt = Date.now();
   const audio = bytesToBase64(wav);
+  const language = activeLocale();
   const report = (httpStatus, code, data) => {
     if (!debug) return;
     try {
@@ -33,7 +35,7 @@ export async function assessPronunciation({ wav, referenceText, signal, onDiagno
 
   let res;
   try {
-    res = await proxyFetch(debug ? { referenceText, audio, debug: true } : { referenceText, audio }, { path: "/pronounce", signal, timeoutMs: 28000 });
+    res = await proxyFetch(debug ? { referenceText, audio, language, debug: true } : { referenceText, audio, language }, { path: "/pronounce", signal, timeoutMs: 28000 });
   } catch (e) {
     // Only the caller's own abort (unmount) is passed on; a timeout is a network failure.
     if (signal?.aborted) throw e;
@@ -42,6 +44,12 @@ export async function assessPronunciation({ wav, referenceText, signal, onDiagno
   }
   let data = null;
   try { data = await res.json(); } catch {}
+  // A Worker that predates `language` scores everything as French. It does not
+  // echo the language back, so its verdict on another language is thrown away.
+  if (language !== DEFAULT_LOCALE && data?.language !== language && (data?.ok || data?.code === "no_speech")) {
+    report(res.status, "language_unsupported", data);
+    throw new PronounceError("language_unsupported", res.status);
+  }
   if (!res.ok || !data?.ok || !Array.isArray(data.words)) {
     // A reply without a `code` did not come from the /pronounce route (e.g. the
     // Worker has not been redeployed yet) → treat as unavailable so the UI falls back.
@@ -52,6 +60,7 @@ export async function assessPronunciation({ wav, referenceText, signal, onDiagno
     throw err;
   }
   report(res.status, null, data);
+  delete data.language; // only used for the check above
   if (data.debug) delete data.debug; // diagnostics only; keep the result shape unchanged
   return data;
 }
@@ -65,7 +74,7 @@ export async function fetchCoaching({ referenceText, words, level, signal, onDia
   };
   try {
     // Only the level goes along: no name or other profile data.
-    const res = await proxyFetch({ referenceText, words, level: typeof level === "string" ? level : undefined }, { path: "/pronounce/coach", signal, timeoutMs: 20000 });
+    const res = await proxyFetch({ referenceText, words, level: typeof level === "string" ? level : undefined, language: activeLocale() }, { path: "/pronounce/coach", signal, timeoutMs: 20000 });
     if (!res.ok) { report(res.status, 0); return null; }
     const data = await res.json();
     const ok = Array.isArray(data?.tips);

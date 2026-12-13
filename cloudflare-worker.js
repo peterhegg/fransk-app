@@ -32,6 +32,23 @@ const AZURE_DAILY_CALLS = 400;
 const AZURE_MONTHLY_SECONDS = 4.5 * 3600;
 const AZURE_TIMEOUT_MS = 12000;             // x2 attempts stays under the client's 28 s timeout
 
+// Allowed `language` values on /pronounce and /pronounce/coach → Azure locale.
+// Azure Pronunciation Assessment has no de-CH model, so Swiss German is scored
+// as de-DE. An absent value means French (app builds that predate the field).
+const DEFAULT_PRONOUNCE_LANGUAGE = "fr-FR";
+const AZURE_LOCALES = { "fr-FR": "fr-FR", "de-CH": "de-DE" };
+
+// The allowlisted language, or null for anything else. Rejecting unknown values
+// is safer than falling back to French: that would spend Azure quota and hand
+// back scores for the wrong language.
+function pronounceLanguage(body) {
+  const value = body?.language === undefined ? DEFAULT_PRONOUNCE_LANGUAGE : body.language;
+  return typeof value === "string" && Object.hasOwn(AZURE_LOCALES, value) ? value : null;
+}
+
+// Swiss Standard German never uses ß, whatever Azure or Claude send back.
+const swissSpelling = (text) => text.replace(/ß/g, "ss").replace(/ẞ/g, "SS");
+
 const VOICE_SYSTEM = `Tu es un partenaire de conversation française chaleureux et encourageant.
 Mène une conversation naturelle et fluide entièrement en français.
 Garde tes réponses à 2-4 phrases pour que la conversation reste dynamique.
@@ -381,9 +398,9 @@ function normalizeAssessment(data, durationSec) {
 }
 
 // `meta` (optional) receives the number of attempts made.
-async function callAzure(env, wavBytes, referenceText, overrides, meta = {}, mode = "conversation") {
+async function callAzure(env, locale, wavBytes, referenceText, overrides, meta = {}, mode = "conversation") {
   meta.attempts = 0;
-  const url = `https://${env.AZURE_SPEECH_REGION}.stt.speech.microsoft.com/speech/recognition/${mode}/cognitiveservices/v1?language=fr-FR&format=detailed`;
+  const url = `https://${env.AZURE_SPEECH_REGION}.stt.speech.microsoft.com/speech/recognition/${mode}/cognitiveservices/v1?language=${locale}&format=detailed`;
   const attempt = () => (meta.attempts++, fetch(url, {
     method: "POST",
     headers: {
@@ -476,18 +493,25 @@ const DEBUG_PROBES = [
 
 async function handlePronounce(body, env, corsHeaders) {
   const startedAt = Date.now();
+  const language = pronounceLanguage(body);
+  const locale = language && AZURE_LOCALES[language];
   const dbg = body?.debug === true
-    ? { version: 1, sent: { language: "fr-FR", region: null, ...ASSESSMENT_PARAMS }, azure: null, probes: [], audio: null }
+    ? { version: 1, sent: { language: locale, region: null, ...ASSESSMENT_PARAMS }, azure: null, probes: [], audio: null }
     : null;
   const reply = (payload, status, extra) => {
     if (dbg) dbg.workerMs = Date.now() - startedAt;
-    return jsonResponse(dbg ? { ...payload, debug: dbg } : payload, status, corsHeaders, extra);
+    // Non-French replies name the language, so the app can tell that this Worker
+    // really scored in it. French replies are unchanged.
+    const tagged = language && language !== DEFAULT_PRONOUNCE_LANGUAGE ? { ...payload, language } : payload;
+    return jsonResponse(dbg ? { ...tagged, debug: dbg } : tagged, status, corsHeaders, extra);
   };
   const err = (status, code, msg, extra) => reply({ error: msg, code }, status, extra);
 
   if (!env.AZURE_SPEECH_KEY || !/^[a-z0-9]{3,30}$/.test(env.AZURE_SPEECH_REGION || "")) {
     return err(503, "azure_unconfigured", "Pronunciation scoring is not configured");
   }
+
+  if (!language) return err(400, "bad_request", "Unsupported language");
 
   const referenceText = typeof body?.referenceText === "string" ? body.referenceText.trim() : "";
   if (!referenceText || referenceText.length > MAX_REFERENCE_CHARS) {
@@ -520,8 +544,8 @@ async function handlePronounce(body, env, corsHeaders) {
   const azureStarted = Date.now();
   try {
     res = isSingleWord(referenceText)
-      ? await callAzure(env, wav, referenceText, SCORE_AGAINST_REFERENCE, meta, "interactive")
-      : await callAzure(env, wav, referenceText, undefined, meta);
+      ? await callAzure(env, locale, wav, referenceText, SCORE_AGAINST_REFERENCE, meta, "interactive")
+      : await callAzure(env, locale, wav, referenceText, undefined, meta);
   } catch (e) {
     if (dbg) dbg.azure = { status: null, ms: Date.now() - azureStarted, attempts: meta.attempts, failure: String(e?.name || "error").slice(0, 40) };
     return err(502, "azure_error", "Service unavailable");
@@ -538,7 +562,7 @@ async function handlePronounce(body, env, corsHeaders) {
     for (const probe of DEBUG_PROBES) {
       const t = Date.now();
       let r = null;
-      try { r = await callAzure(env, wav, referenceText, probe.overrides); } catch {}
+      try { r = await callAzure(env, locale, wav, referenceText, probe.overrides); } catch {}
       dbg.probes.push({ label: probe.label, status: r ? r.status : null, ms: Date.now() - t });
       if (r?.ok) { res = r; dbg.usedProbe = probe.label; dbg.accepted = probe.accepted; break; }
     }
@@ -568,7 +592,7 @@ async function handlePronounce(body, env, corsHeaders) {
   if (!isSingleWord(referenceText) && missedEverything(data)) {
     // One retry, scored against the reference. Counted like any call.
     let retry = null;
-    try { retry = await callAzure(env, wav, referenceText, SCORE_AGAINST_REFERENCE, {}, "interactive"); } catch {}
+    try { retry = await callAzure(env, locale, wav, referenceText, SCORE_AGAINST_REFERENCE, {}, "interactive"); } catch {}
     await addAzureUsage(env, usage, 1, retry?.ok ? info.durationSec : 0);
     const retried = retry?.ok ? await retry.json().catch(() => null) : null;
     if (dbg) dbg.retryWithoutMiscue = { status: retry ? retry.status : null, used: !!retried && !missedEverything(retried) };
@@ -583,6 +607,10 @@ async function handlePronounce(body, env, corsHeaders) {
   }
   const result = normalizeAssessment(data, info.durationSec);
   if (!result) return err(502, "azure_error", "Unexpected upstream response");
+  if (language === "de-CH") {
+    result.recognized = swissSpelling(result.recognized);
+    for (const w of result.words) w.word = swissSpelling(w.word);
+  }
   return reply({ ok: true, ...result }, 200);
 }
 
@@ -618,6 +646,21 @@ Regler:
 - Aldri råd om trykk, betoning eller stavelser.
 - Nivå A1: helt enkle ord. Høyere nivå: litt mer presist.`;
 
+const COACH_SYSTEM_DE = `Du er uttalecoach for en norsk elev som lærer sveitsisk standardtysk (Schweizer Hochdeutsch). Eleven har dysleksi.
+Du får ord med lav score fra en uttalemåler, og for hvert ord lydene (fonemer) med score 0-100.
+Gi ETT kort råd per ord, på norsk, om den svakeste lyden i ordet.
+
+Regler:
+- Bare snakk om lyder som står i dataene med lav score. Ikke gjett andre feil.
+- Maks 12 ord per råd. Én setning. Ingen innledning, ingen oppsummering.
+- Målet er sveitsisk standardtysk, ikke sveitsertysk dialekt. Skriv tyske ord med «ss», aldri «ß».
+- Bruk lydlikheter fra norsk: ü = norsk y, ö = norsk ø, u = o i «sol», z = ts, ei = ai, ie = lang i, eu = åy, sch = sj, sp/st først i ordet = sjp/sjt, ch etter i/e = kj i «kjole», b/d/g til slutt = p/t/k.
+- Ingen fagord, ingen IPA-tegn.
+- Aldri råd om trykk, betoning eller stavelser.
+- Nivå A1: helt enkle ord. Høyere nivå: litt mer presist.`;
+
+const COACH_SYSTEMS = { "fr-FR": COACH_SYSTEM, "de-CH": COACH_SYSTEM_DE };
+
 const COACH_SCHEMA = {
   type: "object",
   properties: {
@@ -638,7 +681,9 @@ const COACH_SCHEMA = {
 async function handleCoach(body, env, ctx, corsHeaders) {
   const referenceText = typeof body?.referenceText === "string" ? body.referenceText.trim().slice(0, MAX_REFERENCE_CHARS) : "";
   const words = Array.isArray(body?.words) ? body.words.slice(0, 30).filter(w => w && typeof w.word === "string") : [];
-  if (!referenceText || !words.length) return jsonResponse({ error: "Bad Request" }, 400, corsHeaders);
+  const language = pronounceLanguage(body);
+  if (!language || !referenceText || !words.length) return jsonResponse({ error: "Bad Request" }, 400, corsHeaders);
+  const system = COACH_SYSTEMS[language];
   const level = typeof body.level === "string" && /^[ABC][12](\/[ABC][12])?$/.test(body.level) ? body.level : "A1/A2";
   const budget = coachTipBudget(level);
 
@@ -661,7 +706,7 @@ async function handleCoach(body, env, ctx, corsHeaders) {
   const payload = {
     model: COACH_MODEL,
     max_tokens: 200,
-    system: COACH_SYSTEM,
+    system,
     messages: [{ role: "user", content: `Nivå: ${level}. Maks ${budget} råd.\nReferanse: ${referenceText}\nSvake ord:\n${lines}` }],
   };
   let response;
@@ -670,7 +715,7 @@ async function handleCoach(body, env, ctx, corsHeaders) {
     // parameter (400), retry once without it and rely on the tolerant parser below.
     response = await callAnthropic(env, { ...payload, output_config: { format: { type: "json_schema", schema: COACH_SCHEMA } } });
     if (response.status === 400) {
-      response = await callAnthropic(env, { ...payload, system: `${COACH_SYSTEM}\nSvar KUN med JSON: {"tips":[{"word":"ordet","tip":"rådet"}]}` });
+      response = await callAnthropic(env, { ...payload, system: `${system}\nSvar KUN med JSON: {"tips":[{"word":"ordet","tip":"rådet"}]}` });
     }
   } catch {
     return jsonResponse({ error: "Service unavailable" }, 502, corsHeaders);
@@ -693,8 +738,9 @@ async function handleCoach(body, env, ctx, corsHeaders) {
       tips = (Array.isArray(parsed.tips) ? parsed.tips : [])
         .filter(t => t && typeof t.tip === "string")
         .map(t => {
-          const word = String(t.word || t.focus || "").slice(0, 40);
-          const tip = clampCoachTip(t.tip.slice(0, 300));
+          let word = String(t.word || t.focus || "").slice(0, 40);
+          let tip = clampCoachTip(t.tip.slice(0, 300));
+          if (language === "de-CH") { word = swissSpelling(word); tip = swissSpelling(tip); }
           return { word, focus: word, tip }; // `focus` kept for older app builds
         })
         .filter(t => t.tip && !COACH_STRESS_ADVICE.test(t.tip))
