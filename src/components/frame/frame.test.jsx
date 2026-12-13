@@ -436,3 +436,35 @@ describe("game shell, part 2", () => {
     expect(container.textContent).toContain(EMPTY_TEXT.none);
   });
 });
+
+describe("Enter moves on", () => {
+  const pressEnter = () => act(() => { document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+  const card = { id: 1, fr: "la pomme", no: "eple" };
+  const props = { title: "Gloseøvelse", icon: "◈", emptyMsg: "", queue: [card, { id: 2, fr: "le chat", no: "katt" }], card, input: "eple", setInput: () => {},
+    checked: false, result: "", stats: { correct: 0, wrong: 0 }, history: [], options: [], mode: "text", onBack: () => {},
+    speak: () => {}, screen: "x", showWords: false, onNav: () => {} };
+
+  it("goes to the next card once the answer is shown, once per press", () => {
+    const onNext = vi.fn(), onSubmit = vi.fn();
+    render(<QuizExerciseScreen {...props} onNext={onNext} onSubmit={onSubmit} checked result="correct" stats={{ correct: 1, wrong: 0 }} />);
+    pressEnter();
+    expect(onNext).toHaveBeenCalledTimes(1);
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("does not check an answer from the page (only the field submits)", () => {
+    const onNext = vi.fn(), onSubmit = vi.fn();
+    render(<QuizExerciseScreen {...props} onNext={onNext} onSubmit={onSubmit} />);
+    pressEnter();
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+
+  it("is ignored while a dialog is open", () => {
+    const onNext = vi.fn();
+    render(<QuizExerciseScreen {...props} onNext={onNext} onSubmit={() => {}} checked result="correct" stats={{ correct: 1, wrong: 0 }} />);
+    click("Tilbake");
+    pressEnter();
+    expect(onNext).not.toHaveBeenCalled();
+  });
+});

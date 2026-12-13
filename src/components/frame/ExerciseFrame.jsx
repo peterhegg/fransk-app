@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import ProgressBar from "./ProgressBar.jsx";
 import { useBackHandler } from "./backGuard.js";
 import ExitConfirm from "./ExitConfirm.jsx";
@@ -39,7 +39,22 @@ export function useExitConfirm(onBack, answered, enabled = true, text = null) {
 // Fixed button row at the bottom (Peter's decision 17): «Sjekk svar», «Neste» and
 // «Se resultat» sit on the same spot in every state, so the thumb can rest there.
 // primary: { label, onClick, disabled } or null (keeps the space, no jump).
+// primary.enter: the Enter key also presses it (used for «Neste»/«Se resultat»
+// once the answer is shown; focus is on the page, not in a field or on a button).
 export function ActionBar({ primary }) {
+  const latest = useRef(primary);
+  useEffect(() => { latest.current = primary; });
+  useEffect(() => {
+    const onKey = (e) => {
+      const p = latest.current;
+      if (e.key !== "Enter" || e.repeat || !p?.enter || p.disabled || e.target !== document.body) return;
+      if (document.querySelector("[role=dialog], [role=alertdialog]")) return;
+      e.preventDefault();
+      p.onClick();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <div data-action-bar style={{ flexShrink: 0, width: "100%", display: "flex", justifyContent: "center", padding: "10px 16px calc(12px + env(safe-area-inset-bottom, 0px))", borderTop: "1px solid var(--border)", background: "var(--app-bg)" }}>
       <div style={{ width: "100%", maxWidth: "var(--ex-max-width)", minHeight: "var(--ex-touch)" }}>

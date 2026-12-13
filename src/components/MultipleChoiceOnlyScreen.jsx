@@ -154,7 +154,7 @@ export default function MultipleChoiceOnlyScreen({
   return (
   <>
     <ExerciseFrame {...frameProps} progress={{ done: round.done, total }} answered={history.length} instruction={instruction("chooseTranslation")}
-      primary={checked ? { label: isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next } : { label: BUTTON_TEXT.check, onClick: submit, disabled: !selected }}>
+      primary={checked ? { label: isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next, enter: true } : { label: BUTTON_TEXT.check, onClick: submit, disabled: !selected }}>
       {round.repeating && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)" }}>{ROUND_TEXT.repeatWrong}</div>}
       <PromptCard>
         {isReverse ? <PromptText>{card.no}</PromptText> : (
