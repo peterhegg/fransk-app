@@ -126,7 +126,7 @@ describe("restoring a backup made before the word migrations", () => {
   const grammar = [{ ...base, id: 3, fr: "je suis", no: "jeg er", phonetic: "sjø swi" }];
   const flags = {
     "fransk-wb-migration": "6",
-    "fransk-phonetic-migration": "3",
+    "fransk-phonetic-migration": "4",
     "fransk-grammar-fix-migration": "1",
     "fransk-paren-repair": "1",
   };
@@ -141,6 +141,16 @@ describe("restoring a backup made before the word migrations", () => {
     expect(loadGrammarWords()).toEqual([{ ...grammar[0], phonetic: "sjə swi" }]);
     expect(localStorage.getItem("fransk-wb-migration")).toBe("6");
     expect(localStorage.getItem("fransk-streak")).toBe("kept");
+  });
+
+  it.each([
+    ["from before the migrations", {}],
+    ["already on version 3", { "fransk-phonetic-migration": "3" }],
+  ])("applies the version 4 category fix to a backup %s", (_, own) => {
+    fill(flags);
+    const eat = { ...base, id: 4, fr: "manger", no: "å spise", phonetic: "mɑ̃sje", cat: "Kropp og helse" };
+    restore({ ...own, [WORDS]: JSON.stringify([eat]) });
+    expect(loadWords()[0]).toMatchObject({ cat: "Mat og drikke", points: eat.points, goal: eat.goal, id: eat.id });
   });
 
   it("keeps the migration state a backup brings, so later edits survive", () => {
