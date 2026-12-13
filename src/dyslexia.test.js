@@ -1,6 +1,9 @@
 // Locks the dyslexia rules that live in the shared stylesheet.
 import { describe, it, expect, afterEach, vi } from "vitest";
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { renderMessage } from "./utils.jsx";
 import { motionAllowed, applyEffectsMode } from "./components/frame/effects.js";
 
 const css = readFileSync("src/design-system.css", "utf8");
@@ -48,5 +51,15 @@ describe("animation switch", () => {
   it("allows movement otherwise", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
     expect(motionAllowed({ fxAnimation: true })).toBe(true);
+  });
+});
+
+describe("chat message lines", () => {
+  it("use the readable body size and the shared right/wrong colours", () => {
+    const html = renderToStaticMarkup(createElement("div", null, renderMessage("✓ LÆRT: chat\n✗ FEIL: le maison\nGLOSE: pain\n*tip*")));
+    expect(html).not.toContain("font-size:14px");
+    expect(html).toContain("var(--fb-correct)");
+    expect(html).toContain("var(--fb-wrong)");
+    expect(html).not.toContain("opacity");
   });
 });

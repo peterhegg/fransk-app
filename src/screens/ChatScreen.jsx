@@ -9,7 +9,6 @@ import Tutor, { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 
 import BottomNav from "../components/BottomNav.jsx";
-import "../styles/snakk-chat.css";
 
 export default function ChatScreen({ mode, words, setWords, isOnline, speak, speaking, sessionMsgs, setSessionMsgs, onBack, onShowWords, screen, showWords, onNav, tutorPrefs }) {
   const [messages, setMessages] = useState(() => {

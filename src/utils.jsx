@@ -6,7 +6,7 @@ import {
   STREAK_KEY, BEST_STREAK_KEY, DAGENS_GLOSE_KEY,
   MASTERY_POINTS, MASTERY_PAUSE_MIN, MASTERY_PAUSE_MAX, ANSWER_COUNT_KEY,
   GENERATED_VOCAB_KEY,
-  gold, cream, grn, red, card, brd,
+  gold, cream, card, brd,
 } from "./constants.js";
 import {
   VOCAB_LIST, STATIC_VOCAB, GRAMMAR_TOPICS, VOCAB_GOALS, VOCAB_CAT_MAP,
@@ -940,7 +940,7 @@ export function parseInline(text) {
   while ((m = re.exec(text)) !== null) {
     if (m.index > last) parts.push(text.slice(last, m.index));
     if (m[2]) parts.push(<strong key={m.index}>{m[2]}</strong>);
-    else if (m[3]) parts.push(<em key={m.index} style={{ fontStyle: "italic", opacity: 0.75 }}>{m[3]}</em>);
+    else if (m[3]) parts.push(<em key={m.index} style={{ fontStyle: "italic" }}>{m[3]}</em>);
     last = m.index + m[0].length;
   }
   if (last < text.length) parts.push(text.slice(last));
@@ -959,9 +959,9 @@ export function stripSuggestions(text) {
 
 export function renderMessage(text) {
   return text.split("\n").map((line, i) => {
-    if (line.startsWith("✓ LÆRT:")) return <div key={i} style={{ color: grn, fontWeight: "bold", margin: "4px 0", fontSize: 14 }}>{parseInline(line)}</div>;
-    if (line.startsWith("✗ FEIL:")) return <div key={i} style={{ color: red, fontWeight: "bold", margin: "4px 0", fontSize: 14 }}>{parseInline(line)}</div>;
-    if (line.startsWith("GLOSE:")) return <div key={i} style={{ background: "rgba(200,120,58,0.08)", borderLeft: `3px solid ${gold}`, padding: "6px 10px", margin: "6px 0", borderRadius: "0 8px 8px 0", fontSize: 14 }}>{parseInline(line)}</div>;
+    if (line.startsWith("✓ LÆRT:")) return <div key={i} style={{ color: "var(--fb-correct)", fontWeight: "bold", margin: "4px 0", fontSize: "var(--ex-body-size)" }}>{parseInline(line)}</div>;
+    if (line.startsWith("✗ FEIL:")) return <div key={i} style={{ color: "var(--fb-wrong)", fontWeight: "bold", margin: "4px 0", fontSize: "var(--ex-body-size)" }}>{parseInline(line)}</div>;
+    if (line.startsWith("GLOSE:")) return <div key={i} style={{ background: "rgba(200,120,58,0.08)", borderLeft: `3px solid ${gold}`, padding: "6px 10px", margin: "6px 0", borderRadius: "0 8px 8px 0", fontSize: "var(--ex-body-size)" }}>{parseInline(line)}</div>;
     if (line === "---") return <hr key={i} style={{ border: "none", borderTop: `1px solid ${brd}`, margin: "8px 0" }} />;
     return <div key={i} style={{ minHeight: line === "" ? 10 : "auto" }}>{parseInline(line)}</div>;
   });
