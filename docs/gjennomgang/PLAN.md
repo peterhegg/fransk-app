@@ -107,6 +107,8 @@ Kan endres underveis (se «Endre underveis» under). Skills startes med Skill-ve
 
 ## Statuslogg (hovedøkt oppdaterer)
 - 2026-12-13: plan skrevet, `gjennomgang`-gren opprettet fra `main` (57a378c).
-- 2026-12-13: forsøkt å starte fase 0 (`grunnmur`, `ordforrad`, `skrive`, `grammatikk`, `spill`). **Alle seks forsøk feilet ved oppstart**: appen får ikke lest repoets git-oppsett. Ingen økt kjører. Årsak ikke funnet (mistanke: `extensions.worktreeconfig=true` i `.git/config`, ubekreftet). Appen kan heller ikke velge `source_branch` her. Reserve-gren `gj-base` ligger på samme commit som `gjennomgang`.
-- Planlagt oppsett når oppstart virker: `grunnmur` (Fable høy → Opus), `ordforrad`/`skrive`/`grammatikk` (Sonnet, kun kartlegging), `spill` (Opus, kartlegging + 10 spillforslag). Økter kuttes fra `main` og tar `git merge --ff-only gjennomgang` som første steg. `sikkerhet` startes etter første område er merget. `uttale` og `snakk-hjem` i fase 2.
+- 2026-12-13: første oppstartsforsøk feilet. Årsak: macOS blokkerte Claude Desktop fra å lese `~/Documents` (git-oppsettet ble «ikke lesbart»). Peter ga Claude tilgang til Documents og startet appen på nytt. Feilsøkingen mot `extensions.worktreeconfig` var feil spor.
+- 2026-12-13 ca. 14:25: fase 0 startet på nytt og virker. Kjører: `grunnmur` (Fable → Opus), `ordforrad`, `skrive`, `grammatikk` (Sonnet), `spill` (Opus/Sonnet). Alle fire kartlegginger ferdige og lagt i `docs/gjennomgang/kartlegging-*.md`. `gjennomgang` har fått `origin/main` (931b59d) slik at `--ff-only` virker for nye økter.
+- 2026-12-13: første endringer i fase 1: Ordbank-pakken (ordforrad, 6fd410a) flettet inn i `gjennomgang`; test 383/383, lint 0 feil, build OK. Skrive 1a (språk/inndatafelt/trykkflater/kontrast) og Spill Sudoku-feilretting pågår. Grunnmur bygger ramme.
+- Reglen fra Peter: GO gis automatisk så lenge endringen ikke er veldig stor (læringsmåte, fjerne/slå sammen øvelser, lagrede data, merge/deploy).
 - 2026-12-13: verktøy- og plugin-tabell lagt til (Peters ønske).
