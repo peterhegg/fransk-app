@@ -5,7 +5,7 @@ import { INTERVIEW_VOCAB } from "./interview/vocab.js";
 import { DE_STATIC_VOCAB } from "./de_static_vocab.js";
 import { WORD_FIXES, GRAMMAR_FIXES, DE_NO_FIXES, DE_FORM_FIXES } from "./word-fixes-data.js";
 import {
-  applyWordFixes, applyGrammarFixes, applyGermanFixes, runPhoneticMigration,
+  applyWordFixes, applyGrammarFixes, applyGermanFixes, applyCategoryFixes, runPhoneticMigration,
   PHONETIC_MIGRATION_KEY, PHONETIC_MIGRATION_VERSION, GRAMMAR_FIX_KEY, DE_FORM_FIX_KEY,
 } from "./phonetic-migration.js";
 
@@ -186,5 +186,41 @@ describe("Swiss German stored words", () => {
     expect(applyGermanFixes(words)).toBe(words);
     expect(Object.keys(DE_NO_FIXES).length).toBe(28);
     expect(Object.keys(DE_FORM_FIXES).length).toBeGreaterThan(50);
+  });
+});
+
+describe("applyCategoryFixes", () => {
+  const cw = (id, fr, cat, extra = {}) => word(id, fr, { cat, catLocked: false, ...extra });
+
+  it("moves a word whose stored category is exactly the known wrong one", () => {
+    const before = [cw(1, "boire", "Kropp og helse"), cw(2, "musée", "Steder – Paris"), cw(3, "étranger", "Kunst og kultur")];
+    const after = applyCategoryFixes(before);
+    expect(after.map((w) => w.cat)).toEqual(["Mat og drikke", "Steder og rom", "Land og geografi"]);
+    after.forEach((w, i) => { for (const k of KEPT.filter((x) => x !== "cat")) expect(w[k], k).toEqual(before[i][k]); });
+  });
+
+  it("moves the three Tour words only when they are Tour goal words", () => {
+    const tdf = [cw(1, "arrivée", "Transport og reiser", { goal: "tdf" }), cw(2, "côte", "Natur og vær", { goal: "tdf" }), cw(3, "départ", "Transport og reiser", { goal: "tdf" })];
+    expect(applyCategoryFixes(tdf).map((w) => w.cat)).toEqual(["Tour de France", "Tour de France", "Tour de France"]);
+    const core = [cw(1, "arrivée", "Transport og reiser", { goal: "core" })];
+    expect(applyCategoryFixes(core)).toBe(core);
+  });
+
+  it("keeps any other category the user has, locked or not", () => {
+    const before = [cw(1, "boire", "Mat og drikke"), cw(2, "manger", "Min egen kategori", { catLocked: true }), cw(3, "quartier", undefined)];
+    expect(applyCategoryFixes(before)).toBe(before);
+  });
+
+  it("runs once as part of the phonetic migration, also for a user already on version 3", () => {
+    localStorage.setItem(PHONETIC_MIGRATION_KEY, "3");
+    const words = [cw(1, "manger", "Kropp og helse"), cw(2, "ensemble", "Tallord og mengde")];
+    const saved = [];
+    const out = runPhoneticMigration(words, { save: (w) => saved.push(w) });
+    expect(out.map((w) => w.cat)).toEqual(["Mat og drikke", "Adverb og bindeord"]);
+    expect(saved).toHaveLength(1);
+    expect(localStorage.getItem(PHONETIC_MIGRATION_KEY)).toBe(String(PHONETIC_MIGRATION_VERSION));
+    const again = runPhoneticMigration(out, { save: (w) => saved.push(w) });
+    expect(again).toBe(out);
+    expect(saved).toHaveLength(1);
   });
 });

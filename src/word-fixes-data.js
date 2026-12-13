@@ -627,3 +627,18 @@ export const DE_FORM_FIXES = {
   "Gruppetto": {"n|gruppen som kjemper mot tidsskjema":"gruppettoen (bakerste gruppe)"},
   "Puncheur": {"n|puncherspesialisten":"puncheuren (god i korte, bratte bakker)"},
 };
+
+// A stored category is replaced only when it still equals the known wrong one
+// from Peter's bank (and, for the Tour words, only when the word is already a
+// Tour de France goal word), so any other category the user picked stays.
+export const CATEGORY_FIXES = {
+  "arrivée": { from: "Transport og reiser", to: "Tour de France", whenGoal: "tdf" },
+  "côte": { from: "Natur og vær", to: "Tour de France", whenGoal: "tdf" },
+  "départ": { from: "Transport og reiser", to: "Tour de France", whenGoal: "tdf" },
+  "boire": { from: "Kropp og helse", to: "Mat og drikke" },
+  "manger": { from: "Kropp og helse", to: "Mat og drikke" },
+  "ensemble": { from: "Tallord og mengde", to: "Adverb og bindeord" },
+  "étranger": { from: "Kunst og kultur", to: "Land og geografi" },
+  "musée": { from: "Steder – Paris", to: "Steder og rom" },
+  "quartier": { from: "Steder – Paris", to: "Steder og rom" },
+};

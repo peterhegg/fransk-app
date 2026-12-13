@@ -1,15 +1,17 @@
-// One-time migrations of stored words. Points, level, goal, category, id, due
-// dates and history are never touched.
+// One-time migrations of stored words. Points, level, goal, id, due dates and
+// history are never touched. A category changes only in version 4, and only when
+// it equals a known wrong one.
 // Version 2 rewrites `phonetic` to the current style (docs/fonetikk-stil.md) for
 // words in STATIC_VOCAB, plus `no` when it still holds a known old typo.
 // Version 3 replaces values only where they equal a known wrong one
 // (word-fixes-data.js), so anything the user edited stays.
+// Version 4 moves nine words out of a known wrong category (CATEGORY_FIXES).
 import { STATIC_VOCAB } from "./static_vocab.js";
 import { INTERVIEW_VOCAB } from "./interview/vocab.js";
-import { WORD_FIXES, GRAMMAR_FIXES, DE_NO_FIXES, DE_FORM_FIXES } from "./word-fixes-data.js";
+import { WORD_FIXES, GRAMMAR_FIXES, DE_NO_FIXES, DE_FORM_FIXES, CATEGORY_FIXES } from "./word-fixes-data.js";
 
 export const PHONETIC_MIGRATION_KEY = "fransk-phonetic-migration";
-export const PHONETIC_MIGRATION_VERSION = 3;
+export const PHONETIC_MIGRATION_VERSION = 4;
 export const GRAMMAR_FIX_KEY = "fransk-grammar-fix-migration";
 export const GRAMMAR_FIX_VERSION = 1;
 export const DE_FORM_FIX_KEY = "fransk-de-form-fix-migration";
@@ -155,6 +157,20 @@ export function applyWordFixes(words) {
   return changed ? out : words;
 }
 
+// Pure. Returns the same array instance when nothing changed.
+export function applyCategoryFixes(words) {
+  if (!Array.isArray(words)) return words;
+  let changed = false;
+  const out = words.map((w) => {
+    if (!w || typeof w !== "object" || !has(CATEGORY_FIXES, w.fr)) return w;
+    const fx = CATEGORY_FIXES[w.fr];
+    if (w.cat !== fx.from || (fx.whenGoal && w.goal !== fx.whenGoal)) return w;
+    changed = true;
+    return { ...w, cat: fx.to };
+  });
+  return changed ? out : words;
+}
+
 export function applyGrammarFixes(words) {
   if (!Array.isArray(words)) return words;
   let changed = false;
@@ -213,7 +229,8 @@ export function runPhoneticMigration(words, { storage = globalThis.localStorage,
     const done = parseInt(storage.getItem(PHONETIC_MIGRATION_KEY) || "0", 10) || 0;
     if (done >= PHONETIC_MIGRATION_VERSION) return words;
     const synced = done < 2 ? migrateWordPhonetics(words) : words;
-    const migrated = applyWordFixes(synced);
+    const fixed = applyWordFixes(synced);
+    const migrated = done < 4 ? applyCategoryFixes(fixed) : fixed;
     if (migrated !== words && save) save(migrated);
     storage.setItem(PHONETIC_MIGRATION_KEY, String(PHONETIC_MIGRATION_VERSION));
     return migrated;

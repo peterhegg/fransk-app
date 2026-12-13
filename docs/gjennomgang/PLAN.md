@@ -128,7 +128,7 @@ Kan endres underveis (se «Endre underveis» under). Skills startes med Skill-ve
 
 ## Ordlister: rettet, og små valg til Peter (usikre ord, ikke endret)
 - Rettet 2026-12-13 (`word-fixes-data.js`, migrering v3): ca. 70 lydskrifter, 80 norske tekster, 20 franske former, ca. 200 verbbøyninger (norsk), ca. 160 kategorier i `VOCAB_CAT_MAP`. Migreringen endrer bare verdier som er helt like en kjent feil; poeng, mål, lagret kategori og id røres ikke.
-- Peters importfil: IKKE importer `ordbank-rettet.txt` (poeng settes tilbake). Valgfritt: `kategorier-rettet.txt` (9 kategorier) eller «Velg flere» + «Flytt til».
+- Peters importfil: IKKE importer `ordbank-rettet.txt` (poeng settes tilbake). De 9 kategoriene (`kategorier-rettet.txt`) rettes nå av appen selv (migrering v4, `CATEGORY_FIXES`): bare når kategorien er nøyaktig den kjente feilen, og for Tour-ordene bare når målet er `tdf`. Ingen import nødvendig.
 - Merk: flere norske svar er nå bestemt form («året»). «år» gir «nesten» (som «leilighet» for «leiligheten» i dag).
 - Usikre ord til Peter: (1) rouleur = «rulleren» → «flatkjøreren»? (2) Luz Ardiden «lyz ardidæ» eller «lyz ardidæn»? (3) n'importe = «uansett»: beholde? (4) «restauranten (flertall)» → «restaurantene» i hele appen? (5) sprinter = «spurteren / å spurte» i ett kort: beholde?
 
