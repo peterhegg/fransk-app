@@ -43,6 +43,8 @@ const primary = !checked ? { label: BUTTON_TEXT.check, onClick: submit, disabled
 <ExerciseFrame … primary={primary}>        {/* primary={null}: tom rad, samme høyde */}
 ```
 
+Bunnmenyen viker automatisk mens knapperaden vises, på alle skjermer. Ingen skjermliste å holde oppdatert. Uten knapperad (`primary` utelatt, f.eks. resultat) vises menyen, og rammen gir plass til den.
+
 ### Telefonens tilbakeknapp
 Rammen og spillskallet tar den selv: spør «Vil du avslutte …?» når minst ett svar er gitt, ellers rett ut. Egne lag som skal lukkes først (et kort, et ark): `useBackHandler(() => { close(); return true; })` fra `frame/backGuard.js`.
 
