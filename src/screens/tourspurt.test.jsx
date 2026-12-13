@@ -100,6 +100,13 @@ describe("Tour-spurt: start", () => {
     expect(speak).not.toHaveBeenCalled();
   });
 
+  it("shows the title once, in the top bar, not again in the body", () => {
+    render(screen());
+    const titles = [...container.querySelectorAll("h1, h2, h3")].filter(h => h.textContent.includes("Tour-spurt"));
+    expect(titles).toHaveLength(1);
+    expect(titles[0].tagName).toBe("H1");
+  });
+
   it("shows the best stage time as m:ss", () => {
     localStorage.setItem(`fransk-game-record-${GAME}-stage`, JSON.stringify({ score: 125, at: 1 }));
     render(screen());
@@ -395,6 +402,15 @@ describe("Tour-spurt: the result and the record", () => {
     expect(container.textContent).toContain(`${Math.floor(record.score / 60)}:${String(record.score % 60).padStart(2, "0")}`);
     click(button("Hjem"));
     expect(onNav).toHaveBeenCalledWith("home");
+  });
+
+  it("the result numbers are neutral, right or wrong: never the accent colour (red in light French mode)", () => {
+    start();
+    playStage({ wrongAt: i => i === 2 });
+    const colorOf = (label) => [...container.querySelectorAll("div")].find(d => d.children.length === 0 && d.textContent === label)?.previousElementSibling?.style.color;
+    expect(colorOf("Tid")).toBe("var(--text)");
+    expect(colorOf("Riktige")).toBe("var(--fb-correct)");
+    expect(colorOf("Feil")).toBe("var(--fb-wrong)");
   });
 
   it("the time includes 5 seconds for every mistake, and the result says so", () => {

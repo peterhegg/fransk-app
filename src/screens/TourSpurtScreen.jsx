@@ -297,7 +297,7 @@ export default function TourSpurtScreen({ words, onBack, speak: appSpeak, speaki
     ];
     return (
       <GameShell {...shell} key="start" confirmExit={false}>
-        <GameStart title={TEXT.title} instruction={TEXT.instruction} modes={modes} mode={g.mode} onMode={g.setMode}
+        <GameStart instruction={TEXT.instruction} modes={modes} mode={g.mode} onMode={g.setMode}
           record={bestTime} unit="seconds" onStart={begin} />
       </GameShell>
     );
@@ -307,7 +307,7 @@ export default function TourSpurtScreen({ words, onBack, speak: appSpeak, speaki
     const resultStats = [
       { label: RESULT_TEXT.correct, value: result.correct, tone: "success" },
       { label: RESULT_TEXT.wrong, value: result.wrong, tone: "error" },
-      ...(result.timed ? [{ label: GAME_TEXT.time, value: formatScore(result.seconds, "seconds"), tone: "accent" }] : []),
+      ...(result.timed ? [{ label: GAME_TEXT.time, value: formatScore(result.seconds, "seconds"), tone: "neutral" }] : []),
     ];
     const notes = [result.rated ? recordSubtitle(g.result, "seconds") : null, result.timed && result.wrong ? TEXT.penaltyNote(result.wrong) : null]
       .filter(Boolean).join(" · ");

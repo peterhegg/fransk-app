@@ -124,7 +124,7 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
             stats={[
               { label: RESULT_TEXT.correct, value: score, tone: "success" },
               { label: RESULT_TEXT.wrong, value: wrong, tone: "error" },
-              { label: GAME_TEXT.percent, value: `${pct} %`, tone: "accent" },
+              { label: GAME_TEXT.percent, value: `${pct} %`, tone: "neutral" },
             ]}
             record={record} unit="percent"
             primary={{ label: BUTTON_TEXT.playAgain, onClick: restart }}

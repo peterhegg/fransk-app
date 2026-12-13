@@ -34,12 +34,13 @@ function widestTokenWidth(grid, tokens) {
   return widest;
 }
 
-// Face-up colours: foreign side blue-ish, Norwegian side warm; text stays --text.
+// Face-up colours: foreign side blue, Norwegian side a neutral tint of --text (never --cream/--accent: red in light
+// French mode, and red means wrong); text stays --text.
 // Right and wrong use the shared feedback colours plus a check or cross.
 const LOOK = {
   back: { bg: "var(--surface-solid)", bd: "var(--border)", fg: "var(--text-subtle)" },
   fr: { bg: "var(--color-info-bg)", bd: "var(--color-info)", fg: "var(--text)" },
-  no: { bg: "var(--accent-bg)", bd: "var(--cream)", fg: "var(--text)" },
+  no: { bg: "color-mix(in srgb, var(--text) 8%, var(--surface-solid))", bd: "var(--text-muted)", fg: "var(--text)" },
   correct: { bg: "var(--fb-correct-bg)", bd: "var(--fb-correct-border)", fg: "var(--fb-correct)" },
   wrong: { bg: "var(--fb-wrong-bg)", bd: "var(--fb-wrong-border)", fg: "var(--fb-wrong)" },
 };
@@ -219,7 +220,7 @@ export default function MemoryMatchScreen({ words, onBack, speak, screen, showWo
         <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
           <ResultScreen icon="🎉" title="Fullført!" unit="seconds" record={g.result} subtitle={recordSubtitle(g.result, "seconds")}
             stats={[
-              { label: GAME_TEXT.time, value: formatScore(stats.seconds, "seconds"), tone: "success" },
+              { label: GAME_TEXT.time, value: formatScore(stats.seconds, "seconds"), tone: "neutral" },
               { label: RESULT_TEXT.wrong, value: stats.mistakes, tone: "error" },
             ]}
             primary={{ label: BUTTON_TEXT.playAgain, onClick: g.again }}

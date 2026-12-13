@@ -382,7 +382,7 @@ export default function SudokuScreen({ onBack, speak, screen, showWords, onNav, 
       <GameShell {...shell} key="result" confirmExit={false} onBack={toPick}>
         <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
           <ResultScreen icon="🎉" title={TEXT.done} subtitle={`${range.label} · ${DIFF_LABELS[game.difficulty]}`} unit="seconds" record={g.result}
-            stats={[{ label: GAME_TEXT.time, value: formatScore(stats.seconds, "seconds"), tone: "success" }]}
+            stats={[{ label: GAME_TEXT.time, value: formatScore(stats.seconds, "seconds"), tone: "neutral" }]}
             primary={{ label: BUTTON_TEXT.playAgain, onClick: () => { newGame(game.rangeId, game.puzzleIdx + 1); g.again(); } }}
             secondary={{ label: TEXT.changeRange, onClick: toPick }}>
             {recordSubtitle(g.result, "seconds") && (
