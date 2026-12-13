@@ -1,4 +1,5 @@
 import { VOCAB_CAT_ORDER, VOCAB_CAT_MAP } from "../content.js";
+import { getActiveLang } from "../languages/index.js";
 
 export const FALLBACK_CAT = "Andre ord";
 
@@ -13,10 +14,20 @@ const LEGACY_CATS = new Set([
   "Politikk og samfunn", // → "Samfunn og politikk"
 ]);
 
+// Map keys differ in case between languages (German nouns are capitalised),
+// and the bank keeps articles ("der Hund") that the map may leave out.
+const CAT_INDEX = new Map(Object.entries(VOCAB_CAT_MAP).map(([k, v]) => [k.toLowerCase(), v]));
+const ARTICLE_RE = getActiveLang().articlePattern;
+
+function builtInCat(fr = "") {
+  const full = fr.trim().toLowerCase();
+  return VOCAB_CAT_MAP[fr] || CAT_INDEX.get(full) || CAT_INDEX.get(full.replace(ARTICLE_RE, "").trim()) || FALLBACK_CAT;
+}
+
 // catLocked marks a category the user picked, so it is never remapped.
 export function getCatForWord(w) {
   if (w.cat && (w.catLocked || !LEGACY_CATS.has(w.cat))) return w.cat;
-  return VOCAB_CAT_MAP[w.fr] || FALLBACK_CAT;
+  return builtInCat(w.fr);
 }
 
 export function withCategory(word, cat) {
@@ -28,7 +39,7 @@ export function withCategory(word, cat) {
 // old category migrations.
 export function withImportedCategory(word, cat) {
   if (!cat) return word;
-  if (cat === (VOCAB_CAT_MAP[word.fr] || FALLBACK_CAT)) return { ...word, cat };
+  if (cat === builtInCat(word.fr)) return { ...word, cat };
   return withCategory(word, cat);
 }
 
