@@ -83,7 +83,7 @@ export const FR_GRAMMAR_LESSONS = [
       {
         type: "warning",
         heading: "Être eller avoir?",
-        body: "De fleste verb bruker avoir. Men bevegelsesverb og refleksive verb bruker être. Husketips for être-verb: tenk på liv og bevegelse (fødes, dø, gå, komme, reise, ankomme, returnere osv.).",
+        body: "De fleste verb bruker avoir. Men noen bevegelsesverb og alle refleksive verb bruker être. Husketips for être-verb: tenk på liv og bevegelse (fødes, dø, gå, komme, reise, ankomme, returnere osv.).",
         items: [
           "Je suis né(e) = Jeg ble født",
           "Elle est morte = Hun døde",
@@ -381,7 +381,7 @@ export const FR_GRAMMAR_LESSONS = [
       },
       {
         type: "note",
-        body: "Etter nekting (ne...pas) forsvinner den ubestemte og partitive artikkelen og erstattes med «de»: «Je mange du pain» → «Je ne mange pas de pain.» (Jeg spiser ikke brød.)",
+        body: "Etter nekting (ne...pas) forsvinner den ubestemte og partitive artikkelen og erstattes med «de»: «Je mange du pain» → «Je ne mange pas de pain.» (Jeg spiser ikke brød.) Unntak: etter «être» blir artikkelen stående: «Ce n'est pas du pain.»",
       },
     ],
   },
@@ -473,13 +473,13 @@ export const FR_GRAMMAR_LESSONS = [
         body: "Être og avoir brukes som hjelpeverb for å danne sammensatte tider:",
         items: [
           "avoir + p.p. → de fleste verb: j'ai mangé (jeg spiste)",
-          "être + p.p. → bevegelse og refleksive: je suis allé(e) (jeg dro)",
+          "être + p.p. → noen bevegelsesverb og refleksive: je suis allé(e) (jeg dro)",
         ],
       },
       {
         type: "warning",
         heading: "Noen triks med avoir",
-        body: "Avoir brukes i noen uttrykk der norsk bruker «å være»:",
+        body: "Avoir brukes i noen uttrykk der norsk ofte bruker «å være»:",
         items: [
           "J'ai faim. = Jeg er sulten. (ha sult)",
           "J'ai soif. = Jeg er tørst. (ha tørst)",

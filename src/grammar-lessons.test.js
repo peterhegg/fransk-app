@@ -9,7 +9,7 @@ describe("grammar theory lessons", () => {
     // Update this hash only when a French lesson is edited on purpose.
     const hash = createHash("sha256").update(JSON.stringify(fr.grammarLessons)).digest("hex");
     expect(fr.grammarLessons).toHaveLength(12);
-    expect(hash).toBe("d9c5281cbea643400b4d0ef2c290cf2fb23b96ec7d055623aa5510e067d0c86b");
+    expect(hash).toBe("7052654742b13945e46cf5a70e42ffb60656b8ff92b533a67b77ff42052a0a4f");
   });
   it("shows no French lessons in German", () => {
     expect(deCH.grammarLessons).toEqual([]);
