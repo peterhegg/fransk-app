@@ -30,6 +30,10 @@ Alle sessions leser denne filen. Det som står her er Peters eget ja/nei. Alt so
 | 23 | Androids tilbake-knapp i øvelser og spill | **Spør «Vil du avslutte?»** når det finnes fremdrift. I spill: «Runden blir ikke lagret.» Hovedøktens valg. |
 | 24 | Tidspress/Memory: for få ord | **Tidspress minst 8 ord, Memory minst 4 par.** Færre gir en melding i stedet for spillet. |
 | 25 | Tidspress: lese opp riktig ord ved feil | **Nei.** Ingen opplesing. |
+| 26 | Ny Cloudflare Worker: tysk uttalemåling som tysk (U0) + rettekort på norsk i Snakk fritt (P2) | **Ja.** Bygges og testes lokalt; selve deployen helt til slutt, etter Peters godkjenning. |
+| 27 | Tour-kommentar på tysk | **Skjules på tysk** til tyske setninger finnes. Fransk uendret. |
+| 28 | Dagens økt + Tour-nedtelling på tysk (P1) | **Nei, vent.** Tysk får det senere. |
+| 29 | Snakk fritt: mikrofon etter svar (P4) | **Starter bare når Peter trykker.** Ikke automatisk. |
 | 8 | Tysk grammatikk (4 temaer mot 22 på fransk, fransk teori i tysk) | **Rett først, bygg ut etterpå.** Først: ingen fransk tekst i tysk. Flere tyske temaer og teori kommer som eget stort arbeid i fase 3, etter at alt annet er inne. |
 
 ## Peters generelle krav
