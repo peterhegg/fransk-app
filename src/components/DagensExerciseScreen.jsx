@@ -180,12 +180,17 @@ export default function DagensExerciseScreen({
     <DagensIntroPhase words={topic.pairs} speak={speak} onDone={onStartExercise} icon={icon} title={title} onBack={onBack} screen={screen} showWords={showWords} onNav={onNav} exerciseRounds={1} autoPlay={autoPlay} onToggleAutoPlay={onToggleAutoPlay} strictParticles />
   );
 
+  // Verb topics are titled "<verb> — å <Norwegian>"; only the verb is spoken.
+  const topicVerb = topic?.title.match(/^(.+?) — å /)?.[1];
+
   if (phase === 0 && topic) return (
     <ExerciseFrame title={title} icon={icon} onBack={onBack} right={autoPlayToggle} bottomNav={bottomNav}
       primary={{ label: "Lær ordene", onClick: () => setTopicIntroDone(true) }}>
       <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Dagens tema</div>
       <PromptCard>
-        <PromptText>{topic.title}</PromptText>
+        <PromptText>
+          {topicVerb ? <><SpeakableWord text={topicVerb} speak={speak} />{topic.title.slice(topicVerb.length)}</> : topic.title}
+        </PromptText>
         <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>{topic.subtitle}</div>
         <div style={{ fontSize: "var(--ex-body-size)", lineHeight: "var(--ex-line)", color: "var(--text)" }}>{topic.description}</div>
       </PromptCard>
@@ -206,7 +211,7 @@ export default function DagensExerciseScreen({
     return (
       <ExerciseFrame title={title} icon={icon} onBack={onBack} confirmExit={false} bottomNav={bottomNav}>
         <ResultScreen icon="✦" title={topic ? `${topic.title} — ferdig!` : "Dagens øvelse fullført!"}
-          subtitle={topic ? "Alle par er lagt til i grammatikkøvelsen din." : `Du har øvd på ${dailyWords.length} ord i begge retninger. Kom tilbake i morgen for 5 nye ord.`}>
+          subtitle={topic ? "Alle par er lagt til i grammatikkøvelsen din." : "5 nye ord kommer i morgen."}>
           <ul style={{ listStyle: "none", margin: 0, padding: 0, width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
             {learned.map((w, i) => (
               <li key={i} style={{ background: "var(--surface-solid)", border: "1px solid var(--border)", borderRadius: "var(--radius-inner)", padding: "8px 12px", fontSize: "var(--ex-body-size)", color: "var(--text)", textAlign: "left" }}>
@@ -223,7 +228,7 @@ export default function DagensExerciseScreen({
     );
   }
 
-  const phaseLabel = phase === 1 ? "Del 1 av 2 — til norsk" : `Del 2 av 2 — til ${langNameNo}`;
+  const phaseLabel = `Del ${phase === 1 ? 1 : 2} av 2`;
   const correctAnswer = isReverse ? card?.fr : card?.no;
   const answerLang = isReverse ? langCode : "no";
   const speakButtons = (
@@ -285,6 +290,7 @@ export default function DagensExerciseScreen({
               <AnswerLine label={FEEDBACK_TEXT.yourAnswer}>{input}</AnswerLine>
               <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong lang={answerLang}>{correctAnswer}</AnswerLine>
               <Phonetic>{card.phonetic}</Phonetic>
+              {isReverse && speakButtons}
               <PointsBadge pointsInfo={pointsInfo} />
             </FeedbackBox>
           )}
@@ -323,7 +329,7 @@ export default function DagensExerciseScreen({
     {pointsInfo?.justMastered && showTutor && !mestretDone && (
       <div onClick={() => setMestretDone(true)}
         style={{ position: "fixed", inset: 0, zIndex: 200, background: "var(--bg)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 24px" }}>
-        <div style={{ fontSize: "var(--ex-small-size)", letterSpacing: 3, textTransform: "uppercase", color: "var(--text-subtle)", marginBottom: 18 }}>Mestret</div>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginBottom: 18 }}>Mestret</div>
         <div style={{ color: "var(--color-streak)", position: "relative", marginBottom: 22 }}>
           <TutorAnimated persona={tutorPrefs.tutorPersona} emotion="proud" crop="full" size={130} title={tutorPrefs.tutorName} heroMode />
           <span style={{ position: "absolute", top: 10, left: -18, fontSize: 16, opacity: 0.7 }}>✦</span>
@@ -331,7 +337,8 @@ export default function DagensExerciseScreen({
           <span style={{ position: "absolute", top: 40, right: -28, fontSize: 12, opacity: 0.6 }}>✦</span>
         </div>
         <div style={{ fontFamily: "var(--font-display)", fontSize: 22, lineHeight: 1.2, marginBottom: 8, color: "var(--text)" }}>
-          <em lang={langCode} style={{ color: "var(--cream)" }}>{card?.fr}</em> er mestret.
+          {/* Tapping the word plays it without closing the layer. */}
+          <span onClick={e => e.stopPropagation()}><SpeakableWord text={card?.fr} speak={speak} style={{ color: "var(--cream)" }} /></span> er mestret.
         </div>
         <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginBottom: 28 }}>Stille framgang.</div>
         <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Trykk for å fortsette</div>

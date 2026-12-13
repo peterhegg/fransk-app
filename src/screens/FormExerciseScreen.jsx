@@ -34,6 +34,9 @@ const TOPIC_VERB_TITLE = {
   sein: "sein", haben: "haben", praesens: "machen",
 };
 
+// "parler (-er verb)" → "parler", "imparfait / p.c." → "imparfait".
+const verbToSpeak = (title) => title.split(" (")[0].split(" / ")[0];
+
 const ARTICLE_TOPIC_IDS = new Set(["articles", "partitifs", "artikel"]);
 
 function buildArticleQueue(words, grammarWords = []) {
@@ -150,7 +153,7 @@ export function ArticleExerciseScreen({ words, grammarWords = [], onBack, speak,
             </div>
           ) : (
             <FeedbackBox kind={result} effectKey={attempt}>
-              {result === "wrong" && <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{chosen}</AnswerLine>}
+              {result === "wrong" && <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode} speak>{chosen}</AnswerLine>}
               <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
                 <SpeakableWord text={card.full} speak={speak} />
               </AnswerLine>
@@ -249,7 +252,10 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
         <>
           <Instruction>{instruction(card.isGrammarPair ? "translateToTarget" : "conjugate")}</Instruction>
           <PromptCard>
-            <div style={muted}>{tense}{card.isGrammarPair && ` · ${card.word.fr}`}</div>
+            <div style={muted}>
+              {tense}
+              {card.isGrammarPair && <> · <SpeakableWord text={verbToSpeak(card.word.fr)} speak={speak}>{card.word.fr}</SpeakableWord></>}
+            </div>
             {card.person && <PromptText>{card.person} ___</PromptText>}
             {card.isGrammarPair ? (
               <PromptText>{card.word.no}</PromptText>

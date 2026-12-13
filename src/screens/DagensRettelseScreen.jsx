@@ -1,4 +1,4 @@
-import { proxyFetch } from "../api.js";
+import { proxyFetch, apiErrorText } from "../api.js";
 import { useState, useRef, useEffect } from "react";
 import {
   checkQuizAnswer, applyAnswerToWord, incrementAnswerCount, clearWordError,
@@ -8,7 +8,6 @@ import { PROXY_URL } from "../constants.js";
 import { langCode, langNameNo } from "../content.js";
 import { AutoPlayToggle, SpeakButton } from "../components/AudioControls.jsx";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
-import { tutorName } from "../hooks/useTutorPrefs.js";
 import {
   ExerciseFrame, Instruction, PromptCard, PromptText, Phonetic, EmptyState, AnswerInput, FeedbackBox, AnswerLine,
   ResultScreen, SpeakableWord, GhostButton, useRetryOnce, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
@@ -16,6 +15,7 @@ import {
 import { useFocusPrimary } from "./useFocusPrimary.js";
 
 const ICON = "✦";
+const NO_ANSWER_MSG = "Fikk ikke svar. Prøv igjen.";
 
 // Each error word becomes two cards: fr→no and no→fr
 function buildQueue(worstWords) {
@@ -43,6 +43,7 @@ export default function DagensRettelseScreen({
   const [done, setDone] = useState(false);
   const [aiHint, setAiHint] = useState(null);
   const [aiHintLoading, setAiHintLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
   const hintAbortRef = useRef(null);
 
   const isReverse = !!card?.reverse;
@@ -52,7 +53,7 @@ export default function DagensRettelseScreen({
 
   useEffect(() => {
     hintAbortRef.current?.abort();
-    setAiHint(null); setAiHintLoading(false);
+    setAiHint(null); setAiHintLoading(false); setAiError("");
   }, [card?.fr, card?.reverse]);
 
   useAutoSpeak(speak, card?.fr, autoPlay && !card?.reverse);
@@ -67,17 +68,22 @@ export default function DagensRettelseScreen({
     const controller = new AbortController();
     hintAbortRef.current = controller;
     setAiHintLoading(true);
+    setAiError("");
     const question = isReverse ? `"${card.no}" (norsk → ${langNameNo})` : `"${card.fr}" (${langNameNo} → norsk)`;
     const correct = isReverse ? card.fr : card.no;
     const wasWrong = retry.result === "wrong";
     const prompt = wasWrong
       ? `Norsk A1/A2-elev svarte galt på et ${langNameNo}kort.\nSpørsmål: ${question}\nEleven svarte: "${finalInput}"\nRiktig svar: "${correct}"\n\nForklar på norsk (1-2 korte setninger) SPESIFIKT hva som er galt. Gi én huskeregel knyttet direkte til akkurat dette ordet.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`
       : `Norsk A1/A2-elev lærte seg et ord på ${langNameNo} riktig: ${card.fr} = ${card.no}.\n\nGi én kort huskeregel på norsk som hjelper eleven å huske akkurat dette ordet. Ingen forklaring, bare huskeregelen.\nSvar KUN som JSON: {"forklaring":"","huskeregel":"..."}`;
-    proxyFetch({ model: "claude-haiku-4-5-20251001", max_tokens: 180, system: "Respond only with a valid JSON object, no markdown.", messages: [{ role: "user", content: prompt }] }, { signal: controller.signal }).then(r => r.json()).then(data => {
+    proxyFetch({ model: "claude-haiku-4-5-20251001", max_tokens: 180, system: "Respond only with a valid JSON object, no markdown.", messages: [{ role: "user", content: prompt }] }, { signal: controller.signal }).then(async r => {
+      const data = await r.json().catch(() => ({}));
+      if (controller.signal.aborted) return;
+      if (r.ok === false) { setAiError(apiErrorText(data, r.status)); return; }
       const text = data.content?.find(b => b.type === "text")?.text || "";
       const match = text.match(/\{[\s\S]*?\}/);
       if (match) setAiHint(JSON.parse(match[0]));
-    }).catch(() => {}).finally(() => setAiHintLoading(false));
+      else setAiError(NO_ANSWER_MSG);
+    }).catch(() => { if (!controller.signal.aborted) setAiError(NO_ANSWER_MSG); }).finally(() => setAiHintLoading(false));
   };
 
   // Daily goal, points and repetition. Both tries count; progress and queue follow the first.
@@ -119,7 +125,7 @@ export default function DagensRettelseScreen({
     }
     if (!upcoming.length) { touchStreak(); setDone(true); return; }
     setQueue(upcoming); setCard(upcoming[0]);
-    setInput(""); setSecondInput(""); setChecked(false); setResult(""); setAttempt(a => a + 1);
+    setInput(""); setSecondInput(""); setChecked(false); setResult(""); setAiError(""); setAttempt(a => a + 1);
   };
 
   const finished = !card || done;
@@ -149,7 +155,7 @@ export default function DagensRettelseScreen({
           primary={{ label: BUTTON_TEXT.finish, onClick: onBack }} />
       )}
       {!card && !done && (
-        <EmptyState icon={ICON} message={`Ingen feil registrert ennå. Gjør noen øvelser, så vil ${tutorName()} notere hva du sliter med.`} />
+        <EmptyState icon={ICON} message={"Ingen feil ennå. Gjør en øvelse først."} />
       )}
       {!finished && (
         <>
@@ -193,9 +199,10 @@ export default function DagensRettelseScreen({
                   <SpeakButton onClick={() => speak(card.fr, 0.5)} slow />
                 </div>
               </FeedbackBox>
+              {aiError && <div role="alert" style={{ fontSize: "var(--ex-small-size)", lineHeight: "var(--ex-line)", color: "var(--text)", textAlign: "center" }}>{aiError}</div>}
               {!aiHint && !aiHintLoading && <GhostButton onClick={requestHint}>💡 Få tilbakemelding</GhostButton>}
               {(aiHintLoading || aiHint) && (
-                <div style={{ width: "100%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-card)", padding: "12px 16px", fontSize: "var(--ex-small-size)", lineHeight: "var(--ex-line)", color: "var(--text)" }}>
+                <div style={{ width: "100%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-card)", padding: "12px 16px", fontSize: "var(--ex-body-size)", lineHeight: "var(--ex-line)", color: "var(--text)" }}>
                   {aiHintLoading ? "🤔 Analyserer…" : (
                     <>
                       {aiHint.forklaring && <div>{aiHint.forklaring}</div>}

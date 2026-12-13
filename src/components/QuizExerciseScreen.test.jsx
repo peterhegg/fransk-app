@@ -4,6 +4,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import QuizExerciseScreen from "./QuizExerciseScreen.jsx";
 
 vi.mock("../tts.js", () => ({ speak: vi.fn(), isSpeaking: () => false }));
+vi.mock("../api.js", () => ({
+  proxyFetch: vi.fn(async () => { throw new Error("offline"); }),
+  apiErrorText: () => "",
+}));
 
 globalThis.React = React;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -37,6 +41,12 @@ describe("QuizExerciseScreen", () => {
     click("Se resultat");
     expect(container.textContent).toContain("Ord du bommet på");
     expect(container.textContent).toContain("le chat = katten");
+  });
+
+  it("says so when the explanation gets no answer", async () => {
+    render({ checked: true, result: "wrong", isOnline: true });
+    await act(async () => { [...container.querySelectorAll("button")].find(b => b.textContent.includes("Få tilbakemelding")).click(); });
+    expect(container.querySelector('[role="alert"]').textContent).toBe("Fikk ikke svar. Prøv igjen.");
   });
 
   it("goes on with Enter only after the answer is shown", () => {
