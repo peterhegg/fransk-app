@@ -9,8 +9,10 @@
 //   the learner's level allows.
 // - Never invent a sound error: a sound tip needs phoneme names from Azure
 //   (or a word-level Omission). Without them the tip is "listen and repeat".
-// - Never give word-stress advice: French has no Norwegian-like word stress.
+// - Never give word-stress advice: French has no Norwegian-like word stress,
+//   and Azure does not measure stress for German either.
 import { soundsOfWord, soundOfPhoneme, SOUNDS } from "./sounds.js";
+import { activeLocale } from "./locale.js";
 
 export const PRAISE_SCORE = 85;
 export const MAX_TIP_WORDS = 12;
@@ -62,12 +64,12 @@ export function weakestPhoneme(word) {
 }
 
 // What the data actually supports saying about one word.
-export function evidenceFor(word) {
+export function evidenceFor(word, locale = activeLocale()) {
   if (!word) return { kind: "none" };
   if (word.error === "Omission") return { kind: "omitted" };
   const ph = weakestPhoneme(word);
   if (ph && ph.accuracy < PRAISE_SCORE) {
-    const sound = soundOfPhoneme(ph.ph);
+    const sound = soundOfPhoneme(ph.ph, locale);
     return sound ? { kind: "sound", sound, phoneme: ph.ph } : { kind: "phoneme", phoneme: ph.ph };
   }
   return { kind: "word" }; // only a word score: we know THAT it was off, not WHY
@@ -85,8 +87,8 @@ export function localTip({ word, evidence, phonetic, kind }) {
 
 // Typical Norwegian pitfalls in this word, from spelling. Not measured, so it
 // is only offered behind "Vis mer" and worded as general advice.
-export function typicalHint(word, exclude) {
-  const id = soundsOfWord(word?.word || "").find(s => s !== exclude && SOUNDS[s]?.short);
+export function typicalHint(word, exclude, locale = activeLocale()) {
+  const id = soundsOfWord(word?.word || "", locale).find(s => s !== exclude && SOUNDS[s]?.short);
   return id ? `Vanlig for nordmenn i «${strip(word.word)}»: ${SOUNDS[id].short}` : null;
 }
 
@@ -108,7 +110,7 @@ export function improvement(previousPron, pron) {
  * @param coach    optional Claude reply { tips: [{ word, tip }] } (already validated by the Worker)
  * @param previousPron score of the last attempt at the same text, if any
  */
-export function buildFeedback({ result, summary, level, kind = "word", phonetic, coach, previousPron }) {
+export function buildFeedback({ result, summary, level, kind = "word", phonetic, coach, previousPron, locale = activeLocale() }) {
   const pron = summary.pron;
   const budget = tipBudget(level);
   const better = improvement(previousPron, pron);
@@ -118,7 +120,7 @@ export function buildFeedback({ result, summary, level, kind = "word", phonetic,
   }
 
   const weak = weakestWord(result);
-  const evidence = evidenceFor(weak);
+  const evidence = evidenceFor(weak, locale);
   const coachTips = (coach?.tips || []).map(t => clampTip(t.tip)).filter(isUsableTip);
   // Claude only adds something when Azure measured sounds; otherwise the local line is the honest one.
   const measured = evidence.kind === "sound" || evidence.kind === "phoneme";
@@ -126,7 +128,7 @@ export function buildFeedback({ result, summary, level, kind = "word", phonetic,
 
   const more = [];
   if (budget > 1) for (const t of coachTips.slice(measured ? 1 : 0)) if (more.length < budget - 1 && t !== main) more.push(t);
-  const hint = weak && typicalHint(weak, evidence.sound);
+  const hint = weak && typicalHint(weak, evidence.sound, locale);
   if (hint && more.length < Math.max(1, budget - 1)) more.push(hint);
 
   return {
