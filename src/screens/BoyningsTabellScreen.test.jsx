@@ -66,7 +66,18 @@ describe("BoyningsTabellScreen", () => {
     expect(container.textContent).not.toContain("verbe");
   });
 
-  function render() {
-    act(() => { root.render(<BoyningsTabellScreen words={words} onBack={() => {}} speak={() => {}} onNav={() => {}} />); });
+  it("can replay a form that is already answered correctly", () => {
+    const spoken = [];
+    render(text => spoken.push(text));
+    click("Test");
+    click("jeg ___");
+    type("je parle");
+    expect(spoken).toEqual([]);
+    click("✓ 🔊");
+    expect(spoken).toEqual(["je parle"]);
+  });
+
+  function render(speak = () => {}) {
+    act(() => { root.render(<BoyningsTabellScreen words={words} onBack={() => {}} speak={speak} onNav={() => {}} />); });
   }
 });

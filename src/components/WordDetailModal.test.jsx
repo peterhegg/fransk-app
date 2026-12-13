@@ -2,8 +2,9 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import WordDetailModal from "./WordDetailModal.jsx";
+import { speak } from "../tts.js";
 
-vi.mock("../tts.js", () => ({ speak: vi.fn() }));
+vi.mock("../tts.js", () => ({ speak: vi.fn(), stop: vi.fn(), isSpeakingText: () => false, isSpeaking: () => false }));
 
 globalThis.React = React;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -67,5 +68,19 @@ describe("WordDetailModal edit", () => {
     type("katten", "pusen");
     click("Lagre");
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ fr: "le chat", no: "pusen" }));
+  });
+});
+
+describe("WordDetailModal tap to hear", () => {
+  it("plays the word and each form only when tapped", () => {
+    speak.mockClear();
+    act(() => {
+      root.render(<WordDetailModal word={{ id: 3, fr: "parler", no: "å snakke", forms: [["je parle", "pr"]] }} words={words} onClose={() => {}} onSave={onSave} />);
+    });
+    expect(speak).not.toHaveBeenCalled();
+    for (const text of ["parler", "je parle"]) {
+      act(() => { container.querySelector(`button[aria-label="Hør: ${text}"]`).click(); });
+      expect(speak).toHaveBeenLastCalledWith(text, { rate: 0.9 });
+    }
   });
 });

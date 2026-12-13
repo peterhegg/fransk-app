@@ -4,7 +4,7 @@ import { checkQuizAnswer, logDailyAnswer, logGrammarSession } from "../utils.jsx
 import { formLabels, langCode } from "../content.js";
 import {
   ExerciseFrame, EmptyState, AnswerInput, FeedbackBox, AnswerLine, SpeakableWord, PrimaryButton, ActionBar, useRetryOnce,
-  instruction, FEEDBACK_TEXT, BUTTON_TEXT,
+  FEEDBACK_TEXT, BUTTON_TEXT,
 } from "../components/frame/index.js";
 import { useFocusPrimary } from "./useFocusPrimary.js";
 import { personLabel } from "./verbPerson.js";
@@ -58,9 +58,9 @@ function WordTypeTag({ groups }) {
   const hasVerb = groups.some(g => ["pr", "pc", "imp", "f", "c", "impv", "pp"].includes(g.type));
   const hasNoun = groups.some(g => ["n", "np"].includes(g.type));
   const hasAdj = groups.some(g => g.type.startsWith("adj-"));
-  if (hasVerb) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(130,140,200,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>verb</span>;
-  if (hasAdj) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(200,160,100,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>adj.</span>;
-  if (hasNoun) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(100,180,150,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>subst.</span>;
+  if (hasVerb) return <span style={{ fontSize: "var(--ex-small-size)", color: "var(--cream-deep)", background: "rgba(130,140,200,0.15)", borderRadius: 4, padding: "1px 6px" }}>verb</span>;
+  if (hasAdj) return <span style={{ fontSize: "var(--ex-small-size)", color: "var(--cream-deep)", background: "rgba(200,160,100,0.15)", borderRadius: 4, padding: "1px 6px" }}>adj.</span>;
+  if (hasNoun) return <span style={{ fontSize: "var(--ex-small-size)", color: "var(--cream-deep)", background: "rgba(100,180,150,0.15)", borderRadius: 4, padding: "1px 6px" }}>subst.</span>;
   return null;
 }
 
@@ -117,7 +117,10 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
       speak?.(form, 0.85);
       return;
     }
-    if (results[cellKey(type, idx)] === "correct") return;
+    if (results[cellKey(type, idx)] === "correct") {
+      speak?.(form, 0.85);
+      return;
+    }
     openCell({ type, idx, expected: form, person: groups.find(g => g.type === type).persons[idx] });
   };
 
@@ -208,11 +211,9 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
         <>
           <FeedbackBox kind={retry.result} effectKey={effectKey}
             title={retry.usedRetry && retry.result === "correct" ? FEEDBACK_TEXT.correctOnRetry : undefined}>
-            {retry.result === "wrong" && (
-              <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
-                <SpeakableWord text={activeCell.expected} speak={speak} />
-              </AnswerLine>
-            )}
+            <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
+              <SpeakableWord text={activeCell.expected} speak={speak} />
+            </AnswerLine>
           </FeedbackBox>
         </>
       )}
@@ -234,7 +235,7 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
       title="Bøyningstabellen" icon="◑" onBack={onBack}
       progress={testing && totalCells > 0 ? { done: correctCount, total: totalCells } : null}
       answered={testing ? Object.keys(results).length : 0} confirmExit={!isComplete}
-      instruction={testing && !isComplete ? instruction("fillTable") : null}
+      instruction={testing && !isComplete ? "Trykk på et felt og skriv formen." : null}
       bottomNav={answerPanel ? <>{answerPanel}<ActionBar primary={primary} /></> : bottomNav}>
       <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "var(--ex-gap)", paddingBottom: answerPanel ? 0 : 66 }}>
         {/* Word navigation */}
@@ -243,15 +244,15 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
             style={{ background: "none", border: "none", color: selectedIdx === 0 ? "var(--border)" : "var(--cream)", fontSize: 22, cursor: selectedIdx === 0 ? "default" : "pointer", padding: "4px 6px", minWidth: 44, minHeight: 44, lineHeight: 1, flexShrink: 0 }}>‹</button>
 
           <div style={{ flex: 1, textAlign: "center", padding: "0 4px" }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-              <SpeakableWord text={word.fr} speak={speak} style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 22, color: "var(--text)" }} />
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "center", gap: 8 }}>
+              <SpeakableWord text={word.fr} speak={speak} style={{ fontFamily: "var(--font-display)", fontSize: 22, color: "var(--text)" }} />
               <WordTypeTag groups={groups} />
             </div>
-            <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 1 }}>
-              {word.no}{word.phonetic ? <> · <em>{word.phonetic}</em></> : ""}
+            <div style={{ fontSize: "var(--ex-small-size)", lineHeight: 1.5, color: "var(--text-subtle)", marginTop: 1 }}>
+              {word.no}{word.phonetic ? <> · {word.phonetic}</> : ""}
             </div>
             <select aria-label="Velg ord" value={selectedIdx} onChange={e => setSelectedIdx(Number(e.target.value))}
-              style={{ marginTop: 4, minHeight: 44, maxWidth: "100%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 14, padding: "0 10px" }}>
+              style={{ marginTop: 4, minHeight: 44, maxWidth: "100%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", padding: "0 10px" }}>
               {allWords.map((w, i) => <option key={i} value={i}>{i + 1} / {allWords.length}: {w.fr}</option>)}
             </select>
           </div>
@@ -262,31 +263,26 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
 
         {/* Mode toggle */}
         <div style={{ display: "flex", borderRadius: 10, overflow: "hidden", border: "1px solid var(--border)" }}>
-          <button onClick={() => { setMode("learn"); setActiveCell(null); setInput(""); setChecked(false); }}
-            style={{ flex: 1, background: mode === "learn" ? "var(--cream)" : "none", border: "none", color: mode === "learn" ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 13, padding: "9px", minHeight: 44, cursor: "pointer", fontWeight: mode === "learn" ? 600 : 400 }}>
+          <button onClick={() => { setMode("learn"); setActiveCell(null); setInput(""); setChecked(false); }} aria-pressed={mode === "learn"}
+            style={{ flex: 1, background: mode === "learn" ? "var(--cream)" : "none", border: "none", color: mode === "learn" ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", padding: "9px", minHeight: 44, cursor: "pointer", fontWeight: mode === "learn" ? 600 : 400 }}>
             📖 Lær
           </button>
-          <button onClick={startTest}
-            style={{ flex: 1, background: mode === "test" ? "var(--cream)" : "none", border: "none", color: mode === "test" ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 13, padding: "9px", minHeight: 44, cursor: "pointer", fontWeight: mode === "test" ? 600 : 400 }}>
+          <button onClick={startTest} aria-pressed={mode === "test"}
+            style={{ flex: 1, background: mode === "test" ? "var(--cream)" : "none", border: "none", color: mode === "test" ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", padding: "9px", minHeight: 44, cursor: "pointer", fontWeight: mode === "test" ? 600 : 400 }}>
             ✏️ Test
           </button>
         </div>
 
         <div>
         {mode === "learn" && (
-          <div style={{ fontSize: 12, color: "var(--text-subtle)", marginBottom: 12, textAlign: "center" }}>
+          <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginBottom: 12, textAlign: "center" }}>
             Trykk på en form for å høre uttalen
-          </div>
-        )}
-        {mode === "test" && !activeCell && !isComplete && (
-          <div style={{ fontSize: 12, color: "var(--text-subtle)", marginBottom: 12, textAlign: "center" }}>
-            Trykk på et felt for å teste deg
           </div>
         )}
 
         {groups.map(group => (
           <div key={group.type} style={{ marginBottom: 18 }}>
-            <div style={{ fontSize: 10, color: "var(--cream-deep)", letterSpacing: 1.5, textTransform: "uppercase", marginBottom: 8, paddingBottom: 4, borderBottom: "1px solid var(--border)" }}>
+            <div style={{ fontSize: "var(--ex-small-size)", fontWeight: 600, color: "var(--cream-deep)", marginBottom: 8, paddingBottom: 4, borderBottom: "1px solid var(--border)" }}>
               {group.label}
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
@@ -307,18 +303,18 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
                 const showForm = mode === "learn" || isCorrect || isWrong || isActive;
 
                 return (
-                  <button key={idx} onClick={() => handleCellTap(group.type, idx, form)} disabled={isCorrect}
-                    style={{ background: bg, border: `1px solid ${border}`, borderRadius: 10, padding: "11px 14px", minHeight: "var(--ex-touch)", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: isCorrect ? "default" : "pointer", fontFamily: "var(--font-body)", textAlign: "left", width: "100%", transition: "all 0.15s" }}>
-                    <span style={{ fontSize: "var(--ex-body-size)", fontStyle: "italic", fontFamily: "var(--font-display)", color: textColor, letterSpacing: "-0.1px" }}>
+                  <button key={idx} onClick={() => handleCellTap(group.type, idx, form)}
+                    style={{ background: bg, border: `1px solid ${border}`, borderRadius: 10, padding: "11px 14px", minHeight: "var(--ex-touch)", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: "pointer", fontFamily: "var(--font-body)", textAlign: "left", width: "100%", transition: "all 0.15s" }}>
+                    <span style={{ fontSize: "var(--ex-body-size)", lineHeight: 1.4, fontFamily: "var(--font-display)", color: textColor }}>
                       {showForm ? form : group.persons[idx] ? `${group.persons[idx]} ___` : "· · ·"}
                     </span>
-                    <span style={{ fontSize: 14, flexShrink: 0, marginLeft: 8 }}>
+                    <span style={{ fontSize: "var(--ex-small-size)", flexShrink: 0, marginLeft: 8 }}>
                       {mode === "learn"
-                        ? <span style={{ color: "var(--cream-deep)", fontSize: 13 }}>🔊</span>
-                        : isCorrect ? <span style={{ color: "var(--fb-correct)" }}>✓</span>
+                        ? <span style={{ color: "var(--cream-deep)" }}>🔊</span>
+                        : isCorrect ? <span style={{ color: "var(--fb-correct)" }}>✓ 🔊</span>
                         : isWrong ? <span style={{ color: "var(--fb-wrong)" }}>✗</span>
                         : isActive ? <span style={{ color: "var(--cream)" }}>✏</span>
-                        : <span style={{ color: "var(--border)" }}>○</span>}
+                        : <span style={{ color: "var(--text-subtle)" }}>○</span>}
                     </span>
                   </button>
                 );
@@ -330,8 +326,8 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
         {isComplete && (
           <div ref={completeRef} style={{ textAlign: "center", padding: "28px 0 16px" }}>
             <div style={{ fontSize: 44 }}>🎉</div>
-            <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 20, color: "var(--cream)", marginTop: 10 }}>Alle former riktige!</div>
-            <div style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 4 }}>{totalCells} av {totalCells} mestret</div>
+            <div style={{ fontFamily: "var(--font-display)", fontSize: 20, color: "var(--cream)", marginTop: 10 }}>Alle former riktige!</div>
+            <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 4 }}>{totalCells} av {totalCells} mestret</div>
             <div style={{ marginTop: 20, display: "flex", justifyContent: "center" }}>
               <PrimaryButton reveal onClick={() => setSelectedIdx(i => Math.min(allWords.length - 1, i + 1))}>Neste ord</PrimaryButton>
             </div>

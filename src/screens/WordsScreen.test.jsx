@@ -77,3 +77,15 @@ describe("WordsScreen select several", () => {
     expect(container.querySelector('[role="checkbox"]')).toBeNull();
   });
 });
+
+describe("WordsScreen import", () => {
+  it("explains in words when the text cannot be read", () => {
+    click("↑ Import/eksport");
+    const area = container.querySelector("textarea");
+    const set = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
+    act(() => { set.call(area, "[not json"); area.dispatchEvent(new Event("input", { bubbles: true })); });
+    click("Importer ord");
+    expect(container.querySelector('[role="alert"]').textContent).toContain("Teksten kunne ikke leses. Skriv ett ord per linje.");
+    expect(current).toEqual(start);
+  });
+});
