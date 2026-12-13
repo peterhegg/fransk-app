@@ -104,6 +104,7 @@ import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 import { requeueAtEnd, requeuesWrong } from "./components/frame/roundQueue.js";
 import { handleBackPress } from "./components/frame/backGuard.js";
+import { saveResume, loadResume } from "./session-resume.js";
 
 // Grammar exercises: article/person must match (Peter's decision 2).
 const GRAMMAR_CHECK = { strictParticles: true };
@@ -252,8 +253,7 @@ export default function App() {
   useEffect(() => { setNoWordsMsg(""); }, [screen, bankScreen]);
   useEffect(() => {
     if (sessionSaveFirstRender.current) { sessionSaveFirstRender.current = false; return; }
-    try { sessionStorage.setItem(SESSION_SCREEN_KEY, JSON.stringify({ screen, modeId: mode?.id || null, bankScreen })); }
-    catch {}
+    saveResume(SESSION_SCREEN_KEY, { screen, modeId: mode?.id || null, bankScreen });
   }, [screen, mode, bankScreen]);
 
   // --- Speaking state (from the shared TTS engine) ---
@@ -318,7 +318,7 @@ export default function App() {
   // --- Session restore ---
   useEffect(() => {
     try {
-      const s = JSON.parse(sessionStorage.getItem(SESSION_SCREEN_KEY) || "null");
+      const s = loadResume(SESSION_SCREEN_KEY);
       if (!s) return;
       if (s.bankScreen) { setBankScreen(s.bankScreen); return; }
       if (s.showWords) { setBankScreen("bank"); return; }

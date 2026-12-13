@@ -20,6 +20,8 @@ import ThemeToggle from "../components/ThemeToggle.jsx";
 import LanguagePicker from "../components/LanguagePicker.jsx";
 import WordDetailModal from "../components/WordDetailModal.jsx";
 import { exportBackup, parseBackup, restoreBackup } from "../backup.js";
+import { saveResume, loadResume } from "../session-resume.js";
+import { pageLangId } from "../storage-namespace.js";
 import { photo } from "../photos.js";
 import { formatAidStats } from "../memory-aid/index.js";
 import DagensOktCard from "../components/habit/DagensOktCard.jsx";
@@ -988,9 +990,9 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const saved = parseInt(sessionStorage.getItem("home-scroll") || "0");
+    const saved = loadResume("home-scroll")?.top || 0;
     if (saved > 0) { requestAnimationFrame(() => { el.scrollTop = saved; }); }
-    const onScroll = () => sessionStorage.setItem("home-scroll", String(el.scrollTop));
+    const onScroll = () => saveResume("home-scroll", { top: el.scrollTop });
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
   }, []);
@@ -1024,7 +1026,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
 
   useEffect(() => {
     if (todayAnswers < dailyGoal) return;
-    const key = "goal-reached-" + todayStr();
+    const key = `goal-reached-${todayStr()}-${pageLangId}`;
     try {
       if (sessionStorage.getItem(key)) return;
       sessionStorage.setItem(key, "1");

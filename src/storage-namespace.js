@@ -32,6 +32,10 @@ export const rawStorage = (() => {
 
 const langId = loadActiveLangId();
 
+// The language this page's data belongs to. Fixed until the next reload, even
+// if another tab switches the stored language in the meantime.
+export const pageLangId = langId;
+
 if (langId !== DEFAULT_LANG && typeof window !== "undefined" && window.localStorage) {
   const real = window.localStorage;
   const ns = langId + ":";
