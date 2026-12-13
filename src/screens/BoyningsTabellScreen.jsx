@@ -58,9 +58,9 @@ function WordTypeTag({ groups }) {
   const hasVerb = groups.some(g => ["pr", "pc", "imp", "f", "c", "impv", "pp"].includes(g.type));
   const hasNoun = groups.some(g => ["n", "np"].includes(g.type));
   const hasAdj = groups.some(g => g.type.startsWith("adj-"));
-  if (hasVerb) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(130,140,200,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>verbe</span>;
+  if (hasVerb) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(130,140,200,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>verb</span>;
   if (hasAdj) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(200,160,100,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>adj.</span>;
-  if (hasNoun) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(100,180,150,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>nom</span>;
+  if (hasNoun) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(100,180,150,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>subst.</span>;
   return null;
 }
 

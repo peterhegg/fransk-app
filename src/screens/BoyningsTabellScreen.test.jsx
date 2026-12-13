@@ -60,6 +60,12 @@ describe("BoyningsTabellScreen", () => {
     expect(scrolled.at(-1)).toContain("Alle former riktige!");
   });
 
+  it("labels the word type in Norwegian", () => {
+    render();
+    expect(container.textContent).toContain("verb");
+    expect(container.textContent).not.toContain("verbe");
+  });
+
   function render() {
     act(() => { root.render(<BoyningsTabellScreen words={words} onBack={() => {}} speak={() => {}} onNav={() => {}} />); });
   }
