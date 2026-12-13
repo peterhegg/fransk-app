@@ -161,6 +161,38 @@ describe("Memory", () => {
   });
 });
 
+describe("Memory: red only means wrong", () => {
+  const colorOf = (label) => [...container.querySelectorAll("div")].find(d => d.children.length === 0 && d.textContent === label)?.previousElementSibling?.style.color;
+
+  it("the result time is neutral and the mistakes are red", () => {
+    memory(BANK);
+    click(cards().find(c => c.dataset.pair === "0"));
+    click(cards().find(c => c.dataset.pair === "1"));
+    tick(1000);
+    for (let p = 0; p < 8; p++) {
+      const pair = cards().filter(c => c.dataset.pair === String(p) && c.dataset.state !== "correct");
+      pair.forEach(click);
+      tick(1000);
+    }
+    expect(container.textContent).toContain("Fullført!");
+    expect(colorOf("Tid")).toBe("var(--text)");
+    expect(colorOf("Feil")).toBe("var(--fb-wrong)");
+  });
+
+  it("an open Norwegian card is a neutral tint, never the accent colour that is red in light French mode", () => {
+    memory(BANK);
+    let open = null;
+    for (let p = 0; p < 8 && !open; p++) {
+      const [a, b] = cards().filter(c => c.dataset.pair === String(p));
+      click(a);
+      if (a.dataset.state === "no") open = a; else click(b);
+    }
+    expect(open?.dataset.state).toBe("no");
+    expect(open.getAttribute("style")).not.toMatch(/--cream|--accent|--fb-wrong/);
+    expect(open.getAttribute("style")).toMatch(/--text/);
+  });
+});
+
 describe("Memory: clock and long words", () => {
   const clock = () => container.querySelector('[aria-label^="Tid "]').textContent;
 
@@ -358,6 +390,18 @@ describe("Tidspress", () => {
     expect(container.textContent).toContain("Ny rekord!");
     expect(container.textContent).toContain("Forrige rekord: 10 → 30");
     expect(loadRecord("tidspress").score).toBe(30);
+  });
+
+  it("the result points are neutral, right is green and wrong is red: never the accent colour (red in light French mode)", () => {
+    tidspress(BANK);
+    click(button("Start"));
+    click(right()); tick(450);
+    click(wrong()); tick(1100);
+    tick(60000);
+    const colorOf = (label) => [...container.querySelectorAll("div")].find(d => d.children.length === 0 && d.textContent === label)?.previousElementSibling?.style.color;
+    expect(colorOf("Poeng")).toBe("var(--text)");
+    expect(colorOf("Riktige")).toBe("var(--fb-correct)");
+    expect(colorOf("Feil")).toBe("var(--fb-wrong)");
   });
 
   it("the same score is no record and has no old → new line", () => {

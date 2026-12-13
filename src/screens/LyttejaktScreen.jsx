@@ -222,7 +222,7 @@ export default function LyttejaktScreen({ words, onBack, speak: appSpeak, speaki
     const resultStats = [
       { label: RESULT_TEXT.correct, value: stats.correct, tone: "success" },
       { label: RESULT_TEXT.wrong, value: stats.wrong, tone: "error" },
-      ...(stats.timed ? [] : [{ label: GAME_TEXT.time, value: formatScore(stats.seconds, "seconds"), tone: "accent" }]),
+      ...(stats.timed ? [] : [{ label: GAME_TEXT.time, value: formatScore(stats.seconds, "seconds"), tone: "neutral" }]),
     ];
     return (
       <GameShell {...shell} key="result" confirmExit={false}>
