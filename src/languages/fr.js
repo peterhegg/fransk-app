@@ -16,6 +16,8 @@ import {
   ORDMESTER_GOALS,
 } from "../constants.js";
 import { STATIC_VOCAB } from "../static_vocab.js";
+import { FR_GRAMMAR_LESSONS } from "../fr_grammar_lessons.js";
+import { TOUR_COMMENTARY } from "../tour/commentary.js";
 import { INTERVIEW_GOAL, INTERVIEW_GOAL_ID, INTERVIEW_VOCAB } from "../interview/vocab.js";
 
 // Personalised conversation system prompt. Receives an already-merged profile
@@ -154,6 +156,20 @@ const fr = {
   nameEn: "French",
   nameNo: "fransk",          // Norwegian name, lower case, used in instructions ("Oversett til fransk.")
   promptName: "French",     // language name used in AI prompts
+  grammarLessons: FR_GRAMMAR_LESSONS,
+  // Hand-written Tour-kommentar lines; generate = the AI prompt in tour/generate.js fits this language.
+  tourCommentary: { lines: TOUR_COMMENTARY, generate: true },
+  theoryIntro: "Bonjour! Her er en oversikt over grammatikken i franskspråket — fra de mest grunnleggende konseptene til mer avanserte former. Klikk på et tema for å lese og stille spørsmål.",
+  // Language-specific examples inside AI prompts.
+  promptExamples: {
+    listening: {
+      fr: "Elle achète du pain à la boulangerie.",
+      no: "Hun kjøper brød i bakeriet.",
+      wrong: ["Han kjøper brød i bakeriet.", "Hun selger brød i bakeriet.", "Hun kjøper melk i bakeriet."],
+    },
+    dictation: '{"full":"La fille mange une pomme rouge dans le jardin...","segments":[{"text":"La fille ","blank":false},{"text":"mange","blank":true},{"text":" une pomme rouge dans le ","blank":false},{"text":"jardin","blank":true},{"text":".","blank":false}],"answers":["mange","jardin"]}',
+    memoryNote: " Write nasal vowels without n (pain = pæ).",
+  },
   // Wording for the generated multiple choice prompt (GenerertFlervalgScreen).
   quizPrompt: {
     functionWords: "je/tu/il/elle/nous/vous/ils/elles/le/la/les/l'/un/une/des/du/de/et/à/en/dans/est/sont/suis/a/ont/ne/pas",

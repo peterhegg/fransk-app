@@ -7,12 +7,12 @@ import { useListeningSpeed } from "../hooks/useListeningSpeed.js";
 import { useSpeechSynthesis } from "../hooks/useSpeechSynthesis.jsx";
 import { logGameSession, updateWordPoints, incrementAnswerCount, logWordAnswer } from "../utils.jsx";
 import { revealOnMount } from "../reveal.js";
-import { TOUR_COMMENTARY } from "../tour/commentary.js";
+import { getActiveLang } from "../languages/index.js";
 import { LEVELS, LEVEL_LABELS, ROUND_SIZE, OKT_ROUND_SIZE, rateFor, loadTourLog, logTourAnswer, suggestedLevel, buildRound } from "../tour/progress.js";
 import { loadGenerated, generateCommentary, needsGeneration } from "../tour/generate.js";
 
 // Hand-written lines plus cached AI lines built from the word bank.
-const pool = () => [...TOUR_COMMENTARY, ...loadGenerated()];
+const pool = () => [...getActiveLang().tourCommentary.lines, ...loadGenerated()];
 // A right answer is passive recognition, so bank words get the same small credit as Flervalg.
 const POINTS_PER_CORRECT = 0.25;
 
@@ -40,7 +40,7 @@ export default function TourKommentarScreen({ onBack, short = false, words = [],
   // Make new lines from the word bank in the background for the next round. Failures are
   // ignored: the hand-written lines always work offline.
   const prefetch = useCallback((lvl) => {
-    if (!isOnline || !words.length || genRef.current || !needsGeneration(lvl, loadTourLog().answers)) return;
+    if (!getActiveLang().tourCommentary.generate || !isOnline || !words.length || genRef.current || !needsGeneration(lvl, loadTourLog().answers)) return;
     const ctrl = new AbortController();
     genRef.current = ctrl;
     setGenerating(true);

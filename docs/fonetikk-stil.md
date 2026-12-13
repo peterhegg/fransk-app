@@ -72,3 +72,57 @@ Siste konsonant er som regel stum: petit → `pəti`, grand → `grå`, grande �
 ## 9. Etter endring
 Ord brukeren allerede har lagret (ordbanken i localStorage) migreres én gang til gjeldende `p` av `src/phonetic-migration.js` (flagg `fransk-phonetic-migration`, versjon 3). Ved nye rettelser: legg den gamle, gale verdien i `src/word-fixes-data.js` og bump versjonen. Bare verdier som er helt like en kjent gal verdi byttes. Ord som ikke finnes i `static_vocab.js` (egne/AI-genererte) røres ikke. Poeng, nivå og forfallsdatoer endres aldri.
 Setningene i `constants.js` (`phonetic:`) og AI-prompten i `languages/fr.js` følger samme stil.
+
+# Fonetikk-stil: sveitsisk standardtysk (de-CH)
+
+Gjelder `p`/`phonetic` for tyske ord. Håndheves delvis av `src/de-content.test.js`.
+
+Mål: en nordmann leser strengen høyt og treffer standardtysk slik det snakkes i Sveits (ikke dialekt). Samme norske bokstavverdier som for fransk: `u` = norsk «o»-lyd, `y` = tysk ü, `o` = o-lyd.
+
+## Vokaler
+| Tysk | Skriv | Eksempel |
+|---|---|---|
+| a, aa, ah | `a` | Tag → `tak` |
+| e, ee, eh (lang) | `e` | gehen → `geən` |
+| e (kort), ä | `æ` | Bett → `bætt`, Lärm → `lærm` |
+| i, ie, ih | `i` | vier → `fir` |
+| o, oo, oh | `o` | Boot → `bot`, Sonne → `sonnə` |
+| u, uh | `u` | Buch → `bukh` |
+| ü, y | `y` | über → `ybər` |
+| ö | `ø` | schön → `sjøn` |
+| ei, ai | `ai` | drei → `drai` |
+| au | `au` | Haus → `haus` |
+| eu, äu | `åi` | neun → `nåin` |
+| trykklett e | `ə` | bitte → `bittə` |
+
+- Ikke bruk `å` for o-lyd. `å` står bare i `åi`.
+- Kort trykksterk vokal: dobbel konsonant etter (`mann`, `bittə`, `sjtatt`). Lang vokal: enkel konsonant (`sjtat` for Staat). Ikke bruk `:`.
+- Foran flere konsonanter trengs ingen dobling (`hant`, `nakht`).
+
+## Konsonanter
+| Tysk | Skriv | Merknad |
+|---|---|---|
+| s, ss | `s` | alltid ustemt (sveitsisk): sieben → `sibən` |
+| z, tz, -tion | `ts` / `tsjon` | zehn → `tsen`, Station → `sjtatsjon` |
+| w | `v` | Wasser → `vassər` |
+| v | `f` | Vater → `fatər`. Lånord: `v` (Velo → `velo`) |
+| sch | `sj` | |
+| sp-, st- (start av ordstamme) | `sjp`, `sjt` | Stadt → `sjtatt`, verstehen → `færsjteən` |
+| st, sp ellers | `st`, `sp` | Samstag → `samstak`, erste → `erstə`, ist → `ist` |
+| ch etter a, o, u, au | `kh` | Nacht → `nakht` |
+| ch ellers, og -chen | `kj` | ich → `ikj`, Mädchen → `mætkjən` |
+| chs | `ks` | sechs → `sæks` |
+| -ig (slutt) | `ik` | wenig → `venik` |
+| -b, -d, -g (slutt av ord eller stavelse) | `p`, `t`, `k` | Rad → `rat`, Tag → `tak` |
+| h først i ord/stamme | `h` | Haus → `haus`. Stum etter vokal: `geən` |
+| r | `r` | |
+| -er (slutt) | `ər` | Lehrer → `lerər` |
+| qu | `kv` | |
+| pf | `pf` | |
+| ng, nk | `ng`, `nk` | lang → `lang`, Bank → `bank` |
+
+## Form
+- Små bokstaver. Ingen `:`, `ɪ`, `ı`, `ç`, `ʃ` eller andre lydskrifttegn. Kun norske bokstaver og `ə`.
+- Uttrykk skrives ord for ord med mellomrom.
+- Artikkelen er ikke med for substantiv.
+- Lånord skrives slik de sies i Sveits: Merci → `mærsi`, Glace → `glass`, Velo → `velo`, Perron → `pærrong`.

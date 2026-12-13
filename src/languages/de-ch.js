@@ -14,18 +14,18 @@ import { DE_VOCAB_CAT_MAP } from "../de_vocab_cat_map.js";
 // Always-known basics — excluded from AI vocab generation, like French VOCAB_LIST.
 export const DE_VOCAB_LIST = [
   // Hilsener
-  { fr: "Grüezi", no: "hei / god dag", phonetic: "gryetsi" },
+  { fr: "Grüezi", no: "hei / god dag", phonetic: "gryətsi" },
   { fr: "Guten Tag", no: "god dag", phonetic: "gutən tak" },
-  { fr: "Guten Morgen", no: "god morgen", phonetic: "gutən mårgən" },
+  { fr: "Guten Morgen", no: "god morgen", phonetic: "gutən morgən" },
   { fr: "Merci", no: "takk", phonetic: "mærsi" },
-  { fr: "bitte", no: "vær så snill / vær så god", phonetic: "bitə" },
+  { fr: "bitte", no: "vær så snill / vær så god", phonetic: "bittə" },
   { fr: "ja", no: "ja", phonetic: "ja" },
   { fr: "nein", no: "nei", phonetic: "nain" },
   { fr: "Entschuldigung", no: "unnskyld", phonetic: "æntsjuldigung" },
   // Pronomen
   { fr: "ich", no: "jeg", phonetic: "ikj" },
   { fr: "du", no: "du", phonetic: "du" },
-  { fr: "er", no: "han", phonetic: "ær" },
+  { fr: "er", no: "han", phonetic: "er" },
   { fr: "sie", no: "hun / de", phonetic: "si" },
   { fr: "es", no: "det", phonetic: "æs" },
   { fr: "wir", no: "vi", phonetic: "vir" },
@@ -38,8 +38,8 @@ export const DE_VOCAB_LIST = [
   { fr: "fünf", no: "fem", phonetic: "fynf" },
   { fr: "sechs", no: "seks", phonetic: "sæks" },
   { fr: "sieben", no: "sju", phonetic: "sibən" },
-  { fr: "acht", no: "åtte", phonetic: "akt" },
-  { fr: "neun", no: "ni", phonetic: "noin" },
+  { fr: "acht", no: "åtte", phonetic: "akht" },
+  { fr: "neun", no: "ni", phonetic: "nåin" },
   { fr: "zehn", no: "ti", phonetic: "tsen" },
 ];
 
@@ -68,9 +68,9 @@ export const DE_GRAMMAR_TOPICS = [
     subtitle: "Grunnleggende bøying",
     description: "Det viktigste verbet på tysk. Uregelrett — må pugges.",
     pairs: [
-      { fr: "ich bin", no: "jeg er", phonetic: "ikj bin" },
+      { fr: "ich bin", no: "jeg er", phonetic: "ikj binn" },
       { fr: "du bist", no: "du er", phonetic: "du bist" },
-      { fr: "er ist", no: "han er", phonetic: "ær ist" },
+      { fr: "er ist", no: "han er", phonetic: "er ist" },
       { fr: "sie ist", no: "hun er", phonetic: "si ist" },
       { fr: "wir sind", no: "vi er", phonetic: "vir sint" },
       { fr: "ihr seid", no: "dere er", phonetic: "ir sait" },
@@ -85,8 +85,8 @@ export const DE_GRAMMAR_TOPICS = [
     pairs: [
       { fr: "ich habe", no: "jeg har", phonetic: "ikj habə" },
       { fr: "du hast", no: "du har", phonetic: "du hast" },
-      { fr: "er hat", no: "han har", phonetic: "ær hat" },
-      { fr: "sie hat", no: "hun har", phonetic: "si hat" },
+      { fr: "er hat", no: "han har", phonetic: "er hatt" },
+      { fr: "sie hat", no: "hun har", phonetic: "si hatt" },
       { fr: "wir haben", no: "vi har", phonetic: "vir habən" },
       { fr: "ihr habt", no: "dere har", phonetic: "ir hapt" },
       { fr: "sie haben", no: "de har", phonetic: "si habən" },
@@ -98,9 +98,9 @@ export const DE_GRAMMAR_TOPICS = [
     subtitle: "Kjønn og artikler",
     description: "Tyske substantiv har tre kjønn: hankjønn (der), hunkjønn (die) og intetkjønn (das). Kjønnet må pugges sammen med ordet. Bestemt flertall er alltid die.",
     pairs: [
-      { fr: "der Mann", no: "mannen (hankjønn)", phonetic: "der man" },
+      { fr: "der Mann", no: "mannen (hankjønn)", phonetic: "der mann" },
       { fr: "die Frau", no: "kvinnen (hunkjønn)", phonetic: "di frau" },
-      { fr: "das Kind", no: "barnet (intetkjønn)", phonetic: "das kind" },
+      { fr: "das Kind", no: "barnet (intetkjønn)", phonetic: "das kint" },
       { fr: "die Kinder", no: "barna (flertall)", phonetic: "di kindər" },
     ],
   },
@@ -111,10 +111,10 @@ export const DE_GRAMMAR_TOPICS = [
     description: "Regelrette verb får faste endinger på stammen: -e, -st, -t, -en, -t, -en. Eksempel: machen (å gjøre).",
     pairs: [
       { fr: "ich mache", no: "jeg gjør", phonetic: "ikj makhə" },
-      { fr: "du machst", no: "du gjør", phonetic: "du makst" },
-      { fr: "er macht", no: "han gjør", phonetic: "ær makt" },
+      { fr: "du machst", no: "du gjør", phonetic: "du makhst" },
+      { fr: "er macht", no: "han gjør", phonetic: "er makht" },
       { fr: "wir machen", no: "vi gjør", phonetic: "vir makhən" },
-      { fr: "ihr macht", no: "dere gjør", phonetic: "ir makt" },
+      { fr: "ihr macht", no: "dere gjør", phonetic: "ir makht" },
       { fr: "sie machen", no: "de gjør", phonetic: "si makhən" },
     ],
   },
@@ -143,7 +143,7 @@ KOMMUNIKASJON:
 - Kort, oppmuntrende tilbakemelding — ikke overdrevet
 
 UTTALE:
-- Skriv alltid fonetisk uttale på norsk i parentes etter nye ord: Grüezi (gryetsi)
+- Skriv alltid fonetisk uttale på norsk i parentes etter nye ord: Grüezi (gryətsi)
 - Minn jevnlig eleven på å si ordene høyt
 
 PROGRESJON:
@@ -170,7 +170,7 @@ KOMMUNIKASJON:
 - Kort, oppmuntrende tilbakemelding — ikke overdrevet${genderNote}
 
 UTTALE:
-- Skriv alltid fonetisk uttale på norsk i parentes etter nye ord: Grüezi (gryetsi)
+- Skriv alltid fonetisk uttale på norsk i parentes etter nye ord: Grüezi (gryətsi)
 - Minn jevnlig eleven på å si ordene høyt
 
 PROGRESJON:
@@ -186,14 +186,28 @@ FRI: Svar fritt på spørsmål om tysk. Kan spille sveitseren ${teacher} hvis el
 }
 
 export function vocabGenPrompt(activeGoal, knownWords) {
-  return `Generate 10 new Swiss Standard German (Schweizer Hochdeutsch) vocabulary words for a Norwegian A1/A2 learner with dyslexia. Current learning topic: "${activeGoal.label}" — ${activeGoal.desc}. CRITICAL: never use ß — always write "ss" (Strasse, Fussball, gross). Prefer Swiss everyday words (Helvetisms) where natural: Velo, Natel, Billett, Perron, Glace, Poulet, Rüebli, Gipfeli, Zmorge/Zmittag/Znacht, Spital, parkieren. Do NOT include these already-known words: ${capKnownWords(knownWords)}. Return a JSON array only — no markdown. Nouns: use the BASE FORM capitalised, WITHOUT article (e.g. "Hund" not "der Hund"); put the article in forms. For each word include inflected forms. Format: [{"fr":"Hund","no":"hunden","p":"hund","forms":[["der Hund","n"],["die Hunde","np"]]},{"fr":"machen","no":"å gjøre","p":"makhən","forms":[["ich mache","pr"],["wir machen","pr"],["sie machen","pr"],["ich habe gemacht","pc"],["ich machte","imp"],["mach!","impv"],["gemacht","pp"]]}]. Codes: pr=Präsens, pc=Perfekt, imp=Präteritum, f=Futur, impv=Imperativ, pp=Partizip, n=Nomen, np=Nomen Plural. Use phonetic spelling in Norwegian (ü→y, ö→ø, ä→æ, z→ts, w→v, sch→sj, ch→kh/kj, ei→ai). Fixed phrases or adverbs: forms:[].`;
+  return `Generate 10 new vocabulary words in Standard German as written in Switzerland (Schweizer Hochdeutsch, no dialect) for a Norwegian A1/A2 learner with dyslexia. Current learning topic: "${activeGoal.label}" — ${activeGoal.desc}. CRITICAL: never use ß — always write "ss" (Strasse, Fussball, gross). Prefer Swiss everyday words (Helvetisms) where natural: Velo, Natel, Billett, Perron, Glace, Poulet, Rüebli, Gipfeli, Zmorge/Zmittag/Znacht, Spital, parkieren. Do NOT include these already-known words: ${capKnownWords(knownWords)}. Return a JSON array only — no markdown. Nouns: use the BASE FORM capitalised, WITHOUT article (e.g. "Hund" not "der Hund"); put the article in forms. For each word include inflected forms. Format: [{"fr":"Hund","no":"hunden","p":"hund","forms":[["der Hund","n"],["die Hunde","np"]]},{"fr":"machen","no":"å gjøre","p":"makhən","forms":[["ich mache","pr"],["du machst","pr"],["er macht","pr"],["ich habe gemacht","pc"],["ich machte","imp"],["mach!","impv"],["gemacht","pp"]]}]. Codes: pr=Präsens, pc=Perfekt, imp=Präteritum, f=Futur, impv=Imperativ, pp=Partizip, n=Nomen, np=Nomen Plural. Use phonetic spelling in Norwegian letters for Standard German as spoken in Switzerland: ü→y, ö→ø, ä→æ, o→o, u→u, z→ts, w→v, sch→sj, initial sp/st→sjp/sjt (otherwise s), s always unvoiced s, ch→kj (kh after a/o/u/au), ei→ai, eu→åi, final -ig→ik. No IPA symbols and no ':'. Fixed phrases or adverbs: forms:[].`;
 }
 
 const deCH = {
   id: "de-CH",
   label: "Sveitsertysk",
-  nameEn: "Swiss German",
-  promptName: "Swiss Standard German (Schweizer Hochdeutsch, never use ß)", // used in AI prompts so the model does not answer in a dialect
+  nameEn: "Swiss Standard German", // never "Swiss German": the AI would answer in dialect
+  promptName: "Standard German as written in Switzerland (Schweizer Hochdeutsch), no dialect, no ß", // used in AI prompts so the model does not answer in a dialect
+  // Empty until German lessons exist (same shape as fr_grammar_lessons.js): the screen says so.
+  grammarLessons: [],
+  // Filling `lines` shows Tour-kommentar. Keep generate false until tour/generate.js speaks German.
+  tourCommentary: { lines: [], generate: false },
+  theoryIntro: "Grüezi! Her er en oversikt over tysk grammatikk. Trykk på et tema for å lese og stille spørsmål.",
+  promptExamples: {
+    listening: {
+      fr: "Sie kauft Brot in der Bäckerei.",
+      no: "Hun kjøper brød i bakeriet.",
+      wrong: ["Han kjøper brød i bakeriet.", "Hun selger brød i bakeriet.", "Hun kjøper melk i bakeriet."],
+    },
+    dictation: '{"full":"Das Mädchen isst im Garten einen roten Apfel.","segments":[{"text":"Das Mädchen ","blank":false},{"text":"isst","blank":true},{"text":" im ","blank":false},{"text":"Garten","blank":true},{"text":" einen roten Apfel.","blank":false}],"answers":["isst","Garten"]}',
+    memoryNote: "",
+  },
   // Wording for the generated multiple choice prompt (GenerertFlervalgScreen).
   quizPrompt: {
     functionWords: "ich/du/er/sie/es/wir/ihr/sie/der/die/das/ein/eine/und/in/ist/sind/bin/hat/haben/nicht/kein",

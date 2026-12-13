@@ -2,6 +2,7 @@
 // When the profile flag is off every function here is inert: nothing is shown,
 // nothing is logged, nothing is fetched.
 import { MEMORY_AIDS } from "./aids.js";
+import { getActiveLang } from "../languages/index.js";
 import { CORE_AID_ROWS } from "./pregenerated-core.js";
 import { TDF_AID_ROWS } from "./pregenerated-tdf.js";
 import { CORE2_AID_ROWS } from "./pregenerated-core2.js";
@@ -98,9 +99,10 @@ export function shouldAutoGenerate(card) {
 // ── Generation (Sonnet via proxy) ────────────────────────────────────────────
 export function buildAidPrompt(card) {
   const p = card.phonetic || card.p || "";
-  return `French word: "${card.fr}" = Norwegian "${card.no}".${p ? ` Pronounced (Norwegian spelling): ${p}.` : ""}
+  const lang = getActiveLang();
+  return `${lang.nameEn} word: "${card.fr}" = Norwegian "${card.no}".${p ? ` Pronounced (Norwegian spelling): ${p}.` : ""}
 Make a keyword-method memory hook for a Norwegian A1 learner with dyslexia.
-keyword: a Norwegian word or short phrase that SOUNDS like the French word. Write nasal vowels without n (pain = pæ).
+keyword: a Norwegian word or short phrase that SOUNDS like the ${lang.nameEn} word.${lang.promptExamples.memoryNote}
 scene: one short, vivid Norwegian sentence (max 14 words) linking the keyword to the meaning.
 emoji: one emoji picturing the meaning ONLY if it is a concrete thing, else "".
 gender: "m" or "f" if it is a noun, else "".
