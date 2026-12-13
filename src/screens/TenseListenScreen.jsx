@@ -11,7 +11,7 @@ import { useFocusPrimary } from "./useFocusPrimary.js";
 import { buildTenseQueue, TIMES } from "./tenseCards.js";
 
 export const TENSE_TITLE = "Før, nå eller senere?";
-export const TENSE_INSTRUCTION = "Hør. Skjer det før, nå eller senere?";
+export const TENSE_INSTRUCTION = "Hør og velg når det skjer.";
 export const TIME_LABELS = { past: "Før", now: "Nå", future: "Senere" };
 const EMPTY_MESSAGE = "Du har for få verbformer til denne øvelsen. Lær flere verb i Dagens fem gloser, eller gjør Daglig grammatikk.";
 const NORMAL_RATE = 0.85;
@@ -100,7 +100,7 @@ export default function TenseListenScreen({ words, grammarWords = [], onBack, sp
               <PromptCard>
                 <SpeakableWord text={card.spoken} speak={speak}><PromptText>{card.form}</PromptText></SpeakableWord>
                 {card.verb
-                  ? <div style={muted}><span lang={langCode}>{card.verb}</span> – {card.verbNo}</div>
+                  ? <div style={muted}><SpeakableWord text={card.verb} speak={speak} /> – {card.verbNo}</div>
                   : <div style={muted}>{card.no}</div>}
               </PromptCard>
             </>

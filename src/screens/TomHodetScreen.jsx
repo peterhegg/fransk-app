@@ -176,7 +176,8 @@ export default function TomHodetScreen({ words, onBack, speak, screen, showWords
       {feedback?.kind === "hit" && <FeedbackBox kind="correct" effectKey={feedback.n} />}
       {feedback?.kind === "already" && <FeedbackBox kind="close" effectKey={feedback.n} title="Den har du allerede." />}
       {feedback?.kind === "close" && !found.includes(feedback.word) && (
-        <FeedbackBox kind="close" effectKey={feedback.n} title={`Mente du «${feedback.word.fr}»?`}>
+        <FeedbackBox kind="close" effectKey={feedback.n}
+          title={<>Mente du «<SpeakableWord text={feedback.word.fr} speak={speak} />»?</>}>
           <GhostButton onClick={() => accept(feedback.word)}>Ja, legg til</GhostButton>
         </FeedbackBox>
       )}
