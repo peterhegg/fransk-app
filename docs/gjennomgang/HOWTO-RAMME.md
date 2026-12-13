@@ -35,6 +35,17 @@ import { ExerciseFrame, PromptCard, PromptText, Phonetic, AnswerInput, ChoiceGri
 </ExerciseFrame>
 ```
 
+### Fast knapperad nederst (beslutning 17)
+«Sjekk svar», «Neste» og «Se resultat» står på samme sted nederst hele tiden. Ikke legg dem inne i innholdet.
+```jsx
+const primary = !checked ? { label: BUTTON_TEXT.check, onClick: submit, disabled: !input.trim() }
+  : { label: isLast ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next };
+<ExerciseFrame … primary={primary}>        {/* primary={null}: tom rad, samme høyde */}
+```
+
+### Telefonens tilbakeknapp
+Rammen og spillskallet tar den selv: spør «Vil du avslutte …?» når minst ett svar er gitt, ellers rett ut. Egne lag som skal lukkes først (et kort, et ark): `useBackHandler(() => { close(); return true; })` fra `frame/backGuard.js`.
+
 Etter svar:
 ```jsx
 <FeedbackBox kind="correct" effectKey={cardKey} />                       // «Riktig!» + hake, glimt, lyd, vibrasjon
@@ -101,6 +112,14 @@ const round = useRoundProgress(queue, checked);       // queue[0] = kortet som v
   <FeedbackBox kind={ok ? "correct" : "wrong"} effectKey={idx} />
 </GameShell>
 ```
+### Ord og tom bank
+```jsx
+const pick = pickGameWords(gloseWords, { count: 10, min: 6, filter: w => !w.fr.includes(" ") });   // svake og forfalne først
+if (!pick.enough) return <GameShell {...shell} confirmExit={false}><NotEnoughWords have={pick.available} need={pick.min} onBack={onBack} /></GameShell>;
+// pick.repeats === true: færre ord enn runden, ord kommer igjen
+```
+Aldri start en tom runde med klokke som går. Minstekravet i meldingen skal være det spillet faktisk bruker.
+
 ### Start, rekord og resultat
 Hvert spill har egen rekord per spill, per modus og per språk. Ingen ordpoeng.
 ```jsx
@@ -121,6 +140,12 @@ if (g.phase === "result") return (
 );
 // spill: <Runde key={g.round} … onDone={score => g.finish(score)} />
 ```
+- Rekordtyper: `better: "higher"` + `unit: "points"` (Tidspress) eller `"percent"` (Kategorisortering), `better: "lower"` + `unit: "seconds"` (Memory, Kryssord, Sudoku per vanskelighet som `mode`).
+- Lik score er ikke ny rekord. Gammel rekord leses før lagring, så «Ny rekord!»/«Rekord: …» blir riktig.
+- Tidspress: `useGameRecord("tidspress")` leser `fransk-tidspress-highscore` første gang og kopierer den til ny nøkkel. Gammel nøkkel blir stående.
+- «Hjem» på resultatskjermen: `secondary={{ label: GAME_TEXT.home, onClick: () => onNav("home") }}` (går til Hjem, ikke Øv).
+- Avbryt midt i en runde: GameShell spør «Vil du avslutte spillet? Runden blir ikke lagret.», også på telefonens tilbakeknapp. Gi `answered` (> 0 når runden er i gang). Start-/resultatskjerm: `confirmExit={false}`. Sudoku lagrer selv og kan bruke `confirmExit={false}`.
+- Ved feil i spill: vis riktig svar og vent på «Neste» i en fast plass nederst (se Kategorisortering), eller minst 2,5 s.
 - Rekorden lagres under `fransk-game-record-<spill>[-<modus>]`. Tysk får `de-CH:` foran automatisk.
 - Uten modusvalg: hopp over startskjermen hvis spillet kan starte rett på (færre trykk), og bruk `submitScore(gameId, null, score)` ved slutten (se Kategorisortering).
 - `unit="seconds"` viser tid som m:ss.

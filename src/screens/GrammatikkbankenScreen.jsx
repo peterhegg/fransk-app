@@ -4,7 +4,7 @@ import { GRAMMAR_TOPICS } from "../content.js";
 import { getWordTier } from "../utils.jsx";
 import { nextWordId } from "../wordbank/ids.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { SpeakButton } from "../components/AudioControls.jsx";
+import { FrameTopBar, EmptyState, SpeakableWord } from "../components/frame/index.js";
 
 function GrammarWordCard({ w, speak }) {
   const pts = w.points || 0;
@@ -14,7 +14,7 @@ function GrammarWordCard({ w, speak }) {
     <div style={{ background: "var(--surface)", border: `1px solid ${isMastered ? "rgba(230,211,168,0.4)" : "var(--border)"}`, borderRadius: 10, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
       <div style={{ flex: 1, minWidth: 0 }}>
         <span style={{ color: "var(--cream-deep)", marginRight: 6 }}>◐</span>
-        <span style={{ fontSize: 14, fontStyle: "italic", color: "var(--text)" }}>{w.fr}</span>
+        <SpeakableWord text={w.fr} speak={speak} style={{ fontSize: 16, fontStyle: "italic", color: "var(--text)" }} />
         {w.no && <span style={{ color: "var(--text-subtle)", fontSize: 13 }}> = {w.no}</span>}
         {w.phonetic && <span style={{ color: "var(--text-muted)", fontSize: 12 }}> ({w.phonetic})</span>}
       </div>
@@ -24,7 +24,6 @@ function GrammarWordCard({ w, speak }) {
         </div>
         <div style={{ fontSize: 10, color: "var(--text-subtle)", letterSpacing: 0.5 }}>{pts} / {MASTERY_POINTS} poeng</div>
       </div>
-      {speak && <div style={{ marginLeft: 8, flexShrink: 0 }}><SpeakButton onClick={() => speak(w.fr)} label="Hør" /></div>}
     </div>
   );
 }
@@ -137,16 +136,10 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 66 }}>
       <div style={{ borderBottom: "1px solid var(--border)", background: "var(--surface)", boxShadow: "var(--shadow-sm)" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px 10px" }}>
-          <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)" }}>← Banken</button>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
-            <span style={{ color: "var(--cream)" }}>◐</span> Grammatikkbanken
-          </div>
-          <div style={{ width: 70 }} />
-        </div>
-        <div style={{ display: "flex", gap: 8, padding: "0 16px 12px" }}>
+        <FrameTopBar title="Grammatikkbanken" onBack={onBack} backLabel="Banken" />
+        <div style={{ display: "flex", gap: 8, padding: "12px 16px" }}>
           <button onClick={() => setImportOpen(o => !o)}
-            style={{ background: importOpen ? "rgba(230,211,168,0.18)" : "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 14px", cursor: "pointer", fontFamily: "var(--font-body)" }}>↑ Importer/eksporter</button>
+            style={{ background: importOpen ? "rgba(230,211,168,0.18)" : "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 14px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>↑ Importer/eksporter</button>
         </div>
       </div>
 
@@ -171,12 +164,12 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
             </div>
           )}
           <button onClick={importGrammarWords} disabled={!importText.trim()} className={importText.trim() ? "btn-shine" : ""}
-            style={{ background: importText.trim() ? "var(--cream)" : "rgba(230,211,168,0.08)", border: "none", borderRadius: 14, color: importText.trim() ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 14, padding: "10px", cursor: importText.trim() ? "pointer" : "default" }}>
+            style={{ background: importText.trim() ? "var(--cream)" : "rgba(230,211,168,0.08)", border: "none", borderRadius: 14, color: importText.trim() ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 14, padding: "10px", minHeight: 44, cursor: importText.trim() ? "pointer" : "default" }}>
             Importer grammatikk
           </button>
           <div style={{ borderTop: "1px solid var(--border)", paddingTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
             <button onClick={downloadGrammarWords}
-              style={{ background: "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: 13, padding: "8px 14px", cursor: "pointer", textAlign: "left" }}>
+              style={{ background: "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: 13, padding: "8px 14px", minHeight: 44, cursor: "pointer", textAlign: "left" }}>
               ↓ Last ned min grammatikkbank
             </button>
           </div>
@@ -185,10 +178,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
 
       <div style={{ padding: "24px 16px", flex: 1, overflowY: "auto" }}>
         {grammarWords.length === 0 ? (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "30vh" }}>
-            <div style={{ fontSize: 40, opacity: 0.3, marginBottom: 16 }}>◐</div>
-            <p style={{ color: "var(--text-subtle)", textAlign: "center", lineHeight: 1.9 }}>Ingen grammatikk lagret ennå.<br />Gjør Daglig grammatikk for å fylle banken.</p>
-          </div>
+          <EmptyState icon="◐" message="Ingen grammatikk lagret ennå. Gjør Daglig grammatikk for å fylle banken." />
         ) : (
           <>
             <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
@@ -250,11 +240,11 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
       {grammarWords.length > 0 && (
         <div style={{ padding: "0 16px 24px", display: "flex", flexDirection: "column", gap: 10 }}>
           <button onClick={copyGrammarWords}
-            style={{ background: copied ? "var(--color-success)" : "none", border: `1px solid ${copied ? "var(--color-success)" : "rgba(230,211,168,0.3)"}`, borderRadius: 8, color: copied ? "white" : "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: 13, padding: "10px 20px", cursor: "pointer", width: "100%", transition: "all 0.3s", fontWeight: copied ? "bold" : "normal" }}>
+            style={{ background: copied ? "var(--color-success)" : "none", border: `1px solid ${copied ? "var(--color-success)" : "rgba(230,211,168,0.3)"}`, borderRadius: 8, color: copied ? "white" : "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: 13, padding: "10px 20px", minHeight: 44, cursor: "pointer", width: "100%", transition: "all 0.3s", fontWeight: copied ? "bold" : "normal" }}>
             {copied ? "✓ Kopiert!" : "Kopier grammatikklisten min"}
           </button>
           <button onClick={() => { if (window.confirm("Slette hele grammatikkbanken? Dette kan ikke angres.")) onClearGrammar?.(); }}
-            style={{ background: "none", border: "1px solid rgba(225,112,85,0.4)", borderRadius: 8, color: "var(--color-error)", fontFamily: "var(--font-body)", fontSize: 13, padding: "10px 20px", cursor: "pointer", width: "100%" }}>
+            style={{ background: "none", border: "1px solid rgba(225,112,85,0.4)", borderRadius: 8, color: "var(--color-error)", fontFamily: "var(--font-body)", fontSize: 13, padding: "10px 20px", minHeight: 44, cursor: "pointer", width: "100%" }}>
             Nullstill grammatikkbanken
           </button>
         </div>

@@ -104,6 +104,7 @@ export const CONTRAST_PAIRS = [
   { label: "riktig-kant mot kort", fg: "--fb-correct-border", on: ["--surface-solid", "--bg"], min: 3 },
   { label: "feil-kant mot kort", fg: "--fb-wrong-border", on: ["--surface-solid", "--bg"], min: 3 },
   { label: "fremdriftslinje mot spor", fg: "--cream", on: ["--track", "--bg"], min: 3 },
+  ...[1, 2, 3, 4].map(n => ({ label: `kategorifarge ${n} mot kort`, fg: `--cat-${n}`, on: ["--surface-solid", "--bg"], min: 4.5 })),
 ];
 
 export function measureProfile(css, profile, pairs = CONTRAST_PAIRS) {

@@ -195,11 +195,11 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
               {editError && <div role="alert" style={{ fontSize: 13, color: "var(--color-error)", textAlign: "center" }}>{editError}</div>}
               <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
                 <button onClick={() => { setEditingWord(false); setEditError(""); }}
-                  style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 14, padding: "11px", cursor: "pointer" }}>
+                  style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 14, minHeight: 44, cursor: "pointer" }}>
                   Avbryt
                 </button>
                 <button onClick={saveWord}
-                  style={{ flex: 2, background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14, padding: "11px", cursor: "pointer" }}>
+                  style={{ flex: 2, background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14, minHeight: 44, cursor: "pointer" }}>
                   Lagre
                 </button>
               </div>
@@ -295,7 +295,7 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
               </div>
             ) : (
               <button onClick={() => setConfirmDelete(true)}
-                style={{ width: "100%", background: "none", border: "1px solid rgba(200,80,80,0.3)", borderRadius: 12, color: "var(--color-error)", fontFamily: "var(--font-body)", fontSize: 14, padding: "11px", cursor: "pointer", opacity: 0.7 }}>
+                style={{ width: "100%", background: "none", border: "1px solid rgba(200,80,80,0.3)", borderRadius: 12, color: "var(--color-error)", fontFamily: "var(--font-body)", fontSize: 14, minHeight: 44, cursor: "pointer", opacity: 0.7 }}>
                 Fjern fra ordbanken
               </button>
             )}

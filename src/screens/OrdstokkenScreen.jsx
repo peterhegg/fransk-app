@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { shuffle, logGameSession, logSentenceAnswer } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
+import { Dock, PrimaryButton, GhostButton } from "../components/GameUI.jsx";
 import { capitalise, germanNouns, isGermanNoun } from "./german-nouns.js";
 
 const ROUNDS = 10;
@@ -71,25 +72,6 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
     setIsCorrect(false);
   }, [idx]);
 
-  // Auto-check when all letters are placed
-  useEffect(() => {
-    if (!current || checked) return;
-    if (placed.length === current.base.length) {
-      const built = placed.map(id => current.letters.find(l => l.id === id)?.ch || "").join("");
-      const correct = built.toLowerCase() === current.base.toLowerCase();
-      setIsCorrect(correct);
-      setChecked(true);
-      if (correct) {
-        setScore(s => s + 1);
-        speak(current.word.fr, 0.8);
-        logSentenceAnswer();
-      } else {
-        setShake(true);
-        setTimeout(() => setShake(false), 500);
-      }
-    }
-  }, [placed, current, checked, speak]);
-
   const handlePlace = (letter) => {
     if (checked) return;
     setPlaced(p => [...p, letter.id]);
@@ -98,6 +80,22 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
   const handleRemove = (letterId) => {
     if (checked) return;
     setPlaced(p => p.filter(id => id !== letterId));
+  };
+
+  const handleCheck = () => {
+    if (checked || placed.length !== current.base.length) return;
+    const built = placed.map(id => current.letters.find(l => l.id === id)?.ch || "").join("");
+    const correct = built.toLowerCase() === current.base.toLowerCase();
+    setIsCorrect(correct);
+    setChecked(true);
+    if (correct) {
+      setScore(s => s + 1);
+      speak(current.word.fr, 0.8);
+      logSentenceAnswer();
+    } else {
+      setShake(true);
+      setTimeout(() => setShake(false), 500);
+    }
   };
 
   const handleNext = () => {
@@ -171,10 +169,9 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
   }
 
   const placedLetters = placed.map(id => current.letters.find(l => l.id === id)).filter(Boolean);
-  const unplacedLetters = current.letters.filter(l => !placed.includes(l.id));
 
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", paddingBottom: 104 }}>
+    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", paddingBottom: 170 }}>
       <style>{`
         @keyframes shake {
           0%,100%{transform:translateX(0)}
@@ -215,8 +212,8 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
         </div>
       </div>
 
-      {/* Answer zone */}
-      <div style={{ padding: "0 20px 16px" }}>
+      {/* Answer zone, anchored low together with the letters for thumb reach */}
+      <div style={{ padding: "0 20px 16px", marginTop: "auto" }}>
         <div style={{
           minHeight: 60,
           borderRadius: 16,
@@ -261,11 +258,15 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
 
       {/* Letter tiles */}
       <div style={{ padding: "0 20px", display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
-        {unplacedLetters.map(letter => (
+        {current.letters.map(letter => (
           <button
             key={letter.id}
+            data-bank-letter
             onClick={() => handlePlace(letter)}
+            disabled={placed.includes(letter.id)}
             style={{
+              // Used letters keep their slot so the others do not move.
+              visibility: placed.includes(letter.id) ? "hidden" : "visible",
               width: 44, height: 48, borderRadius: 10,
               border: "2px solid var(--border)",
               background: "var(--surface)",
@@ -280,24 +281,26 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
         ))}
       </div>
 
-      {/* Action buttons */}
-      <div style={{ position: "fixed", bottom: 92, left: 0, right: 0, padding: "0 20px", zIndex: 190, display: "flex", gap: 10 }}>
+      {/* Action dock */}
+      <Dock>
         {!checked ? (
-          <button
-            onClick={handleSkip}
-            style={{ flex: 1, padding: "15px", background: "var(--surface)", color: "var(--text-subtle)", border: "1px solid var(--border)", borderRadius: 14, fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", boxShadow: "0 4px 20px rgba(0,0,0,0.2)" }}
-          >
-            Gi opp
-          </button>
+          <>
+            <GhostButton onClick={() => setPlaced([])} style={{ padding: "15px 18px" }}>
+              Tøm
+            </GhostButton>
+            <GhostButton onClick={handleSkip} style={{ padding: "15px 18px" }}>
+              Gi opp
+            </GhostButton>
+            <PrimaryButton onClick={handleCheck} disabled={placed.length !== current.base.length} style={{ flex: 1 }}>
+              Sjekk
+            </PrimaryButton>
+          </>
         ) : (
-          <button
-            onClick={handleNext}
-            style={{ flex: 1, padding: "15px", background: "var(--cream)", color: "var(--on-accent)", border: "none", borderRadius: 14, fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "var(--font-body)", boxShadow: "0 4px 20px rgba(0,0,0,0.3)" }}
-          >
+          <PrimaryButton onClick={handleNext} style={{ flex: 1 }}>
             {idx + 1 >= rounds.length ? "Se resultat" : "Neste →"}
-          </button>
+          </PrimaryButton>
         )}
-      </div>
+      </Dock>
 
       <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
     </div>

@@ -22,8 +22,32 @@ describe("DagensRettelseScreen", () => {
     act(() => {
       root.render(<DagensRettelseScreen words={[]} setWords={() => {}} worstWords={[{ fr: "la maison", no: "huset" }]} onBack={() => {}} speak={speak} onNav={() => {}} />);
     });
-    const button = [...container.querySelectorAll("button")].find(b => b.textContent.includes("Les opp"));
+    const button = container.querySelector('button[aria-label="Hør: la maison"]');
     act(() => { button.click(); });
-    expect(speak).toHaveBeenCalledWith("la maison");
+    expect(speak).toHaveBeenCalledWith("la maison", 0.85);
+  });
+
+  it("gives one more try, and both tries count for the word", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.99);
+    let words = [{ id: 1, fr: "la maison", no: "huset", points: 3, phonetic: "" }];
+    const setWords = vi.fn(fn => { words = fn(words); });
+    const render = () => act(() => {
+      root.render(<DagensRettelseScreen words={words} setWords={setWords} worstWords={[{ fr: "la maison", no: "huset" }]} onBack={() => {}} speak={() => {}} onNav={() => {}} />);
+    });
+    const type = (value) => {
+      const input = container.querySelector("input");
+      act(() => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+      render();
+    };
+    render();
+    type("zzzzzzzz");
+    expect(container.querySelector("[data-feedback]").getAttribute("data-feedback")).toBe("retry");
+    type("huset");
+    expect(container.textContent).toContain("Riktig nå!");
+    expect(setWords).toHaveBeenCalledTimes(2);
   });
 });

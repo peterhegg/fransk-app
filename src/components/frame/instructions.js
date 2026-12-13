@@ -51,6 +51,16 @@ export const GAME_TEXT = {
   chooseMode: "Velg runde",
   points: "Poeng",
   time: "Tid",
+  percent: "Prosent",
+  home: "Hjem",
+};
+
+// Too few words for a game or exercise. {need} and {have} are filled in.
+export const EMPTY_TEXT = {
+  title: "For få ord",
+  needWords: "Du trenger minst {need} ord for å spille. Nå har du {have}.",
+  none: "Du har ingen ord her ennå.",
+  howTo: "Lær nye ord i Dagens gloser, så kommer de hit.",
 };
 
 export const ROUND_TEXT = {

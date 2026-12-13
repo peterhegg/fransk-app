@@ -48,9 +48,9 @@ const click = async (label) => {
   snapshot();
 };
 const type = async (value) => {
-  const input = container.querySelector("input");
+  const input = container.querySelector("textarea");
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set.call(input, value);
     input.dispatchEvent(new Event("input", { bubbles: true }));
   });
   snapshot();
