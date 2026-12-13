@@ -50,4 +50,15 @@ describe("ConjugationExerciseScreen", () => {
     expect(container.textContent).toContain("vi ___");
     expect(container.textContent).not.toContain("nous comprenons");
   });
+
+  it("marks the wrong person as wrong", () => {
+    render(<ConjugationExerciseScreen words={[{ fr: "parler", no: "å snakke", forms: [["je parle", "pr", "jeg snakker"]] }]} onBack={() => {}} speak={() => {}} onNav={() => {}} />);
+    const input = container.querySelector("input");
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "il parle");
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(container.textContent).toContain("✗ Riktig svar:");
+  });
 });

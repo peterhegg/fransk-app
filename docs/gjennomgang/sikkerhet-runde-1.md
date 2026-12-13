@@ -12,11 +12,11 @@ Gren: `claude/gj-sikkerhet-1-b700d4`.
 | 3 | Middels (kategori tapes) | `src/screens/WordsScreen.jsx` import, `src/wordbank/categories.js` | Kategori fra import ble lagret uten `catLocked`. Ord i «Andre ord» (også etter sletting av kategori) eller i egen kategori som avviker fra innebygd, fikk annen kategori etter eksport → import, og gamle migreringer kunne overskrive dem. | **Fikset**: `withImportedCategory` låser importert kategori når den avviker fra ordets innebygde. Gjelder tekst- og JSON-import, nye og eksisterende ord. | `categories.test.js` «keeps an exported category through export and import» feiler uten fiks, grønn med. |
 | 4 | Lav | `WordsScreen.jsx` kategorinavn | Navn med `[` eller `]` ødelegger `[cat:…]` i tekst-eksporten (taggen leses ikke ved import, havner i den norske teksten). | **Fikset**: nytt/omdøpt navn med klammer avvises med melding. | Test «rejects brackets in category names». |
 | 5 | Lav | `WordsScreen.jsx` tekstimport | `[pts:.]` ga `NaN` poeng (lagres som `null`). | **Fikset**: bare endelige tall brukes. | Kodegjennomgang. |
-| 6 | Lav | `WordDetailModal` + `WordsScreen` | Rediger kan gi samme ord to ganger (Legg til sjekker dette, Rediger gjør ikke). Mange steder finner ord på `fr`. | Åpen, forslag til ordforrad. | Kodegjennomgang. |
-| 7 | Lav | `utils.jsx` | Kommentaren «Keep an unparseable value…» står nå over `stashIdRepairBackup`, ikke over `stashCorrupt`. | Åpen (delt fil, kosmetisk). | Kodegjennomgang. |
+| 6 | Lav | `WordDetailModal` + `WordsScreen` | Rediger kan gi samme ord to ganger (Legg til sjekker dette, Rediger gjør ikke). Mange steder finner ord på `fr`. | **Fikset** (ordforrad sin `isDuplicateEdit` beholdt ved fletting): Rediger avviser en stavemåte som et annet ord har. | `duplicates.test.js`. |
+| 7 | Lav | `utils.jsx` | Kommentaren «Keep an unparseable value…» står nå over `stashIdRepairBackup`, ikke over `stashCorrupt`. | **Fikset av hovedøkt** på `gjennomgang`. | Kodegjennomgang. |
 | 8 | Info | `backup.js` | `…-id-repair-backup` tas med i sikkerhetskopien (større fil). Ikke skadelig. | Åpen, info. | Kodegjennomgang. |
-| 9 | Lav | `SudokuScreen.jsx` `resumeGame` | `repairSave` krasjer hvis lagret spill mangler `clues`/`board`. Lagres bare av appen selv, så lite sannsynlig. | Åpen, forslag til spill. | Kodegjennomgang. |
-| 10 | Lav (svak test) | `writing-language-parity.test.js` | Sjekker bare at fransk tekst ikke står i kildekoden, ikke at tysk prompt faktisk bygges riktig. Dekkes delvis av grunnmurens `parity.test.js`. | Åpen, info. | — |
+| 9 | Lav | `SudokuScreen.jsx` `resumeGame` | `repairSave` krasjer hvis lagret spill mangler `clues`/`board`. Lagres bare av appen selv, så lite sannsynlig. | **Fikset**: `isValidSave` – ødelagt lagring vises ikke som «Fortsett». | `sudokuLogic.test.js` «isValidSave». |
+| 10 | Lav (svak test) | `writing-language-parity.test.js` | Sjekker bare at fransk tekst ikke står i kildekoden, ikke at tysk prompt faktisk bygges riktig. Dekkes delvis av grunnmurens `parity.test.js`. | **Fikset** av skrive: `writing-language-parity.test.jsx` gjengir alle tre skjermene på sveitsertysk og sjekker skjerm og AI-prompter for fransk. Min enklere test er fjernet. | `writing-language-parity.test.jsx`. |
 
 ## Sjekket uten funn
 - `repairDuplicateIds` / `nextWordId`: ingen ord tapes eller byttes om, kopi lagres før endring, nøkler navnerommes per språk av `storage-namespace.js` (også backup-nøkkelen). Nye heltalls-id kolliderer ikke med gamle desimal-id.
@@ -27,6 +27,6 @@ Gren: `claude/gj-sikkerhet-1-b700d4`.
 - Sudoku: `isSolved` sjekker reglene, `repairSave` retter bare givne tall.
 
 ## Resultat på grenen
-- `npm test`: 557 av 557 grønne (etter fletting av `gjennomgang` 2284399).
+- `npm test`: 586 av 586 grønne.
 - `npm run lint`: 0 feil, 9 advarsler (fantes fra før).
 - `npm run build`: grønn.
