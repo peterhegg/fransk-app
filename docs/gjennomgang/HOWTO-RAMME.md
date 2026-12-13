@@ -73,6 +73,22 @@ const submitSecond = () => {
 ```
 Del submit i to: `submit` (setter checked/result/stats/history) og `scoreAnswer(res)` (poeng, repetisjon, logg). Forsøk 2 kaller bare `scoreAnswer`. Se `TranslationExerciseScreen.jsx`. Ligger poengene i `App.jsx` (Gloseøvelse): skjermen tar imot `onRetryScore(result)`.
 
+## Feil kort tilbake på slutten av runden
+
+Peters beslutning 7: i Grammatikkøvelse, Grammatikkflervalg og Generert flervalg kommer et feil kort tilbake **én gang** på slutten av runden. Flaggene står i `REQUEUE_WRONG` i `frame/roundQueue.js`.
+
+```js
+import { requeueAtEnd, requeuesWrong, useRoundProgress } from "../components/frame/index.js";
+const rest = queue.slice(1);
+const remaining = wasWrong && requeuesWrong("min-ovelse") ? requeueAtEnd(rest, card) : rest;   // kommer tilbake én gang
+const round = useRoundProgress(queue, checked);       // queue[0] = kortet som vises nå
+<ExerciseFrame progress={{ done: round.done, total: round.total }} … />
+{round.repeating && <div>{ROUND_TEXT.repeatWrong}</div>}
+```
+- Telleren teller **kort**, ikke svar: 6 kort er alltid «… av 6», også når et kort kommer tilbake.
+- Et kort som kommer tilbake, er et vanlig svar (poeng, repetisjon, statistikk), som i Gloseøvelse i dag.
+- «Se resultat» kommer først når det ikke er flere kort, heller ikke et som skal tilbake.
+
 ## Spill
 
 ```jsx
@@ -85,6 +101,31 @@ Del submit i to: `submit` (setter checked/result/stats/history) og `scoreAnswer(
   <FeedbackBox kind={ok ? "correct" : "wrong"} effectKey={idx} />
 </GameShell>
 ```
+### Start, rekord og resultat
+Hvert spill har egen rekord per spill, per modus og per språk. Ingen ordpoeng.
+```jsx
+import { GameShell, GameStart, ResultScreen, useGameRecord, GAME_TEXT, BUTTON_TEXT } from "../components/frame/index.js";
+
+const g = useGameRecord("lyttejakt", { modes: ["words10", "seconds60"] });   // better: "lower" for tid
+if (g.phase === "start") return (
+  <GameShell {...shell} confirmExit={false}>
+    <GameStart icon="🎧" title="Lyttejakt" instruction={instruction("listenChoose")}
+      modes={[{ id: "words10", label: "10 ord" }, { id: "seconds60", label: "60 sekunder" }]}
+      mode={g.mode} onMode={g.setMode} record={g.record} onStart={g.start} />
+  </GameShell>
+);
+if (g.phase === "result") return (
+  <GameShell {...shell} confirmExit={false}>
+    <ResultScreen record={g.result} stats={[…]} primary={{ label: BUTTON_TEXT.playAgain, onClick: g.again }} secondary={{ label: "Hjem", onClick: onBack }} />
+  </GameShell>
+);
+// spill: <Runde key={g.round} … onDone={score => g.finish(score)} />
+```
+- Rekorden lagres under `fransk-game-record-<spill>[-<modus>]`. Tysk får `de-CH:` foran automatisk.
+- Uten modusvalg: hopp over startskjermen hvis spillet kan starte rett på (færre trykk), og bruk `submitScore(gameId, null, score)` ved slutten (se Kategorisortering).
+- `unit="seconds"` viser tid som m:ss.
+- Gamle rekordnøkler (f.eks. `fransk-tidspress-highscore`) beholdes; flytt dem bare med migrering og test.
+
 Knapper i spill: `OptionButton`/`Chip` fra `GameUI.jsx` bruker de samme fargene (`--fb-*`). Egne valgknapper: klassen `ex-option`, og ved rett/feil `--fb-correct*`/`--fb-wrong*` + `fb-anim-correct`/`fb-anim-wrong`. Uten `FeedbackBox`: kall `useFeedbackEffects(kind, key)` for lyd og vibrasjon.
 
 ## Effekter og innstillinger

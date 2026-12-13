@@ -13,7 +13,7 @@ vi.mock("../../tts.js", () => ({
 }));
 
 const { retryStage, finalResult } = await import("./useRetryOnce.js");
-const { INSTRUCTIONS, instruction, fillLang, FEEDBACK_TEXT, APP_EXIT_PHRASES, ROUND_TEXT } = await import("./instructions.js");
+const { INSTRUCTIONS, instruction, fillLang, FEEDBACK_TEXT, APP_EXIT_PHRASES, ROUND_TEXT, GAME_TEXT } = await import("./instructions.js");
 const { playFeedback, vibrate, canVibrate, effectPrefs } = await import("./effects.js");
 const { DEFAULT_PROFILE, saveUserProfile } = await import("../../utils.jsx");
 const { default: ExerciseFrame } = await import("./ExerciseFrame.jsx");
@@ -21,6 +21,9 @@ const { default: QuizExerciseScreen } = await import("../QuizExerciseScreen.jsx"
 const { default: ExitDialog } = await import("../ExitDialog.jsx");
 const { default: TranslationExerciseScreen } = await import("../TranslationExerciseScreen.jsx");
 const { default: MultipleChoiceOnlyScreen } = await import("../MultipleChoiceOnlyScreen.jsx");
+const { submitScore, loadRecord, recordKey, isBetter, formatScore } = await import("./gameRecord.js");
+const { default: GameStart } = await import("./GameStart.jsx");
+const { default: ResultScreen } = await import("./ResultScreen.jsx");
 const { requeueAtEnd, roundProgress, cardKeyOf, REQUEUE_WRONG, requeuesWrong } = await import("./roundQueue.js");
 
 let root, container;
@@ -316,5 +319,42 @@ describe("retry is scored once per card", () => {
     expect(button("Se resultat")).toBeTruthy();
     render(<QuizExerciseScreen {...props} requeue="none" />);
     expect(button("Se resultat")).toBeTruthy();
+  });
+});
+
+describe("game record", () => {
+  it("saves only better scores, per game and mode", () => {
+    expect(loadRecord("lyttejakt", "words10")).toBeNull();
+    expect(submitScore("lyttejakt", "words10", 0)).toMatchObject({ isRecord: false, previous: null });
+    expect(submitScore("lyttejakt", "words10", 6)).toMatchObject({ isRecord: true, previous: null, record: 6 });
+    expect(submitScore("lyttejakt", "words10", 4)).toMatchObject({ isRecord: false, previous: 6, record: 6 });
+    expect(submitScore("lyttejakt", "seconds60", 3)).toMatchObject({ isRecord: true });
+    expect(localStorage.getItem(recordKey("lyttejakt", "words10"))).toContain('"score":6');
+    expect(recordKey("kategorisortering")).toBe("fransk-game-record-kategorisortering");
+  });
+  it("lower is better for times", () => {
+    expect(submitScore("tour-spurt", null, 95, "lower").isRecord).toBe(true);
+    expect(submitScore("tour-spurt", null, 120, "lower").isRecord).toBe(false);
+    expect(submitScore("tour-spurt", null, 80, "lower")).toMatchObject({ isRecord: true, previous: 95 });
+    expect(formatScore(80, "seconds")).toBe("1:20");
+  });
+  it("ignores broken stored values", () => {
+    localStorage.setItem(recordKey("memory"), "{oops");
+    expect(loadRecord("memory")).toBeNull();
+    expect(isBetter(NaN, null)).toBe(false);
+  });
+  it("start screen shows record and modes, result screen shows a new record", () => {
+    const onStart = vi.fn(), onMode = vi.fn();
+    render(<GameStart title="Lyttejakt" instruction="Hør ordet og trykk riktig skrivemåte." record={null}
+      modes={[{ id: "words10", label: "10 ord" }, { id: "seconds60", label: "60 sekunder" }]} mode="words10" onMode={onMode} onStart={onStart} />);
+    expect(container.textContent).toContain(GAME_TEXT.noRecord);
+    click("60 sekunder");
+    expect(onMode).toHaveBeenCalledWith("seconds60");
+    click("Start");
+    expect(onStart).toHaveBeenCalled();
+    render(<ResultScreen record={{ isRecord: true, previous: 4, score: 7 }} stats={[]} />);
+    expect(container.textContent).toContain(GAME_TEXT.newRecord);
+    render(<ResultScreen record={{ isRecord: false, previous: 75 }} unit="seconds" stats={[]} />);
+    expect(container.textContent).toContain("Rekord: 1:15");
   });
 });

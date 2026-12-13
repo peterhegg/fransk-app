@@ -43,6 +43,16 @@ export const FEEDBACK_TEXT = {
   correctAnswer: "Riktig svar:",
 };
 
+export const GAME_TEXT = {
+  start: "Start",
+  record: "Rekord",
+  noRecord: "Ingen rekord ennå.",
+  newRecord: "Ny rekord!",
+  chooseMode: "Velg runde",
+  points: "Poeng",
+  time: "Tid",
+};
+
 export const ROUND_TEXT = {
   repeatWrong: "Nå kommer ordene du hadde feil.",
 };
