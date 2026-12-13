@@ -49,7 +49,7 @@ const btn = (primary) => ({
     : { background: "var(--bg)", color: "var(--text)", border: "1.5px solid var(--border)" }),
 });
 
-export default function PronunciationCoach({ referenceText, kind = "word", phonetic, onResult, onUnavailable, onNext, nextLabel = "Neste →" }) {
+export default function PronunciationCoach({ referenceText, kind = "word", phonetic, onResult, onUnavailable, onNext, nextLabel = "Neste" }) {
   const [phase, setPhase] = useState("idle"); // idle | recording | scoring | result
   const [profile] = useState(loadUserProfile); // level + readingMode drive how much feedback is shown
   const [previousPron, setPreviousPron] = useState(null);

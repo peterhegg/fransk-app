@@ -245,7 +245,7 @@ export default function DagensExerciseScreen({
       progress={{ done, total: done + queue.length - (checked ? 1 : 0) }} answered={done || 1}
       instruction={instruction(isReverse ? "translateToTarget" : "translateToNorwegian")}
       primary={!checked ? { label: BUTTON_TEXT.check, onClick: onSubmit, disabled: !input.trim() }
-        : { label: queue.length <= 1 && phase === 2 ? "Fullfør!" : queue.length <= 1 ? "Del 2" : result === "wrong" ? BUTTON_TEXT.tryAgain : BUTTON_TEXT.next, onClick: onNext }}>
+        : { label: queue.length <= 1 && phase === 2 ? "Se resultat" : queue.length <= 1 ? "Del 2" : result === "wrong" ? BUTTON_TEXT.tryAgain : BUTTON_TEXT.next, onClick: onNext }}>
       <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>{phaseLabel}</div>
 
       <PromptCard>

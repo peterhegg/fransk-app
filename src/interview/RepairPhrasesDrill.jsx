@@ -109,7 +109,7 @@ export default function RepairPhrasesDrill({ onBack, onComplete }) {
               <div style={{ fontFamily: "var(--font-display)", fontSize: 26, lineHeight: 1.3 }}>{card.fr}</div>
               <div style={{ fontSize: "var(--ex-body-size)", lineHeight: 1.5, color: "var(--text-subtle)", marginTop: 8 }}>{card.phon}</div>
               <div style={{ fontSize: 16, color: "var(--text-subtle)", marginTop: 6 }}>{card.no}</div>
-              <button onClick={() => ttsSpeak(card.fr, { rate: 0.7 })} className="press" style={{ marginTop: 12, minHeight: 56, padding: "0 22px", borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 16, cursor: "pointer" }}>🔊 Lytt</button>
+              <button onClick={() => ttsSpeak(card.fr, { rate: 0.7 })} className="press" style={{ marginTop: 12, minHeight: 56, padding: "0 22px", borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 16, cursor: "pointer" }}>🔊 Hør</button>
             </Card>
             {card.say !== card.fr && (
               <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text-subtle)", textAlign: "center", maxWidth: 340, lineHeight: 1.5 }}>
@@ -120,14 +120,14 @@ export default function RepairPhrasesDrill({ onBack, onComplete }) {
             {!coachDown ? (
               <Suspense fallback={<div style={{ color: "var(--text-subtle)" }}>Laster …</div>}>
                 <PronunciationCoach key={card.id} referenceText={card.say} kind="sentence" onUnavailable={setCoachDown}
-                  onResult={() => setScored(true)} onNext={next} nextLabel={idx + 1 >= session.length ? "Ferdig" : "Neste →"} />
+                  onResult={() => setScored(true)} onNext={next} nextLabel={idx + 1 >= session.length ? "Se resultat" : "Neste"} />
               </Suspense>
             ) : (
               <PronunciationFallback reason={coachDown} onRetry={() => setCoachDown(null)} />
             )}
             {(!scored || coachDown) && (
               <GhostButton onClick={next} style={{ width: "100%", maxWidth: 360, minHeight: 56, fontSize: 16 }}>
-                {coachDown ? (idx + 1 >= session.length ? "Ferdig" : "Neste →") : "Hopp over uttale →"}
+                {coachDown ? (idx + 1 >= session.length ? "Se resultat" : "Neste") : "Hopp over uttale"}
               </GhostButton>
             )}
           </>

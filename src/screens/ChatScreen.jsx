@@ -186,8 +186,8 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
               <div style={{ fontSize: "var(--ex-small-size)", color: "var(--cream-deep)", marginBottom: 6, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span>Claude ✦</span>
                 <div style={{ display: "flex", gap: 8, margin: "-8px -10px 0 8px" }}>
-                  <button aria-label="Spill av" onClick={() => speak(stripSuggestions(msg.content))} style={{ background: "none", border: "none", color: speaking ? "var(--cream)" : "var(--text-subtle)", fontSize: 18, cursor: "pointer", padding: 0, minWidth: 44, minHeight: 44 }}>🔊</button>
-                  <button aria-label="Spill av sakte" onClick={() => speak(stripSuggestions(msg.content), 0.4)} style={{ background: "none", border: "none", color: speaking ? "var(--cream)" : "var(--text-subtle)", fontSize: 18, cursor: "pointer", padding: 0, minWidth: 44, minHeight: 44 }}>🐢</button>
+                  <button aria-label="Hør" onClick={() => speak(stripSuggestions(msg.content))} style={{ background: "none", border: "none", color: speaking ? "var(--cream)" : "var(--text-subtle)", fontSize: 18, cursor: "pointer", padding: 0, minWidth: 44, minHeight: 44 }}>🔊</button>
+                  <button aria-label="Hør sakte" onClick={() => speak(stripSuggestions(msg.content), 0.4)} style={{ background: "none", border: "none", color: speaking ? "var(--cream)" : "var(--text-subtle)", fontSize: 18, cursor: "pointer", padding: 0, minWidth: 44, minHeight: 44 }}>🐢</button>
                 </div>
               </div>
             )}

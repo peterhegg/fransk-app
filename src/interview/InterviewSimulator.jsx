@@ -270,7 +270,7 @@ export default function InterviewSimulator({ onBack, onComplete }) {
                   <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 8 }}>Bedre</div>
                   <div style={{ fontSize: 18, lineHeight: 1.4, color: "var(--fb-correct)", fontWeight: 600 }}>{c.better}</div>
                   <div style={{ fontSize: "var(--ex-body-size)", lineHeight: 1.5, marginTop: 8 }}>{c.why}</div>
-                  <button onClick={() => ttsSpeak(c.better, { rate: 0.75 })} style={{ ...control, marginTop: 10, minHeight: 48 }}>🔊 Lytt</button>
+                  <button onClick={() => ttsSpeak(c.better, { rate: 0.75 })} style={{ ...control, marginTop: 10, minHeight: 48 }}>🔊 Hør</button>
                 </Card>
               )) : (
                 <div style={{ fontSize: 16, color: "var(--text-subtle)", textAlign: "center" }}>Ingen tydelige feil denne gangen.</div>
@@ -315,8 +315,8 @@ export default function InterviewSimulator({ onBack, onComplete }) {
                 {!mine && help && m.no && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 6, lineHeight: 1.45 }}>{m.no}</div>}
                 {!mine && (
                   <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                    <button onClick={() => say(m.fr, RATE_NORMAL)} aria-label="Lytt igjen" style={{ ...control, minHeight: 44, minWidth: 56 }}>🔊</button>
-                    <button onClick={() => say(m.fr, RATE_SLOW)} aria-label="Lytt sakte" style={{ ...control, minHeight: 44, minWidth: 56 }}>🐢</button>
+                    <button onClick={() => say(m.fr, RATE_NORMAL)} aria-label="Hør igjen" style={{ ...control, minHeight: 44, minWidth: 56 }}>🔊</button>
+                    <button onClick={() => say(m.fr, RATE_SLOW)} aria-label="Hør sakte" style={{ ...control, minHeight: 44, minWidth: 56 }}>🐢</button>
                   </div>
                 )}
               </div>

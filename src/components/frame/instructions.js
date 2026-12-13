@@ -107,6 +107,11 @@ export const BUTTON_TEXT = {
   finish: "Ferdig",
   back: "Tilbake",
   playAgain: "Spill igjen",
+  // Audio buttons: one verb everywhere (docs/gjennomgang/ordliste-grensesnitt.md).
+  hear: "Hør",
+  hearAgain: "Hør igjen",
+  slow: "Sakte",
+  hearSlow: "Hør sakte",
   tryAgain: "Prøv igjen",
 };
 

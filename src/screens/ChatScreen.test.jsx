@@ -46,7 +46,7 @@ describe("ChatScreen touch targets", () => {
   it("has 44px speak buttons, book toggle and send", async () => {
     await render("de-CH", "teksthjelp");
     const byText = (text) => [...container.querySelectorAll("button")].find((b) => b.textContent.includes(text));
-    for (const label of ["Spill av", "Spill av sakte"]) {
+    for (const label of ["Hør", "Hør sakte"]) {
       const button = container.querySelector(`button[aria-label="${label}"]`);
       expect(button.style.minHeight).toBe("44px");
       expect(button.style.minWidth).toBe("44px");

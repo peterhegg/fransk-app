@@ -125,14 +125,14 @@ describe("Hør tallet: one question", () => {
   it("the keypad is locked until the number has been played", () => {
     start();
     expect(key("5").dataset.state).toBe("locked");
-    expect(container.textContent).toContain("Lytt først.");
+    expect(container.textContent).toContain("Hør først.");
     click(key("5"));
     expect(shown()).toBe("?");
     ok();
     expect(container.querySelector("[data-reveal]")).toBeNull();
     unlock();
     expect(key("5").dataset.state).toBeUndefined();
-    expect(container.textContent).not.toContain("Lytt først.");
+    expect(container.textContent).not.toContain("Hør først.");
   });
 
   it("unlocks when the voice has spoken and stopped", () => {

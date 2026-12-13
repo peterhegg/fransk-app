@@ -111,7 +111,7 @@ describe("Lyttejakt: one question", () => {
   it("the buttons are locked until the word has been played", () => {
     start();
     expect(options().map(b => b.dataset.state)).toEqual(["locked", "locked", "locked", "locked"]);
-    expect(container.textContent).toContain("Lytt først.");
+    expect(container.textContent).toContain("Hør først.");
     click(right());
     expect(options().map(b => b.dataset.state)).toEqual(["locked", "locked", "locked", "locked"]);
     expect(container.querySelector("[data-feedback]")).toBeNull();
@@ -125,7 +125,7 @@ describe("Lyttejakt: one question", () => {
     expect(options()[0].dataset.state).toBe("locked");
     render(screen(BANK, false));
     expect(new Set(options().map(b => b.dataset.state))).toEqual(new Set(["idle"]));
-    expect(container.textContent).not.toContain("Lytt først.");
+    expect(container.textContent).not.toContain("Hør først.");
   });
 
   it("does not stay locked when no voice ever starts", () => {

@@ -35,7 +35,7 @@ const TEXT = {
   missed: "Tall du bommet på",
   secondsLeft: (n) => `${n} sekunder igjen`,
 };
-const LISTEN_TEXT = { hear: "Hør tallet", slow: "Sakte", slowAria: "Hør tallet sakte", listenFirst: "Lytt først." };
+const LISTEN_TEXT = { hear: "Hør tallet", slow: "Sakte", slowAria: "Hør tallet sakte", listenFirst: "Hør først." };
 
 const RIGHT_MS = 900;            // «10 tall»: pause after a right answer
 const RIGHT_TIMED_MS = 400;      // «60 sekunder»: as Tidspress

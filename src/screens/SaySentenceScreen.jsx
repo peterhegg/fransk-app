@@ -286,7 +286,7 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
       {!coachDown ? (
         <Suspense fallback={<div style={{ color: "var(--text-subtle)", padding: 20 }}>Laster …</div>}>
           <PronunciationCoach key={idx} referenceText={current.fr} kind="sentence" onUnavailable={setCoachDown}
-            onResult={handleCoachResult} onNext={next} nextLabel={isLast ? "Ferdig 🎉" : "Neste setning →"} />
+            onResult={handleCoachResult} onNext={next} nextLabel={isLast ? "Se resultat" : "Neste"} />
         </Suspense>
       ) : (<>
         <PronunciationFallback reason={coachDown} onRetry={() => setCoachDown(null)} />

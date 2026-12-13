@@ -106,8 +106,8 @@ export default function QuestionPractice({ onBack, onComplete, autoStart = false
           <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text-subtle)", marginTop: 10, lineHeight: 1.5 }}>{q.phon}</div>
           {showNo && <div style={{ fontSize: 16, marginTop: 10, lineHeight: 1.5 }}>{q.no}</div>}
           <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 14, flexWrap: "wrap" }}>
-            <button onClick={() => ttsSpeak(q.fr, { rate: 0.85 })} style={smallBtn}>🔊 Lytt</button>
-            <button onClick={() => ttsSpeak(q.fr, { rate: 0.55 })} style={smallBtn} aria-label="Lytt sakte">🐢 Sakte</button>
+            <button onClick={() => ttsSpeak(q.fr, { rate: 0.85 })} style={smallBtn}>🔊 Hør</button>
+            <button onClick={() => ttsSpeak(q.fr, { rate: 0.55 })} style={smallBtn} aria-label="Hør sakte">🐢 Sakte</button>
             <button onClick={() => setShowNo(v => !v)} aria-pressed={showNo} style={smallBtn}>🇳🇴 {showNo ? "Skjul" : "Vis norsk"}</button>
           </div>
         </Card>
@@ -122,7 +122,7 @@ export default function QuestionPractice({ onBack, onComplete, autoStart = false
         {!coachDown ? (
           <Suspense fallback={<div style={{ color: "var(--text-subtle)" }}>Laster …</div>}>
             <PronunciationCoach key={q.id} referenceText={q.fr} kind="sentence" onUnavailable={setCoachDown}
-              onResult={handleResult} onNext={toNext} nextLabel={next ? "Neste spørsmål →" : "Til listen"} />
+              onResult={handleResult} onNext={toNext} nextLabel={next ? "Neste" : "Til listen"} />
           </Suspense>
         ) : (
           <>

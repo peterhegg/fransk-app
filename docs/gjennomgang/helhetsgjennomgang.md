@@ -23,7 +23,11 @@ Delte filer rørt: `App.jsx`, `exercises.jsx`, `utils.jsx`, `constants.js`, `des
 
 Rekordnøkler (`fransk-game-record-<id>`, tysk med `de-CH:` foran): `tidspress` (+ gammel `fransk-tidspress-highscore`), `kategorisortering`, `memory`, `kryssord`, `sudoku-<nivå>`, `lyttejakt-<modus>`, `galgespill`, `hortallet-<område>-<modus>`, `tourspurt-stage`.
 
-## Til hovedøkten: endrer oppførsel (ikke rettet)
+## Rettet etter GO fra hovedøkten
+
+Punkt 1, 2, 3, 6, 7, 10 og 11 under er rettet: franske huskeregler og le/la bare på fransk, sikkerhetskopien tar kun appens nøkler (`storage-keys.js`), Android-tilbake spør i Rollespill, Intervju og Reparasjonsfraser, auto-neste venter bak dialogen, og ordene følger `ordliste-grensesnitt.md`. Punkt 4 (flette ved gjenoppretting) og 5 (rekord per brettstørrelse) står åpne.
+
+## Til hovedøkten: endrer oppførsel
 
 Prioritert.
 

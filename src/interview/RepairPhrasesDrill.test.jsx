@@ -50,7 +50,7 @@ describe("RepairPhrasesDrill back button", () => {
   it("leaves directly from the result", async () => {
     while (!byText("Én runde til")) {
       await answer();
-      await click(byText("Neste →") || byText("Ferdig"));
+      await click(byText("Neste") || byText("Se resultat"));
     }
     await back();
     expect(dialog()).toBeNull();
