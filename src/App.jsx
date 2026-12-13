@@ -1086,7 +1086,7 @@ export default function App() {
   );
 
   if (screen === "sudoku") return (
-    <SudokuScreen onBack={backToHub} screen={screen} showWords={showWords} onNav={handleNav} onGameComplete={maybeTouchStreak} />
+    <SudokuScreen onBack={backToHub} speak={speak} screen={screen} showWords={showWords} onNav={handleNav} onGameComplete={maybeTouchStreak} />
   );
 
   if (screen === "voice") return (

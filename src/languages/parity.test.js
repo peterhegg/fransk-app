@@ -26,7 +26,7 @@ export const REQUIRED = {
   greeting: isFn, tutor: isObj, modeImages: isObj,
   systemPrompt: isStr, systemPromptFor: isFn, bookExcerpts: isArr, vocabGenPrompt: isFn,
   goals: isArr, ordmesterGoals: isArr, vocabList: isArr, vocabCatOrder: isArr, vocabCatMap: isObj,
-  staticVocab: isObj, grammarTopics: isArr,
+  staticVocab: isObj, grammarTopics: isArr, numberRanges: isArr, promptName: isStr,
 };
 // Allowed to be missing: the screens have a fallback.
 export const OPTIONAL = {
@@ -130,6 +130,8 @@ export const KNOWN_LANGUAGE_BRANCHES = {
   "screens/OvelserScreen.jsx": "MANGEL: anbefalinger for uttale/intervju bare på fransk",
   "screens/GenerertFlervalgScreen.jsx": "funksjonsord i AI-prompt per språk (bør flyttes til språkfilen)",
   "screens/VoiceScreen.jsx": "språknavn (bør bruke langNameNo)",
+  "screens/OrdstokkenScreen.jsx": "SKRIVE skal flytte artikkel-/bokstavregler og stor bokstav på tyske substantiv til språkfilen",
+  "screens/ByggSetningenScreen.jsx": "SKRIVE skal flytte stor bokstav på tyske substantiv til språkfilen",
 };
 const BRANCH = /(langId|langCode|loadActiveLangId\(\)|lang\.id|getActiveLang\(\)\.id)\s*[!=]==\s*["'](fr|de-CH)["']|["'](fr|de-CH)["']\s*[!=]==\s*(langId|langCode)/;
 
