@@ -4,6 +4,7 @@ import {
   applyAnswerToWord, selectExerciseWords, loadWords, saveUserProfile, DEFAULT_PROFILE,
 } from "./utils.jsx";
 import { parseBackup } from "./backup.js";
+import { WORDS_KEY } from "./constants.js";
 
 beforeEach(() => localStorage.clear());
 afterEach(() => vi.useRealTimers());
@@ -98,5 +99,18 @@ describe("parseBackup", () => {
     expect(() => parseBackup("nope")).toThrow();
     expect(() => parseBackup(JSON.stringify({ app: "other", data: {} }))).toThrow();
     expect(() => parseBackup(JSON.stringify({ app: "sprakappen", data: { a: 1 } }))).toThrow();
+  });
+});
+
+describe("word bank migrations", () => {
+  it("never remaps a category the user picked (catLocked)", () => {
+    // empty migration version = new device after import
+    const base = { level: 0, nextReview: 0, added: 0, points: 0 };
+    localStorage.setItem(WORDS_KEY, JSON.stringify([
+      { ...base, id: 1, fr: "acheter", no: "å kjøpe", cat: "Min egen", catLocked: true },
+      { ...base, id: 2, fr: "manger", no: "å spise", cat: "Min egen" },
+    ]));
+    const loaded = loadWords();
+    expect(loaded.find(w => w.fr === "acheter").cat).toBe("Min egen");
   });
 });

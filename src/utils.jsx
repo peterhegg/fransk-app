@@ -262,6 +262,7 @@ function runWordBankMigrations(words) {
   if (version < 3) {
     // Fix words with legacy/default category by writing correct cat from VOCAB_CAT_MAP
     result = result.map(w => {
+      if (w.catLocked) return w; // category picked by the user is never remapped
       if (!w.cat || !LEGACY_CATS_MIGRATION.has(w.cat)) return w;
       const correct = VOCAB_CAT_MAP[w.fr];
       if (!correct) return { ...w, cat: undefined };
@@ -274,7 +275,7 @@ function runWordBankMigrations(words) {
     // Reset explicit cat for words where stored cat conflicts with VOCAB_CAT_MAP
     // (e.g. réponse was wrongly stored as "Vanlige verb")
     result = result.map(w => {
-      if (!w.cat) return w;
+      if (!w.cat || w.catLocked) return w;
       const correct = VOCAB_CAT_MAP[w.fr];
       if (!correct || w.cat === correct) return w;
       return { ...w, cat: correct };
