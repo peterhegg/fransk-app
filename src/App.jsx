@@ -120,7 +120,7 @@ export default function App() {
   const [streak, setStreak] = useState(() => loadStreak().current);
   const [sessionMsgs, setSessionMsgs] = useState(() => { try { const s = JSON.parse(localStorage.getItem("fransk-session-msgs") || "{}"); return s.date === todayStr() ? (s.count || 0) : 0; } catch { return 0; } });
   const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const [noWordsMsg, setNoWordsMsg] = useState(false);
+  const [noWordsMsg, setNoWordsMsg] = useState("");
   const [dagensLoading, setDagensLoading] = useState(false);
   const [exerciseRounds, setExerciseRounds] = useState(() => loadUserProfile().exerciseRounds || 5);
   const [autoPlay, setAutoPlay] = useState(() => loadUserProfile().autoPlay ?? false);
@@ -435,12 +435,12 @@ export default function App() {
       if (newEx.words.length > 0) {
         launchExercise(newEx);
       } else {
-        setNoWordsMsg(true);
-        setTimeout(() => setNoWordsMsg(false), 3000);
+        setNoWordsMsg("Alle ord er mestret! Kom tilbake i morgen.");
+        setTimeout(() => setNoWordsMsg(""), 3000);
       }
     } else {
-      setNoWordsMsg(true);
-      setTimeout(() => setNoWordsMsg(false), 3000);
+      setNoWordsMsg("Alle ord er mestret! Kom tilbake i morgen.");
+      setTimeout(() => setNoWordsMsg(""), 3000);
     }
 
   };
@@ -471,7 +471,7 @@ export default function App() {
   };
 
   const startGlose = () => {
-    if (!words.length) { setNoWordsMsg(true); setTimeout(() => setNoWordsMsg(false), 3000); return; }
+    if (!words.length) { setNoWordsMsg("Ingen ord i ordbanken ennå."); setTimeout(() => setNoWordsMsg(""), 3000); return; }
     gloseChoiceCountRef.current = 0;
     const pool = gloseGroup ? words.filter(w => (w.goal || "core") === gloseGroup) : words;
     const q = selectExerciseWords(pool.length ? pool : words).map(w => Math.random() < 0.5 ? { ...w, reverse: true } : w);
@@ -496,7 +496,7 @@ export default function App() {
   const startGloseTier = (tiers) => {
     const pool = gloseGroup ? words.filter(w => (w.goal || "core") === gloseGroup) : words;
     const filtered = pool.filter(w => tiers.includes(getWordTier(w.points || 0)));
-    if (!filtered.length) { setNoWordsMsg(true); setTimeout(() => setNoWordsMsg(false), 3000); return; }
+    if (!filtered.length) { setNoWordsMsg("Ingen ord på dette nivået ennå."); setTimeout(() => setNoWordsMsg(""), 3000); return; }
     gloseChoiceCountRef.current = 0;
     const q = selectExerciseWords(filtered).map(w => Math.random() < 0.5 ? { ...w, reverse: true } : w);
     setGloseQueue(q); setGloseCard(q[0]);
@@ -1105,7 +1105,7 @@ export default function App() {
   if (screen === "ovelser") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <OvelserScreen onStart={(id) => { launchSrcRef.current = "ovelser"; startMode(id); }} okt={langId === "fr" ? okt : null} words={words} grammarWords={grammarWords} gloseGroup={gloseGroup} onGloseGroupChange={saveGloseGroup} gramGroup={gramGroup} onGramGroupChange={saveGramGroup} {...navProps} />
+      <OvelserScreen onStart={(id) => { launchSrcRef.current = "ovelser"; startMode(id); }} okt={langId === "fr" ? okt : null} words={words} grammarWords={grammarWords} gloseGroup={gloseGroup} onGloseGroupChange={saveGloseGroup} gramGroup={gramGroup} onGramGroupChange={saveGramGroup} noWordsMsg={noWordsMsg} {...navProps} />
     </>
   );
 

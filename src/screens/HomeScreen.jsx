@@ -1411,7 +1411,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
 
         {noWordsMsg && (
           <div style={{ fontSize: 13, color: "var(--text-subtle)", textAlign: "center", margin: "16px 20px 0" }}>
-            Alle ord er mestret! Kom tilbake i morgen.
+            {noWordsMsg}
           </div>
         )}
 
