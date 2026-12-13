@@ -6,6 +6,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import LyttedetektivScreen from "./LyttedetektivScreen.jsx";
 import HistoriediktatScreen from "./HistoriediktatScreen.jsx";
 import GenerertFlervalgScreen from "./GenerertFlervalgScreen.jsx";
+import SentenceTranslationScreen from "./SentenceTranslationScreen.jsx";
 
 vi.mock("../tts.js", async original => ({ ...(await original()), speak: vi.fn(), stop: vi.fn(), isSpeakingText: () => false }));
 
@@ -93,5 +94,20 @@ describe("Generert flervalg timeout", () => {
     fetchMock.mockImplementation(answers(questions));
     await click("Prøv igjen");
     expect(button("Sjekk svar")).toBeTruthy();
+  });
+});
+
+describe("Oversett setningen timeout", () => {
+  it("shows the error, can try again and can leave", async () => {
+    await render(<SentenceTranslationScreen words={WORDS} grammarWords={[]} onBack={onBack} speak={() => {}} isOnline onNav={() => {}} />);
+    expect(container.textContent).toContain("Genererer setninger fra ordbanken din…");
+    await wait(TIMEOUT_MS);
+    expect(container.textContent).not.toContain("Genererer setninger fra ordbanken din…");
+    expect(container.textContent).toContain("Kunne ikke hente setninger. Prøv igjen.");
+    await click("Tilbake");
+    expect(onBack).toHaveBeenCalledTimes(1);
+    fetchMock.mockImplementation(answers([{ no: "Hunden sover.", fr: "Le chien dort." }]));
+    await click("Prøv igjen");
+    expect(container.querySelector("textarea")).toBeTruthy();
   });
 });
