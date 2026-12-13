@@ -3,6 +3,7 @@ import { logDailyAnswer, logGameSession } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { PrimaryButton, GhostButton } from "../components/GameUI.jsx";
 import { getActiveLang } from "../languages/index.js";
+import { PUZZLES, DIFF_LABELS, generateClues, computeConflicts, isSolved, repairSave } from "./sudokuLogic.js";
 
 // ── Persistence ───────────────────────────────────────────────────────────────
 const SAVE_KEY = "sudoku-save";
@@ -10,154 +11,6 @@ function saveGame(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); 
 function loadSave() { try { return JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch {} }
 
-// ── Number ranges by language ─────────────────────────────────────────────────
-const RANGES_BY_LANG = {
-  fr: [
-    { id: "1-9",     label: "1–9",     desc: "un, deux, trois…",       base: 1,   words: ["un","deux","trois","quatre","cinq","six","sept","huit","neuf"] },
-    { id: "11-19",   label: "11–19",   desc: "onze, douze…",            base: 11,  words: ["onze","douze","treize","quatorze","quinze","seize","dix-sept","dix-huit","dix-neuf"] },
-    { id: "21-29",   label: "21–29",   desc: "vingt et un…",            base: 21,  words: ["vingt et un","vingt-deux","vingt-trois","vingt-quatre","vingt-cinq","vingt-six","vingt-sept","vingt-huit","vingt-neuf"] },
-    { id: "31-39",   label: "31–39",   desc: "trente et un…",           base: 31,  words: ["trente et un","trente-deux","trente-trois","trente-quatre","trente-cinq","trente-six","trente-sept","trente-huit","trente-neuf"] },
-    { id: "41-49",   label: "41–49",   desc: "quarante et un…",         base: 41,  words: ["quarante et un","quarante-deux","quarante-trois","quarante-quatre","quarante-cinq","quarante-six","quarante-sept","quarante-huit","quarante-neuf"] },
-    { id: "51-59",   label: "51–59",   desc: "cinquante et un…",        base: 51,  words: ["cinquante et un","cinquante-deux","cinquante-trois","cinquante-quatre","cinquante-cinq","cinquante-six","cinquante-sept","cinquante-huit","cinquante-neuf"] },
-    { id: "61-69",   label: "61–69",   desc: "soixante et un…",         base: 61,  words: ["soixante et un","soixante-deux","soixante-trois","soixante-quatre","soixante-cinq","soixante-six","soixante-sept","soixante-huit","soixante-neuf"] },
-    { id: "71-79",   label: "71–79",   desc: "soixante et onze…",       base: 71,  words: ["soixante et onze","soixante-douze","soixante-treize","soixante-quatorze","soixante-quinze","soixante-seize","soixante-dix-sept","soixante-dix-huit","soixante-dix-neuf"] },
-    { id: "81-89",   label: "81–89",   desc: "quatre-vingt-un…",        base: 81,  words: ["quatre-vingt-un","quatre-vingt-deux","quatre-vingt-trois","quatre-vingt-quatre","quatre-vingt-cinq","quatre-vingt-six","quatre-vingt-sept","quatre-vingt-huit","quatre-vingt-neuf"] },
-    { id: "91-99",   label: "91–99",   desc: "quatre-vingt-onze…",      base: 91,  words: ["quatre-vingt-onze","quatre-vingt-douze","quatre-vingt-treize","quatre-vingt-quatorze","quatre-vingt-quinze","quatre-vingt-seize","quatre-vingt-dix-sept","quatre-vingt-dix-huit","quatre-vingt-dix-neuf"] },
-    { id: "10-90",   label: "10–90",   desc: "dix, vingt, trente…",     base: 10,  step: 10,  words: ["dix","vingt","trente","quarante","cinquante","soixante","soixante-dix","quatre-vingts","quatre-vingt-dix"] },
-    { id: "100-900", label: "100–900", desc: "cent, deux cents…",       base: 100, step: 100, words: ["cent","deux cents","trois cents","quatre cents","cinq cents","six cents","sept cents","huit cents","neuf cents"] },
-  ],
-  "de-CH": [
-    { id: "1-9",     label: "1–9",     desc: "eins, zwei, drei…",       base: 1,   words: ["eins","zwei","drei","vier","fünf","sechs","sieben","acht","neun"] },
-    { id: "11-19",   label: "11–19",   desc: "elf, zwölf…",              base: 11,  words: ["elf","zwölf","dreizehn","vierzehn","fünfzehn","sechzehn","siebzehn","achtzehn","neunzehn"] },
-    { id: "21-29",   label: "21–29",   desc: "einundzwanzig…",           base: 21,  words: ["einundzwanzig","zweiundzwanzig","dreiundzwanzig","vierundzwanzig","fünfundzwanzig","sechsundzwanzig","siebenundzwanzig","achtundzwanzig","neunundzwanzig"] },
-    { id: "31-39",   label: "31–39",   desc: "einunddreissig…",          base: 31,  words: ["einunddreissig","zweiunddreissig","dreiunddreissig","vierunddreissig","fünfunddreissig","sechsunddreissig","siebenunddreissig","achtunddreissig","neununddreissig"] },
-    { id: "41-49",   label: "41–49",   desc: "einundvierzig…",           base: 41,  words: ["einundvierzig","zweiundvierzig","dreiundvierzig","vierundvierzig","fünfundvierzig","sechsundvierzig","siebenundvierzig","achtundvierzig","neunundvierzig"] },
-    { id: "51-59",   label: "51–59",   desc: "einundfünfzig…",           base: 51,  words: ["einundfünfzig","zweiundfünfzig","dreiundfünfzig","vierundfünfzig","fünfundfünfzig","sechsundfünfzig","siebenundfünfzig","achtundfünfzig","neunundfünfzig"] },
-    { id: "61-69",   label: "61–69",   desc: "einundsechzig…",           base: 61,  words: ["einundsechzig","zweiundsechzig","dreiundsechzig","vierundsechzig","fünfundsechzig","sechsundsechzig","siebenundsechzig","achtundsechzig","neunundsechzig"] },
-    { id: "71-79",   label: "71–79",   desc: "einundsiebzig…",           base: 71,  words: ["einundsiebzig","zweiundsiebzig","dreiundsiebzig","vierundsiebzig","fünfundsiebzig","sechsundsiebzig","siebenundsiebzig","achtundsiebzig","neunundsiebzig"] },
-    { id: "81-89",   label: "81–89",   desc: "einundachtzig…",           base: 81,  words: ["einundachtzig","zweiundachtzig","dreiundachtzig","vierundachtzig","fünfundachtzig","sechsundachtzig","siebenundachtzig","achtundachtzig","neunundachtzig"] },
-    { id: "91-99",   label: "91–99",   desc: "einundneunzig…",           base: 91,  words: ["einundneunzig","zweiundneunzig","dreiundneunzig","vierundneunzig","fünfundneunzig","sechsundneunzig","siebenundneunzig","achtundneunzig","neunundneunzig"] },
-    { id: "10-90",   label: "10–90",   desc: "zehn, zwanzig…",           base: 10,  step: 10,  words: ["zehn","zwanzig","dreissig","vierzig","fünfzig","sechzig","siebzig","achtzig","neunzig"] },
-    { id: "100-900", label: "100–900", desc: "hundert, zweihundert…",    base: 100, step: 100, words: ["hundert","zweihundert","dreihundert","vierhundert","fünfhundert","sechshundert","siebenhundert","achthundert","neunhundert"] },
-  ],
-};
-function getRanges(langId) { return RANGES_BY_LANG[langId] || RANGES_BY_LANG.fr; }
-
-// ── Sudoku puzzles ────────────────────────────────────────────────────────────
-const PUZZLES = [
-  {
-    clues: [
-      5,3,0, 0,7,0, 0,0,0,
-      6,0,0, 1,9,5, 0,0,0,
-      0,9,8, 0,0,0, 0,6,0,
-      8,0,0, 0,6,0, 0,0,3,
-      4,0,0, 8,0,3, 0,0,1,
-      7,0,0, 0,2,0, 0,0,6,
-      0,6,0, 0,0,0, 2,8,0,
-      0,0,0, 4,1,9, 0,0,5,
-      0,0,0, 0,8,0, 0,7,9,
-    ],
-    solution: [
-      5,3,4, 6,7,8, 9,1,2,
-      6,7,2, 1,9,5, 3,4,8,
-      1,9,8, 3,4,2, 5,6,7,
-      8,5,9, 7,6,1, 4,2,3,
-      4,2,6, 8,5,3, 7,9,1,
-      7,1,3, 9,2,4, 8,5,6,
-      9,6,1, 5,3,7, 2,8,4,
-      2,8,7, 4,1,9, 6,3,5,
-      3,4,5, 2,8,6, 1,7,9,
-    ],
-  },
-  {
-    clues: [
-      0,0,3, 0,2,0, 6,0,0,
-      9,0,0, 3,0,5, 0,0,1,
-      0,0,1, 8,0,6, 4,0,0,
-      0,0,8, 1,0,2, 9,0,0,
-      7,0,0, 0,0,0, 0,0,8,
-      0,0,6, 7,0,8, 2,0,0,
-      0,0,2, 6,0,9, 5,0,0,
-      8,0,0, 2,0,3, 0,0,9,
-      0,0,5, 0,1,0, 3,0,0,
-    ],
-    solution: [
-      4,8,3, 9,2,1, 6,5,7,
-      9,6,7, 3,4,5, 8,2,1,
-      2,5,1, 8,7,6, 4,9,3,
-      5,4,8, 1,3,2, 9,7,6,
-      7,2,9, 5,6,4, 1,3,8,
-      1,3,6, 7,9,8, 2,4,5,
-      3,7,2, 6,8,9, 5,1,4,
-      8,1,4, 2,5,3, 7,6,9,
-      6,9,5, 4,1,7, 3,8,2,
-    ],
-  },
-  {
-    clues: [
-      0,2,0, 0,0,0, 0,0,0,
-      0,0,0, 6,0,0, 0,0,3,
-      0,7,4, 0,8,0, 0,0,0,
-      0,0,0, 0,0,3, 0,0,2,
-      0,8,0, 0,4,0, 0,1,0,
-      6,0,0, 5,0,0, 0,0,0,
-      0,0,0, 0,1,0, 7,8,0,
-      5,0,0, 0,0,9, 0,0,0,
-      0,0,0, 0,0,0, 0,4,0,
-    ],
-    solution: [
-      1,2,6, 4,3,7, 9,5,8,
-      8,9,5, 6,2,1, 4,7,3,
-      3,7,4, 9,8,5, 1,2,6,
-      4,5,7, 1,9,3, 8,6,2,
-      9,8,3, 2,4,6, 5,1,7,
-      6,1,2, 5,7,8, 3,9,4,
-      2,4,9, 3,1,6, 7,8,5,
-      5,6,8, 7,2,9, 2,3,1,
-      7,3,1, 8,5,2, 6,4,9,
-    ],
-  },
-];
-
-// ── Difficulty ────────────────────────────────────────────────────────────────
-const DIFF_LABELS = { lett: "Lett", middels: "Middels", vanskelig: "Vanskelig" };
-
-// Deterministic LCG shuffle
-function lcgShuffle(arr, seed) {
-  const a = [...arr];
-  let s = Math.abs(seed) || 42;
-  for (let i = a.length - 1; i > 0; i--) {
-    s = (s * 1664525 + 1013904223) & 0x7FFFFFFF;
-    const j = s % (i + 1);
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-// Returns 81-element clue array for the given difficulty
-function generateClues(puzzle, difficulty, seed) {
-  if (difficulty === "middels") return [...puzzle.clues];
-
-  const originalGiven = new Set(puzzle.clues.map((v, i) => v !== 0 ? i : -1).filter(i => i >= 0));
-
-  if (difficulty === "lett") {
-    // Add ~8 more cells from the solution (→ ~37 givens, 44 to fill)
-    const notGiven = lcgShuffle(
-      Array.from({ length: 81 }, (_, i) => i).filter(i => !originalGiven.has(i)),
-      seed
-    );
-    const extra = new Set(notGiven.slice(0, 8));
-    return puzzle.solution.map((v, i) => (originalGiven.has(i) || extra.has(i)) ? v : 0);
-  }
-
-  if (difficulty === "vanskelig") {
-    // Remove ~9 cells from the original (→ ~20 givens, 61 to fill)
-    const toRemove = new Set(lcgShuffle([...originalGiven], seed).slice(0, 9));
-    return puzzle.solution.map((v, i) => (originalGiven.has(i) && !toRemove.has(i)) ? v : 0);
-  }
-
-  return [...puzzle.clues];
-}
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function normalizeWord(str) {
@@ -166,28 +19,9 @@ function normalizeWord(str) {
 }
 function matchesWord(input, word) { return normalizeWord(input) === normalizeWord(word); }
 
-function isConflict(board, row, col, val) {
-  for (let c = 0; c < 9; c++) { if (c !== col && board[row * 9 + c] === val) return true; }
-  for (let r = 0; r < 9; r++) { if (r !== row && board[r * 9 + col] === val) return true; }
-  const br = Math.floor(row / 3) * 3, bc = Math.floor(col / 3) * 3;
-  for (let r = br; r < br + 3; r++) for (let c = bc; c < bc + 3; c++) {
-    if ((r !== row || c !== col) && board[r * 9 + c] === val) return true;
-  }
-  return false;
-}
-
-function computeConflicts(board) {
-  const set = new Set();
-  for (let idx = 0; idx < 81; idx++) {
-    if (!board[idx]) continue;
-    if (isConflict(board, Math.floor(idx / 9), idx % 9, board[idx])) set.add(idx);
-  }
-  return set;
-}
-
 // ── Main component ────────────────────────────────────────────────────────────
 export default function SudokuScreen({ onBack, screen, showWords, onNav, onGameComplete }) {
-  const RANGES = useMemo(() => getRanges(getActiveLang().id), []);
+  const RANGES = useMemo(() => getActiveLang().numberRanges, []);
   const [difficulty, setDifficulty] = useState("middels");
   const [rangeId, setRangeId]       = useState(null);
   const [puzzleIdx, setPuzzleIdx]   = useState(0);
@@ -228,8 +62,9 @@ export default function SudokuScreen({ onBack, screen, showWords, onNav, onGameC
   }, [RANGES]);
 
   const resumeGame = () => {
-    const s = loadSave();
-    if (!s) return;
+    const saved = loadSave();
+    if (!saved) return;
+    const s = repairSave(saved);
     setRangeId(s.rangeId);
     setPuzzleIdx(s.puzzleIdx);
     setDifficulty(s.difficulty || "middels");
@@ -270,8 +105,7 @@ export default function SudokuScreen({ onBack, screen, showWords, onNav, onGameC
     logDailyAnswer("vocab");
 
     const puzzle = PUZZLES[puzzleIdx % PUZZLES.length];
-    const allCorrect = newBoard.every((v, i) => v === puzzle.solution[i]);
-    if (allCorrect) {
+    if (isSolved(newBoard)) {
       clearSave();
       logGameSession(81 - puzzle.clues.filter(v => v !== 0).length);
       if (onGameComplete) onGameComplete();
@@ -414,15 +248,13 @@ export default function SudokuScreen({ onBack, screen, showWords, onNav, onGameC
                 const inSameGroup  = r === selRow || c === selCol || (Math.floor(r / 3) === selBoxR && Math.floor(c / 3) === selBoxC);
                 const isSameValue  = !isSel && selectedVal !== 0 && val !== 0 && val === selectedVal;
                 const hasConflict  = conflicts.has(idx);
-                const puzzle       = PUZZLES[puzzleIdx % PUZZLES.length];
-                const isCorrect    = val !== 0 && val === puzzle.solution[idx];
 
                 let bg = "var(--bg)";
                 if (isSel)          bg = "rgba(230,211,168,0.28)";
                 else if (isSameValue) bg = "rgba(230,211,168,0.20)";
                 else if (inSameGroup) bg = "rgba(230,211,168,0.07)";
                 if (hasConflict)    bg = "var(--color-error-bg)";
-                if (completed && isCorrect) bg = "var(--color-success-bg)";
+                if (completed) bg = "var(--color-success-bg)";
 
                 const displayNum = val ? range.base + (val - 1) * (range.step || 1) : "";
 

@@ -2,6 +2,7 @@ import { proxyFetch, apiErrorText, SERVICE_UNREACHABLE_MSG } from "../api.js";
 import { tutorName } from "../hooks/useTutorPrefs.js";
 import { useState, useRef, useEffect } from "react";
 import { SESSION_KEY } from "../constants.js";
+import { nextWordId } from "../wordbank/ids.js";
 import { BOOK_EXCERPTS } from "../content.js";
 import { todayStr, renderMessage, extractSuggestions, stripSuggestions, parseLearnLine, buildSystemPrompt, loadUserProfile, getActiveGoal, loadGoalOrder } from "../utils.jsx";
 import Tutor, { TutorAnimated } from "../components/Tutor/Tutor.jsx";
@@ -53,7 +54,7 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
           setWords(prev => {
             if (prev.some(w => w.fr === parsed.fr)) return prev;
             const currentGoalId = getActiveGoal(prev, loadGoalOrder()).id;
-            return [...prev, { id: Date.now() + Math.random(), ...parsed, level: 0, nextReview: Date.now() + 86400000, added: Date.now(), goal: currentGoalId }];
+            return [...prev, { id: nextWordId(), ...parsed, level: 0, nextReview: Date.now() + 86400000, added: Date.now(), goal: currentGoalId }];
           });
         });
       }

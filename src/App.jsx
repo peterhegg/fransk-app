@@ -89,6 +89,7 @@ import useDagensOkt from "./hooks/useDagensOkt.js";
 import { sessionDoneToday } from "./habit/dagensOkt.js";
 import { goalDate } from "./habit/readiness.js";
 import { streakGoalMet } from "./habit/streak.js";
+import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 
 export default function App() {
@@ -120,7 +121,7 @@ export default function App() {
   const [streak, setStreak] = useState(() => loadStreak().current);
   const [sessionMsgs, setSessionMsgs] = useState(() => { try { const s = JSON.parse(localStorage.getItem("fransk-session-msgs") || "{}"); return s.date === todayStr() ? (s.count || 0) : 0; } catch { return 0; } });
   const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const [noWordsMsg, setNoWordsMsg] = useState(false);
+  const [noWordsMsg, setNoWordsMsg] = useState("");
   const [dagensLoading, setDagensLoading] = useState(false);
   const [exerciseRounds, setExerciseRounds] = useState(() => loadUserProfile().exerciseRounds || 5);
   const [autoPlay, setAutoPlay] = useState(() => loadUserProfile().autoPlay ?? false);
@@ -435,12 +436,12 @@ export default function App() {
       if (newEx.words.length > 0) {
         launchExercise(newEx);
       } else {
-        setNoWordsMsg(true);
-        setTimeout(() => setNoWordsMsg(false), 3000);
+        setNoWordsMsg("Alle ord er mestret! Kom tilbake i morgen.");
+        setTimeout(() => setNoWordsMsg(""), 3000);
       }
     } else {
-      setNoWordsMsg(true);
-      setTimeout(() => setNoWordsMsg(false), 3000);
+      setNoWordsMsg("Alle ord er mestret! Kom tilbake i morgen.");
+      setTimeout(() => setNoWordsMsg(""), 3000);
     }
 
   };
@@ -471,7 +472,7 @@ export default function App() {
   };
 
   const startGlose = () => {
-    if (!words.length) { setNoWordsMsg(true); setTimeout(() => setNoWordsMsg(false), 3000); return; }
+    if (!words.length) { setNoWordsMsg("Ingen ord i ordbanken ennå."); setTimeout(() => setNoWordsMsg(""), 3000); return; }
     gloseChoiceCountRef.current = 0;
     const pool = gloseGroup ? words.filter(w => (w.goal || "core") === gloseGroup) : words;
     const q = selectExerciseWords(pool.length ? pool : words).map(w => Math.random() < 0.5 ? { ...w, reverse: true } : w);
@@ -496,7 +497,7 @@ export default function App() {
   const startGloseTier = (tiers) => {
     const pool = gloseGroup ? words.filter(w => (w.goal || "core") === gloseGroup) : words;
     const filtered = pool.filter(w => tiers.includes(getWordTier(w.points || 0)));
-    if (!filtered.length) { setNoWordsMsg(true); setTimeout(() => setNoWordsMsg(false), 3000); return; }
+    if (!filtered.length) { setNoWordsMsg("Ingen ord på dette nivået ennå."); setTimeout(() => setNoWordsMsg(""), 3000); return; }
     gloseChoiceCountRef.current = 0;
     const q = selectExerciseWords(filtered).map(w => Math.random() < 0.5 ? { ...w, reverse: true } : w);
     setGloseQueue(q); setGloseCard(q[0]);
@@ -601,7 +602,7 @@ export default function App() {
       logWordAnswer(dagensCard.fr, dagensCard.no, dagensCard.phonetic, 0, gained, result);
       setDagensPointsInfo({ pts: gained, ptsBefore: 0, tierBefore: 0, tierAfter: getWordTier(gained), justMastered: false });
       const currentGoalId = getActiveGoal(words, loadGoalOrder()).id;
-      const nw = { id: Date.now() + Math.random(), fr: dagensCard.fr, no: dagensCard.no, phonetic: dagensCard.p || dagensCard.phonetic || "", forms: dagensCard.forms || [], level: 1, nextReview: Date.now() + SR_INTERVALS[1] * 86400000, added: Date.now(), points: gained, goal: currentGoalId };
+      const nw = { id: nextWordId(), fr: dagensCard.fr, no: dagensCard.no, phonetic: dagensCard.p || dagensCard.phonetic || "", forms: dagensCard.forms || [], level: 1, nextReview: Date.now() + SR_INTERVALS[1] * 86400000, added: Date.now(), points: gained, goal: currentGoalId };
       setWords(prev => prev.some(w => w.fr === nw.fr) ? prev : [...prev, nw]);
     }
   };
@@ -736,7 +737,7 @@ export default function App() {
         setGrammarStats({ correct: 0, wrong: 0 }); setGrammarMastered(new Set()); setGrammarHistory([]); return;
       }
       // Phase 2 done — save grammar words
-      const newGW = grammarTopic.pairs.map(p => ({ id: Date.now() + Math.random(), fr: p.fr, no: p.no, phonetic: p.phonetic, level: 1, nextReview: Date.now() + SR_INTERVALS[1] * 86400000, added: Date.now(), topicId: grammarTopic.id }));
+      const newGW = grammarTopic.pairs.map(p => ({ id: nextWordId(), fr: p.fr, no: p.no, phonetic: p.phonetic, level: 1, nextReview: Date.now() + SR_INTERVALS[1] * 86400000, added: Date.now(), topicId: grammarTopic.id }));
       setGrammarWords(prev => [...prev, ...newGW.filter(nw => !prev.some(ow => ow.fr === nw.fr && ow.topicId === nw.topicId))]);
       const progress = [...loadGrammarProgress(), grammarTopic.id];
       saveGrammarProgress(progress);
@@ -1085,7 +1086,7 @@ export default function App() {
   );
 
   if (screen === "sudoku") return (
-    <SudokuScreen onBack={backToHub} screen={screen} showWords={showWords} onNav={handleNav} onGameComplete={maybeTouchStreak} />
+    <SudokuScreen onBack={backToHub} speak={speak} screen={screen} showWords={showWords} onNav={handleNav} onGameComplete={maybeTouchStreak} />
   );
 
   if (screen === "voice") return (
@@ -1105,7 +1106,7 @@ export default function App() {
   if (screen === "ovelser") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <OvelserScreen onStart={(id) => { launchSrcRef.current = "ovelser"; startMode(id); }} okt={langId === "fr" ? okt : null} words={words} grammarWords={grammarWords} gloseGroup={gloseGroup} onGloseGroupChange={saveGloseGroup} gramGroup={gramGroup} onGramGroupChange={saveGramGroup} {...navProps} />
+      <OvelserScreen onStart={(id) => { launchSrcRef.current = "ovelser"; startMode(id); }} okt={langId === "fr" ? okt : null} words={words} grammarWords={grammarWords} gloseGroup={gloseGroup} onGloseGroupChange={saveGloseGroup} gramGroup={gramGroup} onGramGroupChange={saveGramGroup} noWordsMsg={noWordsMsg} {...navProps} />
     </>
   );
 

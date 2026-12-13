@@ -2,9 +2,11 @@ import { useState } from "react";
 import { MASTERY_LABELS, MASTERY_COLORS, SR_INTERVALS, MASTERY_POINTS } from "../constants.js";
 import { GRAMMAR_TOPICS } from "../content.js";
 import { getWordTier } from "../utils.jsx";
+import { nextWordId } from "../wordbank/ids.js";
 import BottomNav from "../components/BottomNav.jsx";
+import { SpeakButton } from "../components/AudioControls.jsx";
 
-function GrammarWordCard({ w }) {
+function GrammarWordCard({ w, speak }) {
   const pts = w.points || 0;
   const tier = getWordTier(pts);
   const isMastered = tier === 5;
@@ -20,13 +22,14 @@ function GrammarWordCard({ w }) {
         <div style={{ fontSize: 10, color: isMastered ? "var(--cream)" : MASTERY_COLORS[tier], letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap", fontWeight: isMastered ? "bold" : "normal" }}>
           {isMastered ? "★ mestret" : MASTERY_LABELS[tier]}
         </div>
-        <div style={{ fontSize: 10, color: "var(--text-subtle)", letterSpacing: 0.5 }}>{pts} / {MASTERY_POINTS} pts</div>
+        <div style={{ fontSize: 10, color: "var(--text-subtle)", letterSpacing: 0.5 }}>{pts} / {MASTERY_POINTS} poeng</div>
       </div>
+      {speak && <div style={{ marginLeft: 8, flexShrink: 0 }}><SpeakButton onClick={() => speak(w.fr)} label="Hør" /></div>}
     </div>
   );
 }
 
-export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, onBack, onClearGrammar, screen, showWords, onNav }) {
+export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, onBack, onClearGrammar, speak, screen, showWords, onNav }) {
   const [importOpen, setImportOpen] = useState(false);
   const [importText, setImportText] = useState("");
   const [importResult, setImportResult] = useState(null);
@@ -117,7 +120,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
           continue;
         }
         const topicProp = importedTopic ? { topicId: importedTopic } : {};
-        updated.push({ id: Date.now() + Math.random(), fr, no, phonetic, level: 0, nextReview: Date.now() + SR_INTERVALS[0] * 86400000, added: Date.now(), points: importedPoints ?? 0, ...topicProp });
+        updated.push({ id: nextWordId(), fr, no, phonetic, level: 0, nextReview: Date.now() + SR_INTERVALS[0] * 86400000, added: Date.now(), points: importedPoints ?? 0, ...topicProp });
         added++;
       }
       return updated;
@@ -128,6 +131,8 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
   };
 
   const panelBg = "rgba(230,211,168,0.04)";
+  const importExample = (GRAMMAR_TOPICS[0]?.pairs || []).slice(0, 2)
+    .map(p => `◐ ${p.fr} = ${p.no} (${p.phonetic}) [pts:5] [topic:${GRAMMAR_TOPICS[0].id}]`);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 66 }}>
@@ -147,11 +152,11 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
 
       {importOpen && (
         <div style={{ background: panelBg, borderBottom: "1px solid var(--border)", padding: "14px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ fontSize: 12, color: "var(--text-subtle)", lineHeight: 1.5 }}>Format: <em>◐ je suis = jeg er (sjø swi) [pts:5] [topic:etre]</em> — tagene er valgfrie</div>
+          <div style={{ fontSize: 12, color: "var(--text-subtle)", lineHeight: 1.5 }}>Format: <em>{importExample[0]}</em>. Merkene i klammer er valgfrie.</div>
           <textarea
             value={importText}
             onChange={e => { setImportText(e.target.value); setImportResult(null); }}
-            placeholder={"◐ je suis = jeg er (sjø swi) [pts:5] [topic:etre]\n◐ tu es = du er (tü e) [pts:3] [topic:etre]"}
+            placeholder={importExample.join("\n")}
             rows={5}
             style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 13, padding: "10px 12px", outline: "none", resize: "vertical" }}
           />
@@ -182,7 +187,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
         {grammarWords.length === 0 ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "30vh" }}>
             <div style={{ fontSize: 40, opacity: 0.3, marginBottom: 16 }}>◐</div>
-            <p style={{ color: "var(--text-subtle)", textAlign: "center", lineHeight: 1.9 }}>Ingen grammatikkord lagret ennå.<br />Øv på Grammatikkøvelse for å fylle banken.</p>
+            <p style={{ color: "var(--text-subtle)", textAlign: "center", lineHeight: 1.9 }}>Ingen grammatikk lagret ennå.<br />Gjør Daglig grammatikk for å fylle banken.</p>
           </div>
         ) : (
           <>
@@ -215,7 +220,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
                     </button>
                     {open && (
                       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                        {sortedGw.map((w, i) => <GrammarWordCard key={w.id || i} w={w} />)}
+                        {sortedGw.map((w, i) => <GrammarWordCard key={w.id || i} w={w} speak={speak} />)}
                       </div>
                     )}
                   </div>
@@ -231,7 +236,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
                   {openSections.has("_ungrouped") && (
                     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                       {[...ungroupedGrammar].sort((a, b) => (a.points || 0) - (b.points || 0)).map((w, i) => (
-                        <GrammarWordCard key={w.id || i} w={w} />
+                        <GrammarWordCard key={w.id || i} w={w} speak={speak} />
                       ))}
                     </div>
                   )}

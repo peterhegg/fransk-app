@@ -8,7 +8,7 @@ export default function BankScreen({ words, grammarWords, onGoOrdbanken, onGoGra
 
   const card = (icon, title, subtitle, count, mastered, onClick) => (
     <button onClick={onClick} style={{
-      width: "100%", background: "var(--surface)", border: "1px solid rgba(230,211,168,0.2)",
+      width: "100%", background: "var(--surface)", border: "1px solid var(--border)",
       borderRadius: 18, padding: "22px 20px", display: "flex", alignItems: "center",
       gap: 18, cursor: "pointer", fontFamily: "var(--font-body)", textAlign: "left",
       boxShadow: "var(--shadow-md)", transition: "border-color 0.15s",
@@ -42,7 +42,7 @@ export default function BankScreen({ words, grammarWords, onGoOrdbanken, onGoGra
         {card(
           "◈",
           "Ordbanken",
-          "Vokabularet ditt — alle ord du har lært",
+          "Alle ordene du har lært",
           words.length,
           masteredWords,
           onGoOrdbanken

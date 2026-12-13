@@ -1,5 +1,6 @@
 import { runPhoneticMigration } from "./phonetic-migration.js";
 import { tutorName } from "./hooks/useTutorPrefs.js";
+import { nextWordId, repairDuplicateIds } from "./wordbank/ids.js";
 import {
   SR_INTERVALS, WORDS_KEY, GRAMMAR_WORDS_KEY, GRAMMAR_PROGRESS_KEY,
   STREAK_KEY, BEST_STREAK_KEY, DAGENS_GLOSE_KEY,
@@ -78,11 +79,26 @@ function accentStrict(reverse) {
   return getActiveLang().id !== "fr" || !!loadUserProfile().strictAccents;
 }
 
-export function checkQuizAnswer(input, card, reverse = false) {
+// Leading article or subject pronoun of an answer, used by the strict grammar check.
+const LEADING_PARTICLE = /^(de la |de l'|l'|j'|(le|la|les|un|une|des|du|der|die|das|ein|eine|je|tu|il|elle|on|nous|vous|ils|elles|ich|er|sie|es|wir|ihr) )/;
+function leadingParticle(s) {
+  const m = s.match(LEADING_PARTICLE);
+  if (!m) return "";
+  return m[1] === "j'" ? "je" : m[1].trim();
+}
+
+// strictParticles (grammar exercises only, target-language answers): the article or
+// person must match too, so "la chat" for "le chat" and "il parle" for "je parle" are wrong.
+export function checkQuizAnswer(input, card, reverse = false, { strictParticles = false } = {}) {
   const inp = normalizeAnswer(input);
   const field = reverse ? card.fr : card.no;
   const extraAccepted = reverse ? (card.frAccepted || []) : (card.noAccepted || []);
-  const rawVariants = [...field.split(/\s*\/\s*/), ...extraAccepted];
+  let rawVariants = [...field.split(/\s*\/\s*/), ...extraAccepted];
+  if (strictParticles && reverse) {
+    const lead = leadingParticle(inp);
+    rawVariants = rawVariants.filter(v => leadingParticle(normalizeAnswer(v)) === lead);
+    if (!rawVariants.length) return "wrong";
+  }
   const variants = rawVariants.map(normalizeAnswer);
   const inpStripped = stripParticles(inp);
   let result;
@@ -253,7 +269,7 @@ function runWordBankMigrations(words) {
     // Add "à" if not present, using max pts from removed sentences
     if (!result.some(w => w.fr === "à")) {
       const pts = Math.max(...removed.map(w => w.points || 0), 0);
-      result.push({ id: Date.now() + Math.random(), fr: "à", no: "til / i / på", phonetic: "a", forms: [], level: 1, nextReview: Date.now() + SR_INTERVALS[1] * 86400000, added: Date.now(), points: pts, goal: "core" });
+      result.push({ id: nextWordId(), fr: "à", no: "til / i / på", phonetic: "a", forms: [], level: 1, nextReview: Date.now() + SR_INTERVALS[1] * 86400000, added: Date.now(), points: pts, goal: "core" });
     }
     saveWords(result);
   }
@@ -261,6 +277,7 @@ function runWordBankMigrations(words) {
   if (version < 3) {
     // Fix words with legacy/default category by writing correct cat from VOCAB_CAT_MAP
     result = result.map(w => {
+      if (w.catLocked) return w; // category picked by the user is never remapped
       if (!w.cat || !LEGACY_CATS_MIGRATION.has(w.cat)) return w;
       const correct = VOCAB_CAT_MAP[w.fr];
       if (!correct) return { ...w, cat: undefined };
@@ -273,7 +290,7 @@ function runWordBankMigrations(words) {
     // Reset explicit cat for words where stored cat conflicts with VOCAB_CAT_MAP
     // (e.g. réponse was wrongly stored as "Vanlige verb")
     result = result.map(w => {
-      if (!w.cat) return w;
+      if (!w.cat || w.catLocked) return w;
       const correct = VOCAB_CAT_MAP[w.fr];
       if (!correct || w.cat === correct) return w;
       return { ...w, cat: correct };
@@ -312,6 +329,14 @@ function runWordBankMigrations(words) {
 
 // Keep an unparseable value under a side key so a later save of the empty
 // fallback can't destroy the only copy of the user's data.
+// One-time copy of the stored value before ids are repaired, never overwritten.
+function stashIdRepairBackup(key, raw) {
+  try {
+    const backupKey = key + "-id-repair-backup";
+    if (raw && !localStorage.getItem(backupKey)) localStorage.setItem(backupKey, raw);
+  } catch {}
+}
+
 function stashCorrupt(key, raw) {
   try {
     const stashKey = key + "-corrupt-backup";
@@ -326,7 +351,9 @@ export function loadWords() {
     if (s) {
       const arr = JSON.parse(s);
       const migrated = arr.map(migrateWord);
-      const cleaned = runPhoneticMigration(runWordBankMigrations(migrated), { save: saveWords, langId: getActiveLang().id });
+      const phoneticDone = runPhoneticMigration(runWordBankMigrations(migrated), { save: saveWords, langId: getActiveLang().id });
+      const cleaned = repairDuplicateIds(phoneticDone);
+      if (cleaned !== phoneticDone) stashIdRepairBackup(WORDS_KEY, s);
       const dirty = cleaned !== migrated || migrated.some((w, i) => w !== arr[i]);
       if (dirty) saveWords(cleaned);
       return cleaned;
@@ -343,7 +370,14 @@ export function saveWords(w) { try { localStorage.setItem(WORDS_KEY, JSON.string
 
 export function loadGrammarWords() {
   let s = null;
-  try { s = localStorage.getItem(GRAMMAR_WORDS_KEY); return s ? JSON.parse(s) : []; } catch { stashCorrupt(GRAMMAR_WORDS_KEY, s); return []; }
+  try {
+    s = localStorage.getItem(GRAMMAR_WORDS_KEY);
+    if (!s) return [];
+    const arr = JSON.parse(s);
+    const fixed = repairDuplicateIds(arr);
+    if (fixed !== arr) { stashIdRepairBackup(GRAMMAR_WORDS_KEY, s); saveGrammarWords(fixed); }
+    return fixed;
+  } catch { stashCorrupt(GRAMMAR_WORDS_KEY, s); return []; }
 }
 export function saveGrammarWords(w) { try { localStorage.setItem(GRAMMAR_WORDS_KEY, JSON.stringify(w)); } catch {} }
 
