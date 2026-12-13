@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import { shuffle, logGameSession } from "../utils.jsx";
 import { VOCAB_CAT_MAP } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
+import { GameShell, EmptyState, ResultScreen, FeedbackBox, SpeakableWord, GhostButton, Instruction, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT } from "../components/frame/index.js";
 
 const MIN_WORDS_PER_CAT = 3;
 const WORDS_PER_CAT = 4;
@@ -36,27 +37,27 @@ function buildGame(words) {
 
 const CAT_COLORS = ["#fbbf24", "#818cf8", "#34d399", "#f87171"];
 
-export default function KategorisorteringScreen({ words, grammarWords, onBack, speak, speaking, screen, showWords, onNav }) {
+export default function KategorisorteringScreen({ words, grammarWords, onBack, speak, screen, showWords, onNav }) {
   const allWords = [...words, ...(grammarWords || [])];
   const [game, setGame] = useState(() => buildGame(allWords));
   const [idx, setIdx] = useState(0);
   const [score, setScore] = useState(0);
-  const [feedback, setFeedback] = useState(null); // null | { correct: bool, correctCat: string }
+  const [feedback, setFeedback] = useState(null); // null | { correct: bool, correctCat: string, chosen: string }
   const [done, setDone] = useState(false);
   const [wrong, setWrong] = useState(0);
   const lockedRef = useRef(false);
 
+  const bottomNav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
+  const shell = { title: "Kategorisortering", icon: "🗂️", onBack, bottomNav };
+
   if (!game) {
     return (
-      <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, gap: 20 }}>
-        <div style={{ fontSize: 48 }}>📚</div>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 22, color: "var(--text)", textAlign: "center" }}>Trenger flere gloser</div>
-        <div style={{ fontSize: 14, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center", lineHeight: 1.6 }}>
-          Du trenger minst {MIN_WORDS_PER_CAT * 2} ord fra to ulike kategorier.<br />Øv mer gloser for å låse opp dette spillet.
+      <GameShell {...shell}>
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20 }}>
+          <EmptyState icon="📚" message={`Du trenger minst ${MIN_WORDS_PER_CAT * 2} ord fra to ulike kategorier. Øv mer gloser for å låse opp dette spillet.`} />
+          <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>
         </div>
-        <button onClick={onBack} style={{ padding: "14px 28px", background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 14, fontSize: 15, cursor: "pointer", fontFamily: "var(--font-body)" }}>Tilbake</button>
-        <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-      </div>
+      </GameShell>
     );
   }
 
@@ -70,7 +71,7 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
     const correct = cat === current.category;
     if (correct) setScore(s => s + 1);
     else setWrong(w => w + 1);
-    setFeedback({ correct, correctCat: current.category });
+    setFeedback({ correct, correctCat: current.category, chosen: cat });
 
     setTimeout(() => {
       setFeedback(null);
@@ -98,122 +99,63 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
   if (done) {
     const pct = Math.round((score / total) * 100);
     return (
-      <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px", gap: 24 }}>
-          <div style={{ fontSize: 56 }}>{pct >= 80 ? "🗂️" : pct >= 50 ? "👍" : "🔄"}</div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 30, fontWeight: 500, color: "var(--text)", textAlign: "center", letterSpacing: "-0.4px" }}>
-            {pct >= 80 ? "Glimrende sortering!" : pct >= 50 ? "Bra jobbet!" : "Øv mer på kategorier!"}
-          </div>
-          <div style={{ display: "flex", gap: 12 }}>
-            {[
-              { label: "Riktige", val: score, color: "#34d399" },
-              { label: "Feil", val: wrong, color: "#f87171" },
-              { label: "Prosent", val: `${pct}%`, color: "var(--cream)" },
-            ].map(s => (
-              <div key={s.label} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "16px 18px", textAlign: "center", minWidth: 80 }}>
-                <div style={{ fontSize: 24, fontWeight: 700, color: s.color, fontFamily: "var(--font-body)" }}>{s.val}</div>
-                <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.8, marginTop: 4 }}>{s.label}</div>
-              </div>
-            ))}
-          </div>
-          <div style={{ display: "flex", gap: 12 }}>
-            <button onClick={restart} style={{ padding: "14px 28px", background: "var(--cream)", color: "#1a1209", border: "none", borderRadius: 14, fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-body)" }}>Spill igjen</button>
-            <button onClick={onBack} style={{ padding: "14px 28px", background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 14, fontSize: 15, cursor: "pointer", fontFamily: "var(--font-body)" }}>Hjem</button>
-          </div>
+      <GameShell {...shell} confirmExit={false} progress={{ done: total, total }}>
+        <div style={{ flex: 1, display: "flex", alignItems: "center" }}>
+          <ResultScreen icon={pct >= 80 ? "🗂️" : pct >= 50 ? "👍" : "🔄"}
+            title={pct >= 80 ? "Glimrende sortering!" : pct >= 50 ? "Bra jobbet!" : "Øv mer på kategorier!"}
+            stats={[
+              { label: RESULT_TEXT.correct, value: score, tone: "success" },
+              { label: RESULT_TEXT.wrong, value: wrong, tone: "error" },
+              { label: "Prosent", value: `${pct}%`, tone: "accent" },
+            ]}
+            primary={{ label: BUTTON_TEXT.playAgain, onClick: restart }}
+            secondary={{ label: "Hjem", onClick: onBack }} />
         </div>
-        <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-      </div>
+      </GameShell>
     );
   }
 
+  const answered = idx + (feedback ? 1 : 0);
+
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", paddingBottom: 96 }}>
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "56px 20px 12px" }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px 0 0" }}>
-          ← Avslutt
-        </button>
-        <span style={{ fontSize: 13, color: "#34d399", fontFamily: "var(--font-body)", fontWeight: 600 }}>{score}/{total}</span>
+    <GameShell {...shell} progress={{ done: answered, total }} answered={answered}
+      right={<span style={{ fontSize: "var(--ex-small-size)", color: "var(--fb-correct)", fontWeight: 700 }} aria-label={`${score} riktige av ${total}`}>{score}/{total}</span>}>
+      <Instruction>{instruction("sortCategory")}</Instruction>
+
+      <div style={{ background: "var(--surface-solid)", border: "1px solid var(--border)", borderRadius: "var(--radius-feature)", padding: "24px 20px", textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+        <SpeakableWord text={current?.fr} speak={(t) => speak(t, 0.8)}>
+          <span style={{ fontFamily: "var(--font-display)", fontSize: "var(--ex-prompt-size)", fontWeight: 500, color: "var(--text)" }}>{current?.fr}</span>
+        </SpeakableWord>
+        {current?.p && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>({current.p})</div>}
+        <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text-subtle)" }}>{current?.no}</div>
       </div>
 
-      {/* Progress bar */}
-      <div style={{ height: 3, background: "var(--border)", margin: "0 20px 20px" }}>
-        <div style={{ height: "100%", width: `${(idx / total) * 100}%`, background: "var(--cream)", borderRadius: 2, transition: "width 0.3s ease" }} />
-      </div>
-
-      {/* Word card */}
-      <div style={{ padding: "0 20px 28px" }}>
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 24, padding: "32px 20px", textAlign: "center" }}>
-          <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 1.5, fontFamily: "var(--font-body)", marginBottom: 14 }}>
-            Hvilken kategori?
-          </div>
-          <button
-            onClick={() => current && speak(current.fr, 0.8)}
-            style={{ background: "none", border: "none", cursor: "pointer", padding: 0 }}
-          >
-            <div style={{ fontFamily: "var(--font-display)", fontSize: 34, fontWeight: 500, color: "var(--text)", letterSpacing: "-0.5px" }}>
-              {current?.fr}
-            </div>
-            {current?.p && (
-              <div style={{ fontSize: 14, color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginTop: 6, fontStyle: "italic" }}>
-                /{current.p}/
-              </div>
-            )}
-          </button>
-          <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginTop: 10 }}>
-            {current?.no}
-          </div>
-        </div>
-      </div>
-
-      {/* Category buttons */}
-      <div style={{ padding: "0 20px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         {categories.map((cat, i) => {
           const color = CAT_COLORS[i % CAT_COLORS.length];
           const isCorrect = feedback && cat === feedback.correctCat;
-          const isWrong = feedback && !feedback.correct && cat !== feedback.correctCat;
+          const isChosenWrong = feedback && !feedback.correct && cat === feedback.chosen;
+          const dimmed = feedback && !isCorrect && !isChosenWrong;
           return (
-            <button
-              key={cat}
-              onClick={() => handleAnswer(cat)}
+            <button key={cat} onClick={() => handleAnswer(cat)} className={`ex-option press ${isCorrect ? "fb-anim-correct" : isChosenWrong ? "fb-anim-wrong" : ""}`}
               style={{
-                padding: "18px 12px",
-                borderRadius: 18,
-                border: isCorrect
-                  ? `2px solid ${color}`
-                  : isWrong
-                  ? "2px solid var(--border)"
-                  : `2px solid ${color}22`,
-                background: isCorrect
-                  ? `${color}22`
-                  : "var(--surface)",
-                color: isCorrect ? color : isWrong ? "var(--text-subtle)" : color,
-                fontSize: cat.length > 16 ? 12 : 14,
-                fontFamily: "var(--font-body)",
-                fontWeight: 600,
-                cursor: feedback ? "default" : "pointer",
-                textAlign: "center",
-                lineHeight: 1.3,
-                transition: "all 0.15s ease",
-                opacity: isWrong ? 0.4 : 1,
-              }}
-            >
+                borderWidth: 2, borderStyle: "solid",
+                borderColor: isCorrect ? "var(--fb-correct-border)" : isChosenWrong ? "var(--fb-wrong-border)" : color,
+                background: isCorrect ? "var(--fb-correct-bg)" : isChosenWrong ? "var(--fb-wrong-bg)" : "var(--surface-solid)",
+                color: isCorrect ? "var(--fb-correct)" : isChosenWrong ? "var(--fb-wrong)" : "var(--text)",
+                fontWeight: 600, cursor: feedback ? "default" : "pointer", opacity: dimmed ? 0.45 : 1,
+              }}>
               {cat}
             </button>
           );
         })}
       </div>
 
-      {/* Feedback */}
       {feedback && (
-        <div style={{ padding: "16px 20px 0", textAlign: "center" }}>
-          <div style={{ fontSize: 15, fontWeight: 600, color: feedback.correct ? "#34d399" : "#f87171", fontFamily: "var(--font-body)" }}>
-            {feedback.correct ? "✓ Riktig!" : `✗ Det var «${feedback.correctCat}»`}
-          </div>
-        </div>
+        <FeedbackBox kind={feedback.correct ? "correct" : "wrong"} effectKey={idx}>
+          {!feedback.correct && <div>{FEEDBACK_TEXT.correctAnswer} <strong>{feedback.correctCat}</strong></div>}
+        </FeedbackBox>
       )}
-
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+    </GameShell>
   );
 }

@@ -91,12 +91,12 @@ export function GhostButton({ children, onClick, style }) {
 export function OptionButton({ children, state = "idle", onClick, align = "center", style }) {
   const map = {
     idle:     { bg: "var(--surface)",          bd: "var(--border)",               fg: "var(--text)" },
-    correct:  { bg: "var(--color-success-bg)", bd: "var(--color-success-border)", fg: "var(--color-success)" },
-    reveal:   { bg: "var(--color-success-bg)", bd: "var(--color-success-border)", fg: "var(--color-success)" },
-    wrong:    { bg: "var(--color-error-bg)",   bd: "var(--color-error-border)",   fg: "var(--color-error)" },
+    correct:  { bg: "var(--fb-correct-bg)", bd: "var(--fb-correct-border)", fg: "var(--fb-correct)" },
+    reveal:   { bg: "var(--fb-correct-bg)", bd: "var(--fb-correct-border)", fg: "var(--fb-correct)" },
+    wrong:    { bg: "var(--fb-wrong-bg)",   bd: "var(--fb-wrong-border)",   fg: "var(--fb-wrong)" },
     disabled: { bg: "var(--surface)",          bd: "var(--border)",               fg: "var(--text-muted)" },
   }[state] || {};
-  const anim = state === "correct" ? "anim-correct" : state === "wrong" ? "anim-wrong" : "";
+  const anim = state === "correct" ? "fb-anim-correct" : state === "wrong" ? "fb-anim-wrong" : "";
   return <button onClick={onClick} disabled={state !== "idle"} className={`press ${anim}`} style={{
     padding: "15px 14px", borderRadius: "var(--radius-control)", border: `2px solid ${map.bd}`,
     background: map.bg, color: map.fg, fontFamily: "var(--font-body)", fontWeight: 500,
@@ -110,8 +110,8 @@ export function Chip({ children, tone = "idle", onClick, style }) {
   const map = {
     idle:    { bg: "var(--surface)",          bd: "var(--border)",               fg: "var(--text)" },
     active:  { bg: "var(--accent-bg)",        bd: "var(--cream)",                fg: "var(--cream)" },
-    correct: { bg: "var(--color-success-bg)", bd: "var(--color-success-border)", fg: "var(--color-success)" },
-    wrong:   { bg: "var(--color-error-bg)",   bd: "var(--color-error-border)",   fg: "var(--color-error)" },
+    correct: { bg: "var(--fb-correct-bg)", bd: "var(--fb-correct-border)", fg: "var(--fb-correct)" },
+    wrong:   { bg: "var(--fb-wrong-bg)",   bd: "var(--fb-wrong-border)",   fg: "var(--fb-wrong)" },
   }[tone] || {};
   return <button onClick={onClick} className="press" style={{
     padding: "9px 13px", borderRadius: "var(--radius-chip)", border: `1.5px solid ${map.bd}`,
@@ -121,7 +121,7 @@ export function Chip({ children, tone = "idle", onClick, style }) {
 }
 
 export function StatCard({ label, value, tone = "accent" }) {
-  const color = { accent: "var(--cream)", success: "var(--color-success)", error: "var(--color-error)", neutral: "var(--text)" }[tone];
+  const color = { accent: "var(--cream)", success: "var(--fb-correct)", error: "var(--fb-wrong)", neutral: "var(--text)" }[tone];
   return <div style={{
     background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-card)",
     padding: "16px 18px", textAlign: "center", minWidth: 82,

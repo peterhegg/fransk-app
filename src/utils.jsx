@@ -728,6 +728,9 @@ export const DEFAULT_PROFILE = {
   pushTime: "20:00",
   readingMode: false,
   strictAccents: false,
+  fxAnimation: true,   // answer feedback effects (src/components/frame/effects.js)
+  fxSound: true,
+  fxVibration: true,
 };
 
 export function loadUserProfile() {
