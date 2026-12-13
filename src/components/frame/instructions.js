@@ -42,6 +42,8 @@ export const INSTRUCTIONS = {
   timedChoose: "Velg riktig ord på {lang} før tiden går ut.",
   listenSpell: "Hør ordet og trykk riktig skrivemåte.",
   guessLetters: "Gjett ordet, én bokstav av gangen.",
+  listenNumber: "Hør tallet og tast det inn.",
+  tourSprint: "Svar riktig for å komme fram til mål.",
   crossword: "Trykk et hint og skriv ordet.",
   sudokuNumbers: "Fyll inn tallene på {lang}.",
 };

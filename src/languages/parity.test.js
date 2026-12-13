@@ -28,7 +28,7 @@ export const REQUIRED = {
   greeting: isFn, tutor: isObj, modeImages: isObj,
   systemPrompt: isStr, systemPromptFor: isFn, bookExcerpts: isArr, vocabGenPrompt: isFn,
   goals: isArr, ordmesterGoals: isArr, vocabList: isArr, vocabCatOrder: isArr, vocabCatMap: isObj,
-  staticVocab: isObj, grammarTopics: isArr, numberRanges: isArr, promptName: isStr, quizPrompt: isObj,
+  staticVocab: isObj, grammarTopics: isArr, numberRanges: isArr, tourNumbers: isArr, promptName: isStr, quizPrompt: isObj,
   capitalizeNouns: isBool, accentsOptional: isBool, tenseListening: isBool, negationListening: isBool, grammarLessons: Array.isArray, tourCommentary: isObj, theoryIntro: isStr, promptExamples: isObj, articlePattern: isRegExp, wordLetterPattern: isRegExp,
 };
 // Allowed to be missing: the screens have a fallback.
@@ -96,6 +96,20 @@ describe.each(langs)("språkfil %s", (id, L) => {
       expect(isStr(t.id) && isStr(t.title) && isStr(t.description) && isArr(t.pairs), `${id}: grammatikktema ${t.id} mangler id/title/description/pairs`).toBe(true);
       for (const p of t.pairs) expect(isStr(p.fr) && isStr(p.no), `${id}: tema ${t.id} har et par uten fr/no`).toBe(true);
     }
+  });
+  it("har tallsetninger til Tour de France-spillene med riktig form", () => {
+    const ids = L.tourNumbers.map(t => t.id);
+    expect(new Set(ids).size, `${id}: dupliserte id-er i tourNumbers`).toBe(ids.length);
+    for (const t of L.tourNumbers) {
+      expect(isStr(t.id) && Number.isInteger(t.min) && Number.isInteger(t.max) && t.min >= 1 && t.max > t.min && isFn(t.say), `${id}: tourNumbers «${t.id}» trenger id, min, max og say(n)`).toBe(true);
+      for (const n of [t.min, t.max]) {
+        const text = t.say(n);
+        expect(isStr(text) && text.includes(String(n)), `${id}: tourNumbers «${t.id}».say(${n}) skal gi tekst med tallet som sifre`).toBe(true);
+        expect(text.includes("ß"), `${id}: tourNumbers «${t.id}» skal bruke «ss», aldri «ß»`).toBe(false);
+      }
+    }
+    const first = LANGUAGES[DEFAULT_LANG].tourNumbers.map(t => [t.id, t.min, t.max]);
+    expect(L.tourNumbers.map(t => [t.id, t.min, t.max]), `${id}: tourNumbers skal ha samme id-er og tallområder som ${DEFAULT_LANG}`).toEqual(first);
   });
   it("har bilder for de faste hjem-kortene", () => {
     for (const k of MODE_IMAGE_KEYS) expect(isStr(L.modeImages[k]), `${id}: modeImages["${k}"] mangler`).toBe(true);

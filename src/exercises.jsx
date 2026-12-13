@@ -52,6 +52,8 @@ export const GAME_EXERCISES = [
   { id: "ordstokken",        label: "Ordstokken",      sub: "Stav ordet",                    Icon: IcoSwap },
   { id: "lyttejakt",         label: "Lyttejakt",       sub: "Hør ordet og velg skrivemåten", Icon: IcoMicSvg },
   { id: "galgespill",        label: "Galgespill",      sub: "Gjett ordet bokstav for bokstav", Icon: IcoSwap },
+  { id: "hor-tallet",        label: "Hør tallet",      sub: "Hør tallet og tast det inn",    Icon: IcoSpeak },
+  { id: "tour-spurt",        label: "Tour-spurt",      sub: "En etappe med blandede oppgaver", Icon: IcoFlame },
   { id: "kryssord",          label: "Kryssord",        sub: "Fyll inn ord fra ordbanken", Icon: IcoGrid },
   { id: "sudoku",            label: "Tallsudoku",      sub: "Sudoku — skriv tallene med ord", Icon: IcoGrid },
 ];
@@ -70,7 +72,7 @@ const IMG = {
   "si-setningen": "1503917988258-f87a78e3c995", "bygg-setningen": "1530122037265-a5f1f91d3b99",
   "historiediktat": "1478720568477-152d9b164e26", "memory-match": "1504674900247-0877df9cc836",
   "tidspress": "1517649763962-0c623066013b", "lyttedetektiv": "1534787238916-9ba6764efd4f",
-  "kategorisortering": "1549144511-f099e773c147", "lyttejakt": "1534787238916-9ba6764efd4f", "galgespill": "1488646953014-85cb44e25828", "ordstokken": "1488646953014-85cb44e25828",
+  "kategorisortering": "1549144511-f099e773c147", "lyttejakt": "1534787238916-9ba6764efd4f", "galgespill": "1488646953014-85cb44e25828", "hor-tallet": "1527668752968-14dc70a27c95", "tour-spurt": "1571068316344-75bc76f77890", "ordstokken": "1488646953014-85cb44e25828",
   "kryssord": "1504711434969-e33886168f5c", "sudoku": "1527668752968-14dc70a27c95",
   "intervju": "1476514525535-07fb3b4ae5f1", "tour-kommentar": "1571068316344-75bc76f77890",
   "kommentator": "1571068316344-75bc76f77890",
@@ -95,7 +97,7 @@ export const SKILL_ROWS = [
   { id: "speak",   title: "Uttale og lytting", groupKey: null,      items: pick("si-ordet", "si-setningen", "lyttedetektiv", "historiediktat", "tour-kommentar") },
   { id: "write",   title: "Skrive",            groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "kommentator", "lydbiter", "egen-setning", "ordstokken", "oversett-grammatikken") },
   { id: "grammar", title: "Grammatikk",        groupKey: "grammar", items: pick("grammatikk-ovelse", "artikkel-ovelse", "bøying-ovelse", "for-naa-senere", "en-eller-flere", "skjedde-det", "boyningstabell", "grammatikk-flervalg", "generert-flervalg", "grammatikk-teori") },
-  { id: "games",   title: "Spill",             groupKey: null,      items: pick("memory-match", "tidspress", "kategorisortering", "lyttejakt", "galgespill", "kryssord", "sudoku") },
+  { id: "games",   title: "Spill",             groupKey: null,      items: pick("memory-match", "tidspress", "kategorisortering", "lyttejakt", "galgespill", "hor-tallet", "tour-spurt", "kryssord", "sudoku") },
 ];
 
 // Snakk hub — conversation with the tutor

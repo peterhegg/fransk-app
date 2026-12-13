@@ -246,6 +246,16 @@ const fr = {
     { id: "10-90",   label: "10–90",   desc: "dix, vingt, trente…",     base: 10,  step: 10,  words: ["dix","vingt","trente","quarante","cinquante","soixante","soixante-dix","quatre-vingts","quatre-vingt-dix"] },
     { id: "100-900", label: "100–900", desc: "cent, deux cents…",       base: 100, step: 100, words: ["cent","deux cents","trois cents","quatre cents","cinq cents","six cents","sept cents","huit cents","neuf cents"] },
   ],
+
+  // Numbers as heard in Tour de France commentary (Hør tallet «TdF-tall» and Tour-spurt). say(n) is the text the voice
+  // reads, with the number as digits (the voice says «97» as «quatre-vingt-dix-sept»). Same ids and ranges in every language.
+  tourNumbers: [
+    { id: "stage",   min: 1, max: 21,  say: (n) => `étape ${n}` },
+    { id: "rank",    min: 1, max: 180, say: (n) => `à la place numéro ${n}` },
+    { id: "km",      min: 1, max: 250, say: (n) => `à ${n} kilomètre${n > 1 ? "s" : ""} de l'arrivée` },
+    { id: "seconds", min: 1, max: 59,  say: (n) => `${n} seconde${n > 1 ? "s" : ""} de retard` },
+    { id: "minutes", min: 1, max: 20,  say: (n) => `${n} minute${n > 1 ? "s" : ""} de retard` },
+  ],
 };
 
 export default fr;

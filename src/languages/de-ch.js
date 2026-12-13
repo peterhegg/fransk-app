@@ -297,6 +297,16 @@ const deCH = {
     { id: "10-90",   label: "10–90",   desc: "zehn, zwanzig…",           base: 10,  step: 10,  words: ["zehn","zwanzig","dreissig","vierzig","fünfzig","sechzig","siebzig","achtzig","neunzig"] },
     { id: "100-900", label: "100–900", desc: "hundert, zweihundert…",    base: 100, step: 100, words: ["hundert","zweihundert","dreihundert","vierhundert","fünfhundert","sechshundert","siebenhundert","achthundert","neunhundert"] },
   ],
+
+  // Numbers as heard in Tour de France commentary (Hør tallet «TdF-tall» and Tour-spurt). say(n) is the text the voice
+  // reads, with the number as digits (the voice says «97» as «siebenundneunzig»). Same ids and ranges in every language.
+  tourNumbers: [
+    { id: "stage",   min: 1, max: 21,  say: (n) => `Etappe ${n}` },
+    { id: "rank",    min: 1, max: 180, say: (n) => `auf Platz ${n}` },
+    { id: "km",      min: 1, max: 250, say: (n) => `noch ${n} Kilometer bis ins Ziel` },
+    { id: "seconds", min: 1, max: 59,  say: (n) => `${n} Sekunde${n > 1 ? "n" : ""} Rückstand` },
+    { id: "minutes", min: 1, max: 20,  say: (n) => `${n} Minute${n > 1 ? "n" : ""} Rückstand` },
+  ],
 };
 
 export default deCH;
