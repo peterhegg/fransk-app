@@ -34,7 +34,7 @@ const wordKey = (fr) => String(fr || "").trim().normalize("NFC");
 
 // Pre-written hooks and le/la/l' are French only. Other languages share
 // spellings (Taxi, Sprint), so a lookup by spelling alone is not enough.
-const isFrench = () => getActiveLang().id === "fr";
+const hasBuiltinAids = () => getActiveLang().builtinMemoryAids;
 
 export function isMemoryAidEnabled() {
   return readJson(PROFILE_KEY, {})?.memoryAid === true;
@@ -48,7 +48,7 @@ const startsWithVowelSound = (w) => /^[aeiouyhàâæéèêëîïôœûù]/i.test
 // Colour is never the only signal: the article text is always rendered with it.
 export function wordGender(card, aid = null) {
   const fr = wordKey(card?.fr);
-  if (!isFrench() || !fr || fr.includes(" ")) return null;
+  if (!hasBuiltinAids() || !fr || fr.includes(" ")) return null;
   let gender = aid?.gender || MEMORY_AIDS[fr]?.gender || null;
   if (!gender) {
     const forms = Array.isArray(card?.forms) ? card.forms : [];
@@ -67,9 +67,9 @@ export function wordGender(card, aid = null) {
 export function getMemoryAid(card) {
   const fr = wordKey(card?.fr);
   if (!fr) return null;
-  const french = isFrench();
-  const builtin = french ? MEMORY_AIDS[fr] : null;
-  const pregenerated = french ? PREGENERATED_AIDS[fr] : null;
+  const builtinAids = hasBuiltinAids();
+  const builtin = builtinAids ? MEMORY_AIDS[fr] : null;
+  const pregenerated = builtinAids ? PREGENERATED_AIDS[fr] : null;
   const generated = readJson(CACHE_KEY, {})[fr];
   const base = builtin ? { ...builtin, source: "builtin" }
     : pregenerated ? { ...pregenerated, source: "pregenerated" }
