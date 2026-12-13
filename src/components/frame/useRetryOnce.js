@@ -5,7 +5,7 @@
 // derives which stage the screen is in, so nothing flashes and nothing is
 // stored. A screen that also scores the second attempt does that in its own
 // submit handler (see HOWTO-RAMME.md).
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 // Pure stage logic, exported for tests.
 //   firstResult: null (not answered yet) | "correct" | "close" | "wrong"
@@ -25,6 +25,7 @@ export function finalResult({ enabled, firstResult, secondResult }) {
 
 export function useRetryOnce({ enabled, firstResult, resetKey }) {
   const [second, setSecond] = useState({ key: null, result: null, input: "" });
+  const takenFor = useRef(null); // blocks a double tap from scoring the retry twice
   const current = second.key === resetKey ? second : { key: resetKey, result: null, input: "" };
   const secondResult = current.result;
   const stage = retryStage({ enabled, firstResult, secondResult });
@@ -34,6 +35,12 @@ export function useRetryOnce({ enabled, firstResult, resetKey }) {
     secondInput: current.input,
     usedRetry: !!secondResult,
     result: finalResult({ enabled, firstResult, secondResult }),
-    submitSecond: (result, input = "") => setSecond({ key: resetKey, result, input }),
+    // Returns false when this card's retry was already used: then score nothing.
+    submitSecond: (result, input = "") => {
+      if (stage !== "retry" || takenFor.current === resetKey) return false;
+      takenFor.current = resetKey;
+      setSecond({ key: resetKey, result, input });
+      return true;
+    },
   };
 }

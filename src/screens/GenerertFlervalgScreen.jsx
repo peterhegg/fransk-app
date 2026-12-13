@@ -5,6 +5,7 @@ import { shuffle, logDailyAnswer, loadUserProfile } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { revealOnMount } from "../reveal.js";
+import { useRoundProgress, requeueAtEnd, requeuesWrong, MAX_RETURNS } from "../components/frame/roundQueue.js";
 
 function levelInstructions(level) {
   const l = level || "A1/A2";
@@ -57,6 +58,9 @@ function FlervalgIcon({ size = 18, opacity = 1 }) {
     </svg>
   );
 }
+
+const REQUEUE = requeuesWrong("generert-flervalg");
+const questionKey = (q) => `${q.direction}|${q.prompt}`;
 
 export default function GenerertFlervalgScreen({
   words, grammarWords, isOnline, onBack, speak, speaking, screen, showWords, onNav,
@@ -129,7 +133,12 @@ export default function GenerertFlervalgScreen({
   };
 
   const current = questions[idx];
-  const total = questions.length;
+  const round = useRoundProgress(questions.slice(idx), checked, questionKey);
+  const total = round.total;
+  const wrongNow = checked && !!current && selected !== current.correct;
+  const comesBack = REQUEUE && wrongNow && (current._returns || 0) < MAX_RETURNS;
+  const isLast = idx >= questions.length - 1 && !comesBack;
+  const position = Math.min(round.done + (checked ? 0 : 1), total);
 
   const submit = () => {
     if (!selected || !current) return;
@@ -141,7 +150,10 @@ export default function GenerertFlervalgScreen({
   };
 
   const next = () => {
-    if (idx + 1 >= questions.length) { setDone(true); return; }
+    if (comesBack) {
+      const back = requeueAtEnd([], current)[0];
+      setQuestions(qs => [...qs, { ...back, options: shuffle(back.options) }]);
+    } else if (idx + 1 >= questions.length) { setDone(true); return; }
     setIdx(i => i + 1);
     setSelected(""); setChecked(false);
   };
@@ -152,7 +164,7 @@ export default function GenerertFlervalgScreen({
       <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: "var(--text)" }}>
         <FlervalgIcon /> Generert flervalg
       </div>
-      <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1 }}>{loading || !total ? "" : `${idx + 1}/${total}`}</div>
+      <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1 }}>{loading || !total ? "" : `${position}/${total}`}</div>
     </div>
   );
 
@@ -226,7 +238,7 @@ export default function GenerertFlervalgScreen({
     <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
       {navBar}
       <div style={{ height: 3, background: "var(--border)" }}>
-        <div style={{ height: "100%", background: "var(--cream)", width: `${((idx + 1) / total) * 100}%`, transition: "width 0.3s" }} />
+        <div style={{ height: "100%", background: "var(--cream)", width: `${(position / total) * 100}%`, transition: "width 0.3s" }} />
       </div>
 
       <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 16px", gap: 20 }}>
@@ -295,7 +307,7 @@ export default function GenerertFlervalgScreen({
             </div>
             <button ref={revealOnMount} onClick={next} className="btn-shine"
               style={{ background: selected ? "var(--cream)" : "rgba(230,211,168,0.08)", border: "none", borderRadius: 14, color: selected ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 40px", cursor: "pointer" }}>
-              {idx >= questions.length - 1 ? "Se resultat" : "Neste →"}
+              {isLast ? "Se resultat" : "Neste →"}
             </button>
           </div>
         )}

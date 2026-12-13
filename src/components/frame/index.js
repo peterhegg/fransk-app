@@ -11,4 +11,5 @@ export { PrimaryButton, GhostButton } from "./Buttons.jsx";
 export { useRetryOnce, retryStage, finalResult } from "./useRetryOnce.js";
 export { useFeedbackEffects } from "./useFeedbackEffects.js";
 export { playFeedback, effectPrefs, vibrate, canVibrate } from "./effects.js";
-export { INSTRUCTIONS, FEEDBACK_TEXT, BUTTON_TEXT, EXIT_TEXT, RESULT_TEXT, instruction, fillLang } from "./instructions.js";
+export { INSTRUCTIONS, FEEDBACK_TEXT, BUTTON_TEXT, EXIT_TEXT, RESULT_TEXT, ROUND_TEXT, instruction, fillLang } from "./instructions.js";
+export { REQUEUE_WRONG, requeuesWrong, requeueAtEnd, roundProgress, useRoundProgress, cardKeyOf, MAX_RETURNS } from "./roundQueue.js";

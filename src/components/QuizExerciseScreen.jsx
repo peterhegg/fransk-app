@@ -11,17 +11,18 @@ import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import {
   ExerciseFrame, PromptCard, PromptText, Phonetic, EmptyState, ChoiceGrid, AnswerInput,
   FeedbackBox, AnswerLine, ResultScreen, PrimaryButton, SpeakableWord, useRetryOnce,
-  instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
+  useRoundProgress, MAX_RETURNS, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, ROUND_TEXT,
 } from "./frame/index.js";
 
 
 // Shared screen for Gloseøvelse AND Grammatikkøvelse.
 // Grading, points and queue order live in App.jsx (onSubmit / onNext). Retry once
 // is on for typed answers; onRetryScore(result), when given, scores the second try.
+// requeue tells where App puts a wrong card: "later" (3 places on) or "end" (end of round, once).
 export default function QuizExerciseScreen({
   title, icon, emptyMsg,
   queue, card, input, setInput, checked, result, stats, history = [], options, mode,
-  onSubmit, onNext, onBack, onRetryScore,
+  onSubmit, onNext, onBack, onRetryScore, requeue = "later", checkOptions,
   speak,
   screen, showWords, onNav,
   pointsInfo, autoPlay, onToggleAutoPlay, isOnline, tutorPrefs,
@@ -69,17 +70,18 @@ export default function QuizExerciseScreen({
 
   useAutoSpeak(speak, card?.fr, retry.stage === "done" && autoPlay && !!card?.reverse && (retry.result === "correct" || retry.result === "close"), 300);
   const answered = stats.correct + stats.wrong;
-  const total = answered + queue.length - (checked ? 1 : 0);
+  const round = useRoundProgress(queue, checked);
   const isFromBank = !!card?.id;
   const isReverse = !!card?.reverse;
   const grammarTip = card?.topicId ? GRAMMAR_TOPICS.find(t => t.id === card.topicId) : null;
   const showTutor = !!tutorPrefs && tutorVisible(tutorPrefs);
-  const isLastCard = checked && queue.length <= 1 && result !== "wrong";
+  const comesBack = result === "wrong" && (requeue === "later" || (requeue === "end" && (card?._returns || 0) < MAX_RETURNS));
+  const isLastCard = checked && queue.length <= 1 && !comesBack;
 
   const frameProps = { title, icon, onBack, right: <AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />, bottomNav: <BottomNav screen={screen} showWords={showWords} onNav={onNav} /> };
 
   if (showResult) return (
-    <ExerciseFrame {...frameProps} onBack={onNext} confirmExit={false} progress={{ done: answered, total: answered }}>
+    <ExerciseFrame {...frameProps} onBack={onNext} confirmExit={false} progress={{ done: round.total, total: round.total }}>
       <ResultScreen
         stats={[{ label: RESULT_TEXT.correct, value: stats.correct, tone: "success" }, { label: RESULT_TEXT.wrong, value: stats.wrong, tone: "error" }]}
         primary={{ label: BUTTON_TEXT.finish, onClick: onNext }} />
@@ -107,8 +109,8 @@ export default function QuizExerciseScreen({
 
   const submitSecond = () => {
     if (!secondInput.trim()) return;
-    const r2 = checkQuizAnswer(secondInput, card, isReverse);
-    retry.submitSecond(r2, secondInput);
+    const r2 = checkQuizAnswer(secondInput, card, isReverse, checkOptions);
+    if (!retry.submitSecond(r2, secondInput)) return;
     onRetryScore?.(r2);
   };
   const next = () => (isLastCard ? setShowResult(true) : onNext());
@@ -119,9 +121,9 @@ export default function QuizExerciseScreen({
 
   return (
     <>
-    <ExerciseFrame {...frameProps} progress={{ done: answered, total }} answered={answered} instruction={instructionText}>
+    <ExerciseFrame {...frameProps} progress={{ done: round.done, total: round.total }} answered={answered} instruction={instructionText}>
       <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)" }}>
-        {isFromBank ? `Repetisjon · nivå ${card.level}` : "Nytt ord"}
+        {round.repeating ? ROUND_TEXT.repeatWrong : isFromBank ? `Repetisjon · nivå ${card.level}` : "Nytt ord"}
       </div>
 
       <PromptCard>

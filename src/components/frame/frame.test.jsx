@@ -13,13 +13,15 @@ vi.mock("../../tts.js", () => ({
 }));
 
 const { retryStage, finalResult } = await import("./useRetryOnce.js");
-const { INSTRUCTIONS, instruction, fillLang, FEEDBACK_TEXT, APP_EXIT_PHRASES } = await import("./instructions.js");
+const { INSTRUCTIONS, instruction, fillLang, FEEDBACK_TEXT, APP_EXIT_PHRASES, ROUND_TEXT } = await import("./instructions.js");
 const { playFeedback, vibrate, canVibrate, effectPrefs } = await import("./effects.js");
 const { DEFAULT_PROFILE, saveUserProfile } = await import("../../utils.jsx");
 const { default: ExerciseFrame } = await import("./ExerciseFrame.jsx");
 const { default: QuizExerciseScreen } = await import("../QuizExerciseScreen.jsx");
 const { default: ExitDialog } = await import("../ExitDialog.jsx");
 const { default: TranslationExerciseScreen } = await import("../TranslationExerciseScreen.jsx");
+const { default: MultipleChoiceOnlyScreen } = await import("../MultipleChoiceOnlyScreen.jsx");
+const { requeueAtEnd, roundProgress, cardKeyOf, REQUEUE_WRONG, requeuesWrong } = await import("./roundQueue.js");
 
 let root, container;
 beforeEach(() => {
@@ -211,5 +213,108 @@ describe("TranslationExerciseScreen retry scoring", () => {
     click("Sjekk svar");
     expect(container.textContent).not.toContain(FEEDBACK_TEXT.retry);
     expect(container.textContent).toContain("Riktig svar:");
+  });
+});
+
+describe("wrong cards at the end of the round", () => {
+  const a = { id: 1, fr: "je suis", no: "jeg er" }, b = { id: 2, fr: "tu es", no: "du er" }, c = { id: 3, fr: "il est", no: "han er" };
+
+  it("appends a wrong card once, then lets it go", () => {
+    const once = requeueAtEnd([b, c], a);
+    expect(once.map(x => x.id)).toEqual([2, 3, 1]);
+    expect(requeueAtEnd([], once[2])).toEqual([]);
+  });
+
+  it("is on only for the three exercises Peter chose", () => {
+    expect(Object.keys(REQUEUE_WRONG).sort()).toEqual(["generert-flervalg", "grammatikk-flervalg", "grammatikk-ovelse"]);
+    expect(requeuesWrong("glose")).toBe(false);
+  });
+
+  it("keeps the counter on unique cards (no 1/6 → 2/7)", () => {
+    const answered = new Set();
+    expect(roundProgress([a, b, c], false, answered)).toMatchObject({ done: 0, total: 3 });
+    expect(roundProgress([a, b, c], true, answered)).toMatchObject({ done: 1, total: 3 });
+    answered.add(cardKeyOf(a));
+    const q = requeueAtEnd([b, c], a);
+    expect(roundProgress(q, false, answered)).toMatchObject({ done: 1, total: 3, repeating: false });
+    answered.add(cardKeyOf(b)); answered.add(cardKeyOf(c));
+    expect(roundProgress([q[2]], false, answered)).toMatchObject({ done: 3, total: 3, repeating: true });
+    expect(roundProgress([q[2]], true, answered)).toMatchObject({ done: 3, total: 3 });
+  });
+
+  it("Grammatikkflervalg: a wrong card comes back last, the line counts unique cards", () => {
+    const words = [a, b, c, { id: 4, fr: "nous sommes", no: "vi er" }].map(w => ({ ...w, level: 1, points: 5, nextReview: 0 }));
+    render(<MultipleChoiceOnlyScreen title="Grammatikkflervalg" icon="◐" words={words} setWords={() => {}} onBack={() => {}} speak={() => {}} screen="x" showWords={false} onNav={() => {}} requeueWrong />);
+    const bar = () => container.querySelector('[role="progressbar"]');
+    const prompt = () => container.querySelector("[data-prompt]").textContent;
+    const answerFor = () => {
+      const p = prompt();
+      for (const w of words) {
+        if (p.includes(w.no) && !p.includes(w.fr)) return w.fr;
+      }
+      return words.filter(w => p.includes(w.fr)).sort((x, y) => y.fr.length - x.fr.length)[0].no;
+    };
+    const choose = (wantCorrect) => {
+      const right = answerFor();
+      const opt = [...container.querySelectorAll(".ex-option")].find(o => (o.textContent.trim() === right) === wantCorrect);
+      act(() => opt.click());
+      click("Sjekk svar");
+    };
+    const total = Number(bar().getAttribute("aria-valuemax"));
+    expect(total).toBe(8);
+    choose(false);
+    expect(container.querySelector('[data-feedback="wrong"]')).toBeTruthy();
+    click("Neste");
+    expect(bar().getAttribute("aria-valuenow")).toBe("1");
+    expect(bar().getAttribute("aria-valuemax")).toBe("8");
+    for (let n = 2; n <= 8; n++) { choose(true); click("Neste"); }
+    expect(bar().getAttribute("aria-valuenow")).toBe("8");
+    expect(container.textContent).toContain(ROUND_TEXT.repeatWrong);
+    choose(false);
+    click("Se resultat");
+    expect(container.textContent).toContain("Runden er ferdig!");
+  });
+});
+
+describe("retry is scored once per card", () => {
+  it("a double tap on the second check scores one time", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.9);
+    const words = [{ id: 7, fr: "le chat", no: "katt", points: 0, level: 1, nextReview: 0 }];
+    const setWords = vi.fn();
+    render(<TranslationExerciseScreen title="Ordoversettelse" icon="⇄" words={words} setWords={setWords} onBack={() => {}} speak={() => {}} screen="x" showWords={false} onNav={() => {}} retryOnce />);
+    typeInto(container.querySelector("input"), "hund");
+    click("Sjekk svar");
+    const inputs = container.querySelectorAll("input");
+    typeInto(inputs[inputs.length - 1], "katt");
+    const check = button("Sjekk svar");
+    act(() => { check.click(); check.click(); });
+    expect(setWords).toHaveBeenCalledTimes(2); // first try + one retry
+  });
+
+  it("Quiz: onRetryScore fires once and uses the grammar check options", () => {
+    const onRetryScore = vi.fn();
+    const card = { id: 1, fr: "je parle", no: "jeg snakker", reverse: true };
+    render(<QuizExerciseScreen title="Grammatikkøvelse" icon="◐" emptyMsg="" queue={[card]} card={card} input="tu parle" setInput={() => {}}
+      checked result="wrong" stats={{ correct: 0, wrong: 1 }} history={[]} options={[]} mode="text" onSubmit={() => {}} onNext={() => {}} onBack={() => {}}
+      speak={() => {}} screen="x" showWords={false} onNav={() => {}} onRetryScore={onRetryScore} requeue="end" checkOptions={{ strictParticles: true }} />);
+    const inputs = container.querySelectorAll("input");
+    typeInto(inputs[inputs.length - 1], "il parle");
+    const check = button("Sjekk svar");
+    act(() => { check.click(); check.click(); });
+    expect(onRetryScore).toHaveBeenCalledTimes(1);
+    expect(onRetryScore).toHaveBeenCalledWith("wrong"); // wrong person is wrong with strictParticles
+  });
+
+  it("Quiz: a wrong last card that comes back at the end is not the last card", () => {
+    const card = { id: 1, fr: "je suis", no: "jeg er" };
+    const props = { title: "Grammatikkøvelse", icon: "◐", emptyMsg: "", queue: [card], card, input: "x", setInput: () => {}, checked: true, result: "wrong",
+      stats: { correct: 0, wrong: 1 }, history: [], options: ["jeg er", "du er", "han er", "vi er"], mode: "choice", onSubmit: () => {}, onNext: () => {}, onBack: () => {},
+      speak: () => {}, screen: "x", showWords: false, onNav: () => {} };
+    render(<QuizExerciseScreen {...props} requeue="end" />);
+    expect(button("Neste")).toBeTruthy();
+    render(<QuizExerciseScreen {...props} requeue="end" card={{ ...card, _returns: 1 }} queue={[{ ...card, _returns: 1 }]} />);
+    expect(button("Se resultat")).toBeTruthy();
+    render(<QuizExerciseScreen {...props} requeue="none" />);
+    expect(button("Se resultat")).toBeTruthy();
   });
 });

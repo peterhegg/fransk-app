@@ -43,6 +43,10 @@ export const FEEDBACK_TEXT = {
   correctAnswer: "Riktig svar:",
 };
 
+export const ROUND_TEXT = {
+  repeatWrong: "Nå kommer ordene du hadde feil.",
+};
+
 export const BUTTON_TEXT = {
   check: "Sjekk svar",
   next: "Neste",

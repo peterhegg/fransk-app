@@ -11,7 +11,7 @@ import { isMemoryAidEnabled } from "../memory-aid/index.js";
 import { GenderedWord, MemoryAidPicture, MemoryAidHook } from "../memory-aid/MemoryAid.jsx";
 import { revealOnMount } from "../reveal.js";
 
-function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, showWords, onNav, exerciseRounds = 5, autoPlay, onToggleAutoPlay, onSkipWord, memoryAid = false }) {
+function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, showWords, onNav, exerciseRounds = 5, autoPlay, onToggleAutoPlay, onSkipWord, memoryAid = false, strictParticles = false }) {
   const [, setAidVersion] = useState(0);
   const [allCards, setAllCards] = useState(() =>
     Array.from({ length: exerciseRounds }, () => shuffle([...words])).flat()
@@ -56,7 +56,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
   const submit = () => {
     if (!noInput.trim() || !frInput.trim()) return;
     setNoResult(checkQuizAnswer(noInput, card, false));
-    setFrResult(checkQuizAnswer(frInput, card, true));
+    setFrResult(checkQuizAnswer(frInput, card, true, { strictParticles }));
     setChecked(true);
   };
 
@@ -217,7 +217,7 @@ export default function DagensExerciseScreen({
   );
 
   if (phase === 0 && topic && topicIntroDone) return (
-    <DagensIntroPhase words={topic.pairs} speak={speak} onDone={onStartExercise} icon={icon} title={title} onBack={onBack} screen={screen} showWords={showWords} onNav={onNav} exerciseRounds={1} autoPlay={autoPlay} onToggleAutoPlay={onToggleAutoPlay} />
+    <DagensIntroPhase words={topic.pairs} speak={speak} onDone={onStartExercise} icon={icon} title={title} onBack={onBack} screen={screen} showWords={showWords} onNav={onNav} exerciseRounds={1} autoPlay={autoPlay} onToggleAutoPlay={onToggleAutoPlay} strictParticles />
   );
 
   if (phase === 0 && topic) return (
