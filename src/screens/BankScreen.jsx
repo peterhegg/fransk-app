@@ -1,4 +1,3 @@
-import { MASTERY_POINTS } from "../constants.js";
 import { getWordTier } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 

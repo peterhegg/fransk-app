@@ -33,11 +33,3 @@ export function summarize(result) {
     weak,
   };
 }
-
-export function scoreSentence(summary) {
-  if (summary.pron === null) return "Fikk ikke score";
-  // Wording starts with ✓ / Nesten / Ikke helt so a11y-live.js announces it.
-  if (summary.level === "good") return `✓ Bra uttale! ${Math.round(summary.pron)}/100`;
-  if (summary.level === "ok") return `Nesten! ${Math.round(summary.pron)}/100`;
-  return `Ikke helt. ${Math.round(summary.pron)}/100`;
-}

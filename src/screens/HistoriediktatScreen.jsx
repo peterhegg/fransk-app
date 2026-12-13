@@ -268,7 +268,6 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
       <DiktatFrame key={phase} {...frame}
         title={mode === "hard" ? "Diktat" : "Fyll inn"}
         icon={mode === "hard" ? "🎧" : "📝"}
-        backLabel="Lytt igjen"
         onBack={() => { stopPlay(); setPhase("listen"); }}
         right={replayButton}
         progress={{ done: filled, total: story.answers.length }}

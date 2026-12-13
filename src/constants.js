@@ -1113,13 +1113,6 @@ export const MODES = [
   { id: "fri", label: "Spør fritt", icon: "✦", desc: "Still spørsmål om fransk" },
 ];
 
-export const STARTER = {
-  teksthjelp: "Lim inn en setning eller lengre tekst på fransk — jeg tilpasser meg automatisk.\n\nDu kan også velge en setning fra bøkene dine nedenfor.",
-  fri: "Hva lurer du på om fransk? Du kan også skrive «Pierre» hvis du vil øve med en virtuell franskmann.",
-};
-
-export const CHAT_MODES = ["teksthjelp", "fri"];
-
 export const MASTERY_LABELS = ["ikke lært", "kjennskap", "bekjent", "lært", "godt lært", "mestret"];
 export const MASTERY_COLORS = [
   "#8a8794",
@@ -1208,9 +1201,4 @@ export const ANSWER_COUNT_KEY = "fransk-global-answer-count";
 export const GENERATED_VOCAB_KEY = "fransk-generated-vocab";
 
 export const gold = "#c8783a";
-export const dark = "#f5f0e6";
-export const cream = "#1a1210";
-export const card = "#ffffff";
 export const brd = "rgba(0,0,0,0.09)";
-export const grn = "#3a8a50";
-export const red = "#c83a3a";
