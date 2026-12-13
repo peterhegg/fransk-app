@@ -17,17 +17,18 @@ const { UserProfileModal } = await import("./HomeScreen.jsx");
 const { handleBackPress } = await import("../components/frame/backGuard.js");
 
 const tutorPrefs = { tutorPersona: "henri", tutorName: "Henri", tutorVisibility: "all" };
-let root, container, onClose, onSave;
+let root, container, onClose, onSave, onChangeTutor;
 
 beforeEach(async () => {
   localStorage.clear();
   onClose = vi.fn();
   onSave = vi.fn();
+  onChangeTutor = vi.fn();
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
   await act(async () => root.render(
-    <UserProfileModal onClose={onClose} onSave={onSave} tutorPrefs={tutorPrefs} onChangeTutor={() => {}} onToggleTutorVisibility={() => {}} />
+    <UserProfileModal onClose={onClose} onSave={onSave} tutorPrefs={tutorPrefs} onChangeTutor={onChangeTutor} onToggleTutorVisibility={() => {}} />
   ));
 });
 afterEach(async () => {
@@ -85,5 +86,13 @@ describe("profile sheet", () => {
     await click(button("Lagre profil"));
     expect(confirmShown()).toBe(false);
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ level: "B1" }));
+  });
+
+  it("asks before changing tutor with unsaved changes", async () => {
+    await click(button("B1"));
+    await click(button("Endre →"));
+    expect(onChangeTutor).not.toHaveBeenCalled();
+    await click(button("Forkast"));
+    expect(onChangeTutor).toHaveBeenCalled();
   });
 });

@@ -627,9 +627,12 @@ export function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, o
   // A switch turned on and off again may add a key that was missing: missing equals false.
   const dirty = Object.keys(profile).some(k => (profile[k] ?? false) !== (saved[k] ?? false));
   const [pushTest, setPushTest] = useState("");
+  const [askTutor, setAskTutor] = useState(false);
+  useBackHandler(() => { setAskTutor(false); return true; }, askTutor);
   const { enabled: pushEnabled, loading: pushLoading, supported: pushSupported, error: pushError, toggle: togglePush } = usePushSubscription();
 
   return (
+    <>
     <SheetModal onClose={onClose} dirty={dirty}>
       <div style={{ padding: "16px 24px 8px", flexShrink: 0 }}>
         <div style={{ fontSize: 16, fontWeight: 600, color: "var(--text)" }}>Brukerprofil</div>
@@ -647,7 +650,7 @@ export function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, o
               <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>LÆREREN DIN</div>
               <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 18, margin: "2px 0" }}>{tutorPrefs.tutorName}</div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
-                <button onClick={onChangeTutor} style={{ background: "none", border: "none", color: "#5a9af0", fontSize: 13, cursor: "pointer", padding: "0 8px 0 0", minHeight: 44 }}>Endre →</button>
+                <button onClick={() => (dirty ? setAskTutor(true) : onChangeTutor())} style={{ background: "none", border: "none", color: "#5a9af0", fontSize: 13, cursor: "pointer", padding: "0 8px 0 0", minHeight: 44 }}>Endre →</button>
                 <button className="switch-hit" role="switch" aria-checked={tutorPrefs.tutorVisibility !== "hidden"} aria-label="Vis læreren" onClick={onToggleTutorVisibility} style={{ width: 44, height: 26, borderRadius: 13, background: tutorPrefs.tutorVisibility !== "hidden" ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
                   <div style={{ position: "absolute", top: 3, left: tutorPrefs.tutorVisibility !== "hidden" ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
                 </button>
@@ -856,6 +859,11 @@ export function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, o
         </button>
       </div>
     </SheetModal>
+    {askTutor && (
+      <ExitConfirm title="Forkaste endringer?" body="Endringene er ikke lagret." stayLabel="Behold" leaveLabel="Forkast"
+        onStay={() => setAskTutor(false)} onLeave={onChangeTutor} />
+    )}
+    </>
   );
 }
 
