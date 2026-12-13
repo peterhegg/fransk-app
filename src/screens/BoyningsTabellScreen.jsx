@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import BottomNav from "../components/BottomNav.jsx";
 import { checkQuizAnswer, logDailyAnswer, logGrammarSession } from "../utils.jsx";
 import { formLabels, langCode } from "../content.js";
@@ -58,9 +58,9 @@ function WordTypeTag({ groups }) {
   const hasVerb = groups.some(g => ["pr", "pc", "imp", "f", "c", "impv", "pp"].includes(g.type));
   const hasNoun = groups.some(g => ["n", "np"].includes(g.type));
   const hasAdj = groups.some(g => g.type.startsWith("adj-"));
-  if (hasVerb) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(130,140,200,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>verbe</span>;
+  if (hasVerb) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(130,140,200,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>verb</span>;
   if (hasAdj) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(200,160,100,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>adj.</span>;
-  if (hasNoun) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(100,180,150,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>nom</span>;
+  if (hasNoun) return <span style={{ fontSize: 10, color: "var(--cream-deep)", background: "rgba(100,180,150,0.15)", borderRadius: 4, padding: "1px 6px", letterSpacing: 0.5 }}>subst.</span>;
   return null;
 }
 
@@ -105,6 +105,12 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
   }, [isComplete, sessionDone]);
 
   useFocusPrimary(retry.stage === "done" && !!activeCell, attempt);
+
+  // The finished message and «Neste ord» sit under the table, below the fold.
+  const completeRef = useRef(null);
+  useEffect(() => {
+    if (isComplete && !activeCell) completeRef.current?.scrollIntoView?.({ block: "center" });
+  }, [isComplete, activeCell]);
 
   const handleCellTap = (type, idx, form) => {
     if (mode === "learn") {
@@ -322,7 +328,7 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
         ))}
 
         {isComplete && (
-          <div style={{ textAlign: "center", padding: "28px 0 16px" }}>
+          <div ref={completeRef} style={{ textAlign: "center", padding: "28px 0 16px" }}>
             <div style={{ fontSize: 44 }}>🎉</div>
             <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 20, color: "var(--cream)", marginTop: 10 }}>Alle former riktige!</div>
             <div style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 4 }}>{totalCells} av {totalCells} mestret</div>

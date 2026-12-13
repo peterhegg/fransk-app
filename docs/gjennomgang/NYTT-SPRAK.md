@@ -22,6 +22,8 @@ const xx = {
   modeImages: { glose, "dagens-grammatikk", "grammatikk-ovelse", teksthjelp, fri },   // lokale bilder: photo("…")
   goalImages: { … },           // valgfri
   systemPrompt, systemPromptFor, bookExcerpts, vocabGenPrompt,
+  promptName: "…",             // språknavn i AI-instrukser (engelsk)
+  quizPrompt: { functionWords, pastTense, auxiliaries, narrativeTense, objectPronouns, futurePerfect, subjunctive }, // Generert flervalg
   formLabels: { … },           // valgfri: bøyningsnavn (pr, pc, imp …)
   goals: [{ id: "core", … }, { id: "everyday", … }, { id: "tdf", … }],   // disse tre er påkrevd
   ordmesterGoals, vocabList, vocabCatOrder, vocabCatMap, staticVocab, grammarTopics,
@@ -57,7 +59,6 @@ export default xx;
 | Hvor | Avvik | Eier |
 |---|---|---|
 | `App.jsx`, `OvelserScreen.jsx` | Dagens økt og anbefalinger er bare på for fransk | hovedøkt / snakk-hjem |
-| `GenerertFlervalgScreen.jsx` | funksjonsord til AI-prompt per språk i skjermen | grammatikk |
 | `VoiceScreen.jsx` | eget språknavn i stedet for `langNameNo` | snakk-hjem |
 | `utils.jsx`, `phonetic-migration.js` | franske artikkel-hjelpere og migreringer (riktig at de bare gjelder fransk) | – |
 | `fr.modeImages` | mangler `dagens-glose` (bildet ble borte), har fallback | – |

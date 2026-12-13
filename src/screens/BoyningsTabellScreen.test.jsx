@@ -48,6 +48,24 @@ describe("BoyningsTabellScreen", () => {
     expect(container.querySelector('[role="progressbar"]').getAttribute("aria-valuenow")).toBe("0");
   });
 
+  it("scrolls the finished message into view when the last form is done", () => {
+    const scrolled = [];
+    Element.prototype.scrollIntoView = function () { scrolled.push(this.textContent); };
+    render();
+    click("Test");
+    click("jeg ___");
+    type("je parle");
+    expect(scrolled.some(t => t.includes("Alle former riktige!"))).toBe(false);
+    act(() => { [...container.querySelectorAll("button")].find(b => b.textContent === "Neste").click(); });
+    expect(scrolled.at(-1)).toContain("Alle former riktige!");
+  });
+
+  it("labels the word type in Norwegian", () => {
+    render();
+    expect(container.textContent).toContain("verb");
+    expect(container.textContent).not.toContain("verbe");
+  });
+
   function render() {
     act(() => { root.render(<BoyningsTabellScreen words={words} onBack={() => {}} speak={() => {}} onNav={() => {}} />); });
   }

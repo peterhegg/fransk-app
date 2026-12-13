@@ -12,16 +12,40 @@ import {
 import { useFocusPrimary } from "./useFocusPrimary.js";
 import { useRoundProgress, requeueAtEnd, requeuesWrong, MAX_RETURNS } from "../components/frame/roundQueue.js";
 
-function levelInstructions(level) {
+// Grammar terms and function words come from the language file (quizPrompt).
+function levelInstructions(level, terms) {
+  const { pastTense, auxiliaries, narrativeTense, objectPronouns, futurePerfect, subjunctive } = terms;
+  const capital = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const l = level || "A1/A2";
   if (l === "A1") return "Maks 5 ord. Kun presens, enkle pronomen. Alternativene: bytt kun pronomen eller artikkel.";
   if (l === "A1/A2") return "Maks 7 ord. Presens, negasjon. Alternativene: bytt pronomen, verbform eller artikkel.";
-  if (l === "A2") return "8-9 ord. Presens og passé composé. Alternativene: bytt aux (avoir/être), verbform, artikkel.";
-  if (l === "A2/B1") return "9-11 ord. Passé composé, imparfait. Alternativene: bytt tidsform, preposisjon, pronomen.";
-  if (l === "B1") return "10-13 ord. Imparfait/futur/objektpronomen. Alternativene: bytt tidsform, pronomen (le/lui/y/en).";
-  if (l === "B1/B2") return "12-15 ord. Futur antérieur, kondisjonalis, relativsetninger. Alternativene er nesten identiske men med ulik modus/tidsform.";
-  if (l === "B2") return "Komplekse setninger med subjonctif, kondisjonalis, passiv. Alternativene er subtile.";
+  if (l === "A2") return `8-9 ord. Presens og ${pastTense}. Alternativene: bytt aux (${auxiliaries}), verbform, artikkel.`;
+  if (l === "A2/B1") return `9-11 ord. ${capital(pastTense)}, ${narrativeTense}. Alternativene: bytt tidsform, preposisjon, pronomen.`;
+  if (l === "B1") return `10-13 ord. ${capital(narrativeTense)}/futur/objektpronomen. Alternativene: bytt tidsform, pronomen (${objectPronouns}).`;
+  if (l === "B1/B2") return `12-15 ord. ${futurePerfect}, kondisjonalis, relativsetninger. Alternativene er nesten identiske men med ulik modus/tidsform.`;
+  if (l === "B2") return `Komplekse setninger med ${subjunctive}, kondisjonalis, passiv. Alternativene er subtile.`;
   return "Avansert grammatikk. Alternativene er svært like — kun stil og register skiller dem.";
+}
+
+const sameKey = (text) => text.trim().toLowerCase();
+
+// Keeps distractors that differ from the answer and from each other; a question
+// with fewer than two left is dropped.
+function prepareQuestion(q) {
+  const prompt = q?.prompt || q?.no;
+  const correct = q?.correct || q?.fr;
+  if (typeof prompt !== "string" || typeof correct !== "string" || !correct.trim()) return null;
+  const seen = new Set([sameKey(correct)]);
+  const distractors = (Array.isArray(q.distractors) ? q.distractors : []).filter(d => {
+    if (typeof d !== "string" || !d.trim() || seen.has(sameKey(d))) return false;
+    seen.add(sameKey(d));
+    return true;
+  });
+  if (distractors.length < 2) return null;
+  return {
+    prompt, correct, distractors, direction: q.direction || "no-fr", tip: q.tip || "",
+    options: shuffle([correct, ...distractors.slice(0, 3)]),
+  };
 }
 
 function buildPrompt(words, grammarWords) {
@@ -33,14 +57,11 @@ function buildPrompt(words, grammarWords) {
   const count = Math.min(10, Math.max(4, Math.floor(allWords.length / 5)));
   const profile = loadUserProfile();
   const lvl = profile.level || "A1/A2";
-  const lvlInstr = levelInstructions(lvl);
+  const lvlInstr = levelInstructions(lvl, lang.quizPrompt);
   const n = Math.min(6, count);
-  const funcWords = lang.id === "de-CH"
-    ? "ich/du/er/sie/es/wir/ihr/sie/der/die/das/ein/eine/und/in/ist/sind/bin/hat/haben/nicht/kein"
-    : "je/tu/il/elle/nous/vous/ils/elles/le/la/les/l'/un/une/des/du/de/et/à/en/dans/est/sont/suis/a/ont/ne/pas";
   return `Lag ${n} ${lang.label.toLowerCase()} flervalgsoppgaver for norsk ${lvl}-elev${profile.dysleksi ? " med dysleksi" : ""}.
 
-ORD (bruk KUN disse + funksjonsord: ${funcWords}):
+ORD (bruk KUN disse + funksjonsord: ${lang.quizPrompt.functionWords}):
 ${wordList}
 
 Nivå (${lvl}): ${lvlInstr}
@@ -101,7 +122,7 @@ export default function GenerertFlervalgScreen({
       const res = await proxyFetch({
           model: "claude-haiku-4-5-20251001",
           max_tokens: 2500,
-          system: `You are a ${getActiveLang().nameEn} exercise generator. Respond only with a valid JSON array, no markdown.`,
+          system: `You are a ${getActiveLang().promptName} exercise generator. Respond only with a valid JSON array, no markdown.`,
           messages: [{ role: "user", content: prompt }],
         }, { signal: controller.signal });
       const data = await res.json();
@@ -111,21 +132,7 @@ export default function GenerertFlervalgScreen({
         let parsed;
         try { parsed = JSON.parse(match[0]); } catch { setLoading(false); setError("parse"); return; }
         if (Array.isArray(parsed) && parsed.length) {
-          const prepared = parsed
-            .filter(q => {
-              const p = q.prompt || q.no;
-              const c = q.correct || q.fr;
-              const d = Array.isArray(q.distractors) ? q.distractors : [];
-              return p && c && d.length >= 2;
-            })
-            .map(q => {
-              const p = q.prompt || q.no;
-              const c = q.correct || q.fr;
-              const d = q.distractors || [];
-              const dir = q.direction || "no-fr";
-              const opts = shuffle([c, ...d.slice(0, 3)]);
-              return { prompt: p, correct: c, distractors: d, direction: dir, tip: q.tip || "", options: opts };
-            });
+          const prepared = parsed.map(prepareQuestion).filter(Boolean);
           if (prepared.length) { setQuestions(prepared); setLoading(false); return; }
         }
       }

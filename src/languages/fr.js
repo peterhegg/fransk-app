@@ -74,6 +74,12 @@ const fr = {
   nameEn: "French",
   nameNo: "fransk",          // Norwegian name, lower case, used in instructions ("Oversett til fransk.")
   promptName: "French",     // language name used in AI prompts
+  // Wording for the generated multiple choice prompt (GenerertFlervalgScreen).
+  quizPrompt: {
+    functionWords: "je/tu/il/elle/nous/vous/ils/elles/le/la/les/l'/un/une/des/du/de/et/à/en/dans/est/sont/suis/a/ont/ne/pas",
+    pastTense: "passé composé", auxiliaries: "avoir/être", narrativeTense: "imparfait",
+    objectPronouns: "le/lui/y/en", futurePerfect: "Futur antérieur", subjunctive: "subjonctif",
+  },
   capitalizeNouns: false,   // nouns keep a capital letter in word and letter tiles
   articlePattern: /^(le |la |les |l'|un |une )/i,
   accentsOptional: true,    // profile switch «Aksenter må stemme (é ≠ e)» is offered
