@@ -5,7 +5,7 @@ import { logGameSession, logSentenceAnswer, loadUserProfile } from "../utils.jsx
 import { getActiveLang } from "../languages/index.js";
 import { langCode } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { Chip, NAV_H } from "../components/GameUI.jsx";
+import { Chip } from "../components/GameUI.jsx";
 import {
   ExerciseFrame, Instruction, PromptCard, AnswerInput, FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, GhostButton,
   NotEnoughWords, useRetryOnce, instruction, EMPTY_TEXT, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, GAME_TEXT,
@@ -33,13 +33,10 @@ export default function KommentatorScreen({ words, grammarWords, onBack, speak, 
   const current = game?.cards[idx];
   const retry = useRetryOnce({ enabled: level === 2 && !card.gaveUp, firstResult: card.first, resetKey: `${game?.run}|${idx}` });
 
-  const nav = (
-    <>
-      <div aria-hidden="true" style={{ flexShrink: 0, height: `calc(${NAV_H}px + env(safe-area-inset-bottom, 0px))` }} />
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </>
-  );
-  const frameProps = { title: "Du er kommentatoren", icon: "🎙️", onBack, bottomNav: nav };
+  // The frame hides the menu while its button row shows and keeps room otherwise.
+  const nav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
+  // No header icon: the long title needs the width.
+  const frameProps = { title: "Du er kommentatoren", onBack, bottomNav: nav };
 
   const start = (chosen) => {
     const cards = pickRound(eligible).map(template => ({ template, tiles: buildTiles(template, chosen, eligible) }));

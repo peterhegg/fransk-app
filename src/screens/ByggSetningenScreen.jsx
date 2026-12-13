@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { shuffle, logGameSession, logSentenceAnswer, loadUserProfile } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { Chip, NAV_H } from "../components/GameUI.jsx";
+import { Chip } from "../components/GameUI.jsx";
 import { langCode } from "../content.js";
 import {
   ExerciseFrame, Instruction, PromptCard, EmptyState, FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, GhostButton,
@@ -84,12 +84,8 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
 
   const lang = getActiveLang();
   const buildFrench = direction === "no-fr";
-  const nav = (
-    <>
-      <div aria-hidden="true" style={{ flexShrink: 0, height: `calc(${NAV_H}px + env(safe-area-inset-bottom, 0px))` }} />
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </>
-  );
+  // The frame hides the menu while its button row shows and keeps room otherwise.
+  const nav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
 
   useEffect(() => () => abortRef.current?.abort(), []);
 
