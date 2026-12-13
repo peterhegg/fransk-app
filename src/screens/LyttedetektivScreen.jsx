@@ -30,22 +30,23 @@ async function fetchListeningSentences(words, grammarWords, signal) {
   const profile = loadUserProfile();
   const lvl = profile.level || "A1/A2";
   const count = 8;
-  const prompt = `Du lager norske lytteøvelser for en ${lvl}-elev i ${lang.label.toLowerCase()}. ORDBANK: ${wordList}
+  const example = lang.promptExamples.listening;
+  const prompt = `Du lager norske lytteøvelser for en ${lvl}-elev i ${lang.nameNo}. ORDBANK: ${wordList}
 
-Lag ${count} korte ${lang.label.toLowerCase()} setninger (${levelInstructions(lvl)}).
+Lag ${count} korte ${lang.nameNo} setninger (${levelInstructions(lvl)}).
 
 For HVER setning: lag 3 norske feilalternativer som er MINIMALE VARIASJONER av den riktige oversettelsen.
 
 STRENG REGEL: Hvert feilalternativ MÅ dele minst 70 % av ordene med den riktige oversettelsen. Endre KUN 1 ord av gangen: subjektet, verbet, objektet eller en preposisjon.
 
 GODT EKSEMPEL:
-fr: "Elle achète du pain à la boulangerie."
-no: "Hun kjøper brød i bakeriet."
-wrong: ["Han kjøper brød i bakeriet.", "Hun selger brød i bakeriet.", "Hun kjøper melk i bakeriet."]
+fr: "${example.fr}"
+no: "${example.no}"
+wrong: ${JSON.stringify(example.wrong).replaceAll('","', '", "')}
 
 DÅRLIG EKSEMPEL (aldri gjør dette):
-fr: "Elle achète du pain à la boulangerie."
-no: "Hun kjøper brød i bakeriet."
+fr: "${example.fr}"
+no: "${example.no}"
 wrong: ["De hørte musikk ute.", "Han løp raskt hjem.", "Vi spiste middag i går."]
 
 Svar KUN med JSON-array, ingen markdown:
@@ -54,7 +55,7 @@ Svar KUN med JSON-array, ingen markdown:
   const res = await proxyFetch({
       model: "claude-haiku-4-5-20251001",
       max_tokens: 1200,
-      system: `You are a ${lang.nameEn} language teacher. Respond only with a valid JSON array, no markdown.`,
+      system: `You are a ${lang.promptName} language teacher. Respond only with a valid JSON array, no markdown.`,
       messages: [{ role: "user", content: prompt }],
     });
   const data = await res.json();

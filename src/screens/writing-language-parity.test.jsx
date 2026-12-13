@@ -79,7 +79,7 @@ describe("writing exercises in Swiss German show no French, on screen or in AI p
     await click("Sjekk svar");
     await click("Få tilbakemelding");
     expect(bodies).toHaveLength(2);
-    expect(bodies[0].system).toContain("Swiss");
+    expect(bodies[0].system).toContain("Switzerland");
     expectNoFrench();
   });
 
@@ -92,7 +92,7 @@ describe("writing exercises in Swiss German show no French, on screen or in AI p
       await click("Få tilbakemelding");
     }
     expect(bodies).toHaveLength(4);
-    expect(bodies[0].messages[0].content).toContain("Swiss");
+    expect(bodies[0].messages[0].content).toContain("Swiss Standard");
     expectNoFrench();
   });
 

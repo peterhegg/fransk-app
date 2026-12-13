@@ -271,7 +271,7 @@ describe("AI prompt", () => {
   it("names the language from the language file", () => {
     const de = buildExplainPrompt({ lang: deCH, wrongWords });
     expect(de).toContain("tysk kryssord");
-    expect(de).toContain("Swiss Standard German");
+    expect(de).toContain("Standard German as written in Switzerland");
     expect(de).not.toMatch(/fransk|french/i);
     expect(de).toContain('riktig "Hund" (hunden) — eleven skrev "hnud"');
     const f = buildExplainPrompt({ lang: fr, wrongWords: [{ word: { fr: "chat", shown: "chat", hint: "katten" }, typed: "" }] });

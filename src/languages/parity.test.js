@@ -29,19 +29,30 @@ export const REQUIRED = {
   systemPrompt: isStr, systemPromptFor: isFn, bookExcerpts: isArr, vocabGenPrompt: isFn,
   goals: isArr, ordmesterGoals: isArr, vocabList: isArr, vocabCatOrder: isArr, vocabCatMap: isObj,
   staticVocab: isObj, grammarTopics: isArr, numberRanges: isArr, promptName: isStr, quizPrompt: isObj,
-  capitalizeNouns: isBool, accentsOptional: isBool, articlePattern: isRegExp, wordLetterPattern: isRegExp,
+  capitalizeNouns: isBool, accentsOptional: isBool, tenseListening: isBool, grammarLessons: Array.isArray, tourCommentary: isObj, theoryIntro: isStr, promptExamples: isObj, articlePattern: isRegExp, wordLetterPattern: isRegExp,
 };
 // Allowed to be missing: the screens have a fallback.
 export const OPTIONAL = {
   formLabels: "FormExerciseScreen/BoyningsTabellScreen faller tilbake til egne etiketter",
   goalImages: "HomeScreen faller tilbake til GOAL_IMAGES",
+  commentatorTemplates: "bare fransk har maler; «Du er kommentatoren» er skjult ellers (langs i exercises.jsx)",
+  soundChunks: "bare fransk har lydbiter; «Lydbiter» er skjult ellers (langs i exercises.jsx)",
 };
 // Goals every language must have (the Tour de France main goal included).
 const SHARED_GOALS = ["core", "everyday", "tdf"];
 const MODE_IMAGE_KEYS = ["dagens-glose", "glose", "dagens-grammatikk", "grammatikk-ovelse", "teksthjelp", "fri"];
 // Exercises that exist in only some languages, on purpose.
-// tour-kommentar: the commentator lines are hand-written French only.
-const LANGUAGE_ONLY = { intervju: ["fr"], "tour-kommentar": ["fr"] };
+// tour-kommentar: follows the language files, shown where hand-written lines exist.
+// kommentator: the fact cards and sentences are hand-written French only.
+// lydbiter: only French has sound chunk data (the learner does not study German).
+const LANGUAGE_ONLY = {
+  // Follows the tenseListening switch in the language files.
+  "for-naa-senere": ["fr"],
+  intervju: ["fr"],
+  "tour-kommentar": Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tourCommentary.lines.length),
+  kommentator: ["fr"],
+  lydbiter: ["fr"],
+};
 
 describe.each(langs)("språkfil %s", (id, L) => {
   it("har alle påkrevde felt med riktig type", () => {
@@ -117,6 +128,11 @@ describe("øvelsesregisteret", () => {
       for (const l of declared || []) expect(Object.keys(LANGUAGES), `«${e.id}»: ukjent språk ${l}`).toContain(l);
     }
   });
+  it("viser ikke «Lydbiter» på tysk", () => {
+    const listed = SKILL_ROWS.flatMap(r => r.items).filter(i => !i.langs || i.langs.includes("de-CH")).map(i => i.id);
+    expect(listed).not.toContain("lydbiter");
+    expect(listed).toContain("ordstokken");
+  });
   it("viser alle øvelser i Øv-fanen på alle språk", () => {
     const shown = new Set(SKILL_ROWS.flatMap(r => r.items.map(i => i.id)));
     for (const e of [...VOCAB_EXERCISES, ...SENTENCE_GRAMMAR_EXERCISES, ...GAME_EXERCISES]) {
@@ -160,7 +176,7 @@ describe("én felles kode for alle språk", () => {
     "components/DagensExerciseScreen.jsx": 2, "components/PronunciationCoach.jsx": 1,
     "components/StreakTaptModal.jsx": 1, "components/WordDetailModal.jsx": 1,
     "screens/ChatScreen.jsx": 5, "screens/DagensRettelseScreen.jsx": 7,
-    "screens/FormExerciseScreen.jsx": 1, "screens/GrammatikkTeoriScreen.jsx": 22, "screens/InterviewScreen.jsx": 2,
+    "screens/FormExerciseScreen.jsx": 1,  "screens/InterviewScreen.jsx": 2,
     "screens/KryssordScreen.jsx": 1, 
     
     "screens/WordsScreen.jsx": 2,

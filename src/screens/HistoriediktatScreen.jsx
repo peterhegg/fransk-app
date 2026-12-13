@@ -33,13 +33,13 @@ async function fetchStory(words, profile, signal) {
     .map(w => w.fr)
     .join(", ");
 
-  const system = `You are a ${lang.nameEn} language teacher creating dictation exercises for a Norwegian A1/A2 learner${profile.dysleksi ? " with dyslexia" : ""}.`;
+  const system = `You are a ${lang.promptName} language teacher creating dictation exercises for a Norwegian A1/A2 learner${profile.dysleksi ? " with dyslexia" : ""}.`;
   const prompt = `Write a short ${lang.nameEn} story (4–5 sentences, 50–70 words total) at A1/A2 level. Topic: ${goal.label}. Try to use some of these words where they fit naturally: ${sampleWords}.
 
 Then select 5–7 important words (nouns, verbs, adjectives — not articles or short particles) to blank out.
 
 Return ONLY valid JSON, no markdown:
-{"full":"La fille mange une pomme rouge dans le jardin...","segments":[{"text":"La fille ","blank":false},{"text":"mange","blank":true},{"text":" une pomme rouge dans le ","blank":false},{"text":"jardin","blank":true},{"text":".","blank":false}],"answers":["mange","jardin"]}
+${lang.promptExamples.dictation}
 
 Rules:
 - segments must reconstruct the full story exactly when concatenated
@@ -359,7 +359,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
                 .map(x => `riktig "${x.ans}" — eleven skrev "${x.typed}"`)
                 .join("; ");
               const lvl = profile.level || "A1/A2";
-              return `Norsk ${lvl}-elev gjorde en ${lang.label.toLowerCase()} diktatøvelse og fylte inn noen ord feil.\nHistorie: "${story.full}"\nFeil: ${wrongList}\n\nForklar på norsk (2-3 korte setninger) SPESIFIKT hva som er galt med stavingen eller bøyingen for akkurat disse ordene. Gi én huskeregel.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`;
+              return `Norsk ${lvl}-elev gjorde en ${lang.nameNo} diktatøvelse og fylte inn noen ord feil.\nHistorie: "${story.full}"\nFeil: ${wrongList}\n\nForklar på norsk (2-3 korte setninger) SPESIFIKT hva som er galt med stavingen eller bøyingen for akkurat disse ordene. Gi én huskeregel.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`;
             }}
           />
         )}
