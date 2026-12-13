@@ -101,7 +101,7 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
     dragStartY.current = null;
   };
 
-  const withPickedCat = (w) => selectedCat === currentCat ? w : withCategory(w, selectedCat);
+  const withPickedCat = (w) => selectedCat === currentCat ? { ...w, cat: selectedCat } : withCategory(w, selectedCat);
 
   const save = () => {
     onSave(withPickedCat(word));

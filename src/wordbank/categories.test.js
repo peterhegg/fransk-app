@@ -24,6 +24,18 @@ describe("word categories", () => {
     expect(getCatForWord({ fr, cat: FALLBACK_CAT })).toBe(builtIn);
   });
 
+  it("shows stored data without catLocked as before", () => {
+    const unknown = "zzz-not-mapped";
+    expect([
+      { fr },
+      { fr, cat: "Tid" },
+      { fr, cat: "Own category" },
+      { fr: unknown },
+      { fr: unknown, cat: "Hilsener" },
+      { fr: unknown, cat: "Own category" },
+    ].map(getCatForWord)).toEqual([builtIn, builtIn, "Own category", FALLBACK_CAT, FALLBACK_CAT, "Own category"]);
+  });
+
   it("respects a legacy name the user picked", () => {
     expect(getCatForWord(withCategory({ fr }, "Tid"))).toBe("Tid");
   });
