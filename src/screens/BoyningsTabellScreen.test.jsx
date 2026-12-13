@@ -1,0 +1,54 @@
+import React, { act } from "react";
+import { createRoot } from "react-dom/client";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import BoyningsTabellScreen, { checkForm } from "./BoyningsTabellScreen.jsx";
+
+globalThis.React = React; // vitest.config has no React plugin; components rely on the automatic runtime
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+let root, container;
+beforeEach(() => {
+  localStorage.clear();
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+  Element.prototype.scrollIntoView = () => {};
+});
+afterEach(() => { act(() => root.unmount()); container.remove(); });
+
+const click = (match) => act(() => { [...container.querySelectorAll("button")].find(b => b.textContent.includes(match)).click(); });
+const type = (value) => {
+  const input = container.querySelector("input");
+  act(() => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+};
+const feedback = () => container.querySelector("[data-feedback]").getAttribute("data-feedback");
+
+describe("checkForm", () => {
+  it("accepts case and spacing differences but not another person", () => {
+    expect(checkForm(" Je  Parle ", "je parle")).toBe("correct");
+    expect(checkForm("il parle", "je parle")).toBe("wrong");
+  });
+});
+
+describe("BoyningsTabellScreen", () => {
+  const words = [{ fr: "parler", no: "å snakke", forms: [["je parle", "pr", "jeg snakker"]] }];
+
+  it("gives one more try in test mode and keeps the first result on the cell", () => {
+    render();
+    click("Test");
+    click("jeg ___");
+    type("zzz");
+    expect(feedback()).toBe("retry");
+    type("je parle");
+    expect(container.textContent).toContain("Riktig nå!");
+    expect(container.querySelector('[role="progressbar"]').getAttribute("aria-valuenow")).toBe("0");
+  });
+
+  function render() {
+    act(() => { root.render(<BoyningsTabellScreen words={words} onBack={() => {}} speak={() => {}} onNav={() => {}} />); });
+  }
+});

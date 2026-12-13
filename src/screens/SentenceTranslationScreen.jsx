@@ -5,7 +5,7 @@ import { shuffle, logDailyAnswer, logSentenceAnswer, loadUserProfile } from "../
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { revealOnMount } from "../reveal.js";
-import { checkSentenceAnswer } from "./sentence-check.js";
+import { checkAgainstKeys } from "./sentence-check.js";
 
 function levelInstructions(level) {
   const l = level || "A1/A2";
@@ -39,8 +39,10 @@ NIVÅKRAV (${lvl}): ${lvlInstr}
 - Naturlige, korrekte norske og ${lang.label.toLowerCase()} setninger
 - Varier setningstyper (påstand, spørsmål, negasjon)
 
+I "alt" legger du opptil 3 andre oversettelser som er like riktige, for eksempel med annen lovlig ordstilling. Ta bare med helt feilfrie setninger med samme betydning. Bruk en tom liste hvis det ikke finnes noen.
+
 Svar KUN med en gyldig JSON-array, ingen markdown:
-[{"no":"norsk setning","fr":"korrekt ${lang.label.toLowerCase()} oversettelse"}]`;
+[{"no":"norsk setning","fr":"korrekt ${lang.label.toLowerCase()} oversettelse","alt":["annen riktig oversettelse"]}]`;
 }
 
 export default function SentenceTranslationScreen({
@@ -82,7 +84,7 @@ export default function SentenceTranslationScreen({
     try {
       const res = await proxyFetch({
           model: "claude-haiku-4-5-20251001",
-          max_tokens: 600,
+          max_tokens: 1500,
           system: `You are a ${lang.promptName || lang.nameEn} sentence generator. Respond only with a valid JSON array, no markdown.`,
           messages: [{ role: "user", content: prompt }],
         }, { signal: controller.signal });
@@ -137,9 +139,12 @@ export default function SentenceTranslationScreen({
 
   const submit = () => {
     if (!input.trim() || !current) return;
-    const { result: res, explanation: exp } = checkSentenceAnswer(input, current.fr);
+    const alternatives = Array.isArray(current.alt)
+      ? current.alt.filter(a => typeof a === "string" && a.trim()).slice(0, 3)
+      : [];
+    const { result: res, explanation: exp, key } = checkAgainstKeys(input, [current.fr, ...alternatives]);
     const passed = res !== "wrong";
-    setChecked(true); setResult(res); setCorrectFr(current.fr); setExplanation(exp);
+    setChecked(true); setResult(res); setCorrectFr(key); setExplanation(exp);
     setStats(s => ({ correct: s.correct + (passed ? 1 : 0), wrong: s.wrong + (passed ? 0 : 1) }));
     setHistory(h => [...h, passed ? "correct" : "wrong"]);
     logDailyAnswer("grammar");
@@ -238,11 +243,16 @@ export default function SentenceTranslationScreen({
 
         {!checked ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", maxWidth: 360 }}>
-            <input
+            <textarea
               ref={inputRef}
+              rows={2}
               value={input}
               onChange={e => setInput(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && submit()}
+              onKeyDown={e => {
+                if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                e.preventDefault();
+                submit();
+              }}
               onFocus={handleFocus}
               lang={lang.id}
               autoCapitalize="off"
@@ -251,7 +261,7 @@ export default function SentenceTranslationScreen({
               spellCheck={false}
               placeholder={`Skriv setningen på ${lang.label.toLowerCase()}...`}
               className="input-glow"
-              style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "14px 16px", outline: "none", textAlign: "center" }}
+              style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "14px 16px", outline: "none", textAlign: "center", width: "100%", boxSizing: "border-box", lineHeight: 1.5, resize: "none", fieldSizing: "content" }}
             />
             <button onClick={submit} disabled={!input.trim()} className="btn-shine"
               style={{ background: "var(--cream)", opacity: input.trim() ? 1 : 0.4, border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px", cursor: input.trim() ? "pointer" : "default" }}>
