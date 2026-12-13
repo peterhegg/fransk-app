@@ -23,13 +23,13 @@ const isArr = v => Array.isArray(v) && v.length > 0;
 const isBool = v => typeof v === "boolean";
 const isRegExp = v => v instanceof RegExp;
 export const REQUIRED = {
-  id: isStr, label: isStr, nameEn: isStr, nameNo: isStr, articles: isArr, accentsOptional: isBool, flag: isStr, brand: isStr,
+  id: isStr, label: isStr, nameEn: isStr, nameNo: isStr, flag: isStr, brand: isStr,
   locale: isStr, dateLocale: isStr, themeAttr: isStr,
   greeting: isFn, tutor: isObj, modeImages: isObj,
   systemPrompt: isStr, systemPromptFor: isFn, bookExcerpts: isArr, vocabGenPrompt: isFn,
   goals: isArr, ordmesterGoals: isArr, vocabList: isArr, vocabCatOrder: isArr, vocabCatMap: isObj,
   staticVocab: isObj, grammarTopics: isArr, numberRanges: isArr, promptName: isStr,
-  capitalizeNouns: isBool, articlePattern: isRegExp, wordLetterPattern: isRegExp,
+  accentTolerant: isBool, capitalizeNouns: isBool, articlePattern: isRegExp, wordLetterPattern: isRegExp,
 };
 // Allowed to be missing: the screens have a fallback.
 export const OPTIONAL = {

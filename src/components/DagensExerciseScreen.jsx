@@ -1,15 +1,21 @@
 import { useState, useRef, useEffect } from "react";
 import BottomNav from "./BottomNav.jsx";
 import { checkQuizAnswer, shuffle } from "../utils.jsx";
-import { langCode } from "../content.js";
+import { langCode, langNameNo } from "../content.js";
 import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.jsx";
 import { AutoPlayToggle, SpeakButton } from "./AudioControls.jsx";
-import Tutor, { TutorAnimated } from "./Tutor/Tutor.jsx";
+import { TutorAnimated } from "./Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import { isMemoryAidEnabled } from "../memory-aid/index.js";
 import { GenderedWord, MemoryAidPicture, MemoryAidHook } from "../memory-aid/MemoryAid.jsx";
-import { revealOnMount } from "../reveal.js";
+import {
+  ExerciseFrame, PromptCard, PromptText, Phonetic, AnswerInput, FeedbackBox, AnswerLine,
+  PrimaryButton, GhostButton, ResultScreen, SpeakableWord, useFeedbackEffects,
+  instruction, FEEDBACK_TEXT, BUTTON_TEXT,
+} from "./frame/index.js";
+
+const langName = langNameNo.charAt(0).toUpperCase() + langNameNo.slice(1);
 
 function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, showWords, onNav, exerciseRounds = 5, autoPlay, onToggleAutoPlay, onSkipWord, memoryAid = false, strictParticles = false }) {
   const [, setAidVersion] = useState(0);
@@ -33,6 +39,9 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
 
   const reset = () => { setNoInput(""); setFrInput(""); setChecked(false); setNoResult(""); setFrResult(""); };
   const next = () => { reset(); if (isLast) onDone(); else setIdx(i => i + 1); };
+  // One sound per card, for the weakest of the two answers.
+  const overall = !checked ? null : [noResult, frResult].includes("wrong") ? "wrong" : [noResult, frResult].includes("close") ? "close" : "correct";
+  useFeedbackEffects(overall, `${idx}`);
 
   const skip = () => {
     const skipFr = card.fr;
@@ -61,104 +70,57 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
     setChecked(true);
   };
 
+  const answered = idx + (checked ? 1 : 0);
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)", boxShadow: "var(--shadow-sm)" }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: "var(--text)" }}>
-          <span style={{ color: "var(--cream)" }}>{icon}</span>{title}
+    <ExerciseFrame title={title} icon={icon} onBack={onBack} right={<AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />}
+      progress={{ done: answered, total: allCards.length }} answered={answered} instruction={instruction("copyWord")}
+      primary={checked ? { label: isLast ? "Start testing" : BUTTON_TEXT.next, onClick: next } : { label: BUTTON_TEXT.check, onClick: submit, disabled: !noInput.trim() || !frInput.trim() }}
+      bottomNav={<BottomNav screen={screen} showWords={showWords} onNav={onNav} />}>
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>
+        Ord {idx % words.length + 1} av {words.length}{exerciseRounds > 1 && ` · runde ${round} av ${exerciseRounds}`}
+      </div>
+
+      <PromptCard>
+        {memoryAid && <MemoryAidPicture card={card} />}
+        <SpeakableWord text={card.fr} speak={speak}><PromptText>{memoryAid ? <GenderedWord card={card} /> : card.fr}</PromptText></SpeakableWord>
+        <Phonetic>{card.phonetic}</Phonetic>
+        <div lang="no" style={{ fontSize: "var(--ex-instruction-size)", color: "var(--text-subtle)" }}>{card.no}</div>
+        {memoryAid && <MemoryAidHook card={card} onAidChange={() => setAidVersion(v => v + 1)} />}
+        <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+          <SpeakButton onClick={() => speak(card.fr)} />
+          <SpeakButton onClick={() => speak(card.fr, 0.4)} slow />
         </div>
-        <AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />
-      </div>
-      <div style={{ height: 3, background: "var(--border)" }}>
-        <div style={{ height: "100%", background: "var(--cream)", width: `${((idx + 1) / allCards.length) * 100}%`, transition: "width 0.3s" }} />
-      </div>
+      </PromptCard>
 
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 16px", gap: 16 }}>
-        <div style={{ fontSize: 10, color: "var(--text-muted)", letterSpacing: 2 }}>Øv på stavingen</div>
-
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "24px 28px", textAlign: "center", width: "100%", maxWidth: 340, boxShadow: "var(--shadow-md)" }}>
-          {memoryAid && <MemoryAidPicture card={card} />}
-          <div style={{ fontSize: 28, color: "var(--text)", fontStyle: "italic", fontFamily: "var(--font-display)", marginBottom: 2 }}>{memoryAid ? <GenderedWord card={card} /> : card.fr}</div>
-          {card.phonetic && <div style={{ fontSize: 12, color: "var(--text-subtle)", marginBottom: 4 }}>({card.phonetic})</div>}
-          <div style={{ fontSize: 18, color: "var(--text-subtle)", marginBottom: 10 }}>{card.no}</div>
-          {memoryAid && <MemoryAidHook card={card} onAidChange={() => setAidVersion(v => v + 1)} />}
-          <div style={{ display: "flex", gap: 10, justifyContent: "center", marginBottom: 16 }}>
-            <SpeakButton onClick={() => speak(card.fr)} />
-            <SpeakButton onClick={() => speak(card.fr, 0.4)} slow />
+      {checked ? (
+        <>
+          {[
+            { label: "Norsk", result: noResult, input: noInput, correct: card.no, lang: "no" },
+            { label: langName, result: frResult, input: frInput, correct: card.fr, lang: langCode },
+          ].map(({ label, result, input, correct, lang }) => (
+            <FeedbackBox key={label} kind={result} title={`${label}: ${FEEDBACK_TEXT[result]}`} silent>
+              {result === "correct" ? <span lang={lang}>{input}</span> : (
+                <>
+                  <AnswerLine label={FEEDBACK_TEXT.yourAnswer}>{input}</AnswerLine>
+                  <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong lang={lang}>{correct}</AnswerLine>
+                </>
+              )}
+            </FeedbackBox>
+          ))}
+        </>
+      ) : (
+        <>
+          <div onFocus={handleFocus} style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10 }}>
+            <AnswerInput inputRef={inputRef} value={noInput} onChange={setNoInput} lang="no" placeholder="Skriv på norsk…"
+              onSubmit={() => frInput.trim() ? submit() : frRef.current?.focus()} />
+            <AnswerInput inputRef={frRef} value={frInput} onChange={setFrInput} lang={langCode} placeholder={`Skriv på ${langNameNo}…`} autoFocus={false}
+              onSubmit={() => noInput.trim() ? submit() : inputRef.current?.focus()} />
           </div>
-
-          {checked ? (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {[
-                { label: "Norsk", result: noResult, input: noInput, correct: card.no },
-                { label: "Fransk", result: frResult, input: frInput, correct: card.fr },
-              ].map(({ label, result, input, correct }) => (
-                <div key={label} style={{
-                  borderRadius: 10, padding: "8px 12px", textAlign: "left",
-                  background: result === "correct" ? "rgba(0,184,148,0.10)" : result === "close" ? "rgba(212,165,116,0.08)" : "rgba(225,112,85,0.08)",
-                  border: `1px solid ${result === "correct" ? "rgba(0,184,148,0.35)" : result === "close" ? "rgba(212,165,116,0.3)" : "rgba(225,112,85,0.3)"}`,
-                }}>
-                  <div style={{ fontSize: 10, color: "var(--text-subtle)", letterSpacing: 1, marginBottom: 2 }}>{label}</div>
-                  <div style={{ fontSize: 13, color: result === "correct" ? "var(--color-success)" : result === "close" ? "var(--amber)" : "var(--color-error)", fontWeight: 500 }}>
-                    {result === "correct" ? `✓ ${input}` : `${input} → ${correct}`}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <input ref={inputRef} value={noInput} onChange={e => setNoInput(e.target.value)}
-                onKeyDown={e => { if (e.key === "Enter") frInput.trim() ? submit() : frRef.current?.focus(); }}
-                enterKeyHint={frInput.trim() ? "done" : "next"}
-                onFocus={handleFocus}
-                placeholder="Norsk oversettelse…" className="input-glow"
-                lang="no"
-                style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "11px 14px", outline: "none", textAlign: "center" }}
-                autoFocus />
-              <input ref={frRef} value={frInput} onChange={e => setFrInput(e.target.value)}
-                onKeyDown={e => { if (e.key === "Enter") noInput.trim() ? submit() : inputRef.current?.focus(); }}
-                placeholder="Skriv ordet…" className="input-glow"
-                lang={langCode}
-                style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "11px 14px", outline: "none", textAlign: "center" }} />
-              <button onClick={submit} disabled={!noInput.trim() || !frInput.trim()} className="btn-shine"
-                style={{ background: "var(--cream)", opacity: noInput.trim() && frInput.trim() ? 1 : 0.4, border: "none", borderRadius: 12, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "600", fontSize: 14, padding: "12px", cursor: noInput.trim() && frInput.trim() ? "pointer" : "default" }}>
-                Sjekk
-              </button>
-            </div>
-          )}
-        </div>
-
-        {exerciseRounds > 1 && <div style={{ fontSize: 11, color: "var(--text-subtle)", textAlign: "center", width: "100%" }}>Runde {round} av {exerciseRounds}</div>}
-
-        {!checked && (
-          <button onClick={skip}
-            style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 12, cursor: "pointer", fontFamily: "var(--font-body)", opacity: 0.6, textDecoration: "underline", padding: "2px 8px", minHeight: 44 }}>
-            Hopp over — kan dette allerede
-          </button>
-        )}
-
-        {checked && (
-          <button ref={revealOnMount} onClick={next} className="btn-shine"
-            style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 48px", cursor: "pointer", boxShadow: "0 4px 16px rgba(230,211,168,0.12)" }}>
-            {isLast ? "Start testing →" : "Neste →"}
-          </button>
-        )}
-
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-          <div style={{ display: "flex", gap: 8 }}>
-            {Array.from({ length: words.length }, (_, i) => {
-              const posInRound = idx % words.length;
-              return (
-                <div key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: i < posInRound ? "rgba(90,154,240,0.4)" : i === posInRound ? "var(--cream)" : "rgba(255,255,255,0.15)" }} />
-              );
-            })}
-          </div>
-          <div style={{ fontSize: 10, color: "var(--text-subtle)" }}>Ord {idx % words.length + 1} av {words.length}</div>
-        </div>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+          <GhostButton onClick={skip}>Hopp over — kan dette allerede</GhostButton>
+        </>
+      )}
+    </ExerciseFrame>
   );
 }
 
@@ -201,18 +163,12 @@ export default function DagensExerciseScreen({
   useAutoSpeak(speak, card?.fr, checked && autoPlay && !!card?.reverse && (result === "correct" || result === "close"), 300);
 
   const isReverse = card?.reverse;
-  const totalCards = queue.length + stats.correct + stats.wrong;
   const done = stats.correct + stats.wrong;
 
-  const navBar = (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)", boxShadow: "var(--shadow-sm)" }}>
-      <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: "var(--text)" }}>
-        <span style={{ color: "var(--cream)" }}>{icon}</span>{title}
-      </div>
-      <AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />
-    </div>
-  );
+  const autoPlayToggle = <AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />;
+  const bottomNav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
+  const showTutor = !!tutorPrefs && tutorVisible(tutorPrefs);
+  const cardKey = `${card?.fr}|${card?.reverse ? 1 : 0}|${done}`;
 
   if (phase === 0 && !topic) return (
     <DagensIntroPhase words={dailyWords} speak={speak} onDone={onStartExercise} icon={icon} title={title} onBack={onBack} screen={screen} showWords={showWords} onNav={onNav} exerciseRounds={exerciseRounds} autoPlay={autoPlay} onToggleAutoPlay={onToggleAutoPlay} onSkipWord={onSkipWord} memoryAid={memoryAidOn} />
@@ -223,245 +179,168 @@ export default function DagensExerciseScreen({
   );
 
   if (phase === 0 && topic) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      {navBar}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "32px 24px", gap: 20, textAlign: "center" }}>
-        <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 3 }}>Dagens tema</div>
-        <div style={{ fontSize: 28, color: "var(--text)", fontStyle: "italic", fontFamily: "var(--font-display)", lineHeight: 1.3 }}>{topic.title}</div>
-        <div style={{ fontSize: 14, color: "var(--text-subtle)", fontStyle: "italic" }}>{topic.subtitle}</div>
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "20px 24px", maxWidth: 340, width: "100%", fontSize: 14, color: "var(--text)", lineHeight: 1.7, boxShadow: "var(--shadow-sm)" }}>
-          {topic.description}
-        </div>
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: "14px 20px", maxWidth: 340, width: "100%", boxShadow: "var(--shadow-sm)" }}>
-          {topic.pairs.slice(0, 3).map((p, i) => (
-            <div key={i} style={{ fontSize: 13, display: "flex", justifyContent: "space-between", padding: "3px 0", borderBottom: i < 2 ? "1px solid var(--border)" : "none" }}>
-              <span style={{ fontStyle: "italic", color: "var(--cream)" }}>{p.fr}</span>
-              <span style={{ color: "var(--text-subtle)" }}>{p.no}</span>
-            </div>
-          ))}
-          {topic.pairs.length > 3 && <div style={{ fontSize: 11, color: "var(--text-subtle)", marginTop: 6, textAlign: "center" }}>+ {topic.pairs.length - 3} til</div>}
-        </div>
-        <button onClick={() => setTopicIntroDone(true)} className="btn-shine"
-          style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 16, padding: "16px 48px", cursor: "pointer", marginTop: 8, boxShadow: "0 4px 16px rgba(230,211,168,0.12)" }}>
-          Lær ordene →
-        </button>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+    <ExerciseFrame title={title} icon={icon} onBack={onBack} right={autoPlayToggle} bottomNav={bottomNav}
+      primary={{ label: "Lær ordene", onClick: () => setTopicIntroDone(true) }}>
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Dagens tema</div>
+      <PromptCard>
+        <PromptText>{topic.title}</PromptText>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>{topic.subtitle}</div>
+        <div style={{ fontSize: "var(--ex-body-size)", lineHeight: "var(--ex-line)", color: "var(--text)" }}>{topic.description}</div>
+      </PromptCard>
+      <PromptCard>
+        {topic.pairs.slice(0, 3).map((p, i) => (
+          <div key={i} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, fontSize: "var(--ex-body-size)" }}>
+            <SpeakableWord text={p.fr} speak={speak} />
+            <span style={{ color: "var(--text-subtle)" }}>{p.no}</span>
+          </div>
+        ))}
+        {topic.pairs.length > 3 && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>+ {topic.pairs.length - 3} til</div>}
+      </PromptCard>
+    </ExerciseFrame>
   );
 
-  if (phase === 3) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)" }}>
-      <div style={{ flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)" }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: "var(--text)" }}><span style={{ color: "var(--cream)" }}>{icon}</span>{title}</div>
-        <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1 }}>Fullført ✦</div>
-      </div>
-      <div style={{ flex: 1, overflowY: "auto", padding: "28px 24px 16px", display: "flex", flexDirection: "column", alignItems: "center", gap: 16, textAlign: "center", scrollbarWidth: "none" }}>
-        <div style={{ fontSize: 48 }}>✦</div>
-        <div style={{ fontSize: 22, color: "var(--cream)", fontStyle: "italic" }}>{topic ? `${topic.title} — ferdig!` : "Dagens øvelse fullført!"}</div>
-        <div style={{ fontSize: 14, color: "var(--text-subtle)", lineHeight: 1.8 }}>
-          {topic ? "Alle par er lagt til i grammatikkøvelsen din." : `Du har øvd på ${dailyWords.length} ord i begge retninger.\nKom tilbake i morgen for 5 nye ord.`}
-        </div>
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: "16px 24px", width: "100%", maxWidth: 340, boxShadow: "var(--shadow-sm)" }}>
-          {(topic ? topic.pairs : dailyWords).map((w, i) => (
-            <div key={i} style={{ fontSize: 14, color: "var(--text)", padding: "4px 0", borderBottom: i < (topic ? topic.pairs : dailyWords).length - 1 ? "1px solid var(--border)" : "none" }}>
-              <span style={{ color: "var(--color-success)" }}>✓</span> <strong>{w.fr}</strong> = {w.no}
-              {w.phonetic && <span style={{ color: "var(--text-subtle)", fontSize: 12 }}> ({w.phonetic})</span>}
-            </div>
-          ))}
-        </div>
-      </div>
-      <div style={{ flexShrink: 0, padding: "12px 24px", paddingBottom: "calc(12px + 66px)", background: "var(--bg)", borderTop: "1px solid var(--border)" }}>
-        <button onClick={onBack} className="btn-shine"
-          style={{ width: "100%", background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px", cursor: "pointer", boxShadow: "0 4px 16px rgba(230,211,168,0.12)" }}>
-          Tilbake til hjem
-        </button>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
+  if (phase === 3) {
+    const learned = topic ? topic.pairs : dailyWords;
+    return (
+      <ExerciseFrame title={title} icon={icon} onBack={onBack} confirmExit={false} bottomNav={bottomNav}>
+        <ResultScreen icon="✦" title={topic ? `${topic.title} — ferdig!` : "Dagens øvelse fullført!"}
+          subtitle={topic ? "Alle par er lagt til i grammatikkøvelsen din." : `Du har øvd på ${dailyWords.length} ord i begge retninger. Kom tilbake i morgen for 5 nye ord.`}>
+          <ul style={{ listStyle: "none", margin: 0, padding: 0, width: "100%", display: "flex", flexDirection: "column", gap: 8 }}>
+            {learned.map((w, i) => (
+              <li key={i} style={{ background: "var(--surface-solid)", border: "1px solid var(--border)", borderRadius: "var(--radius-inner)", padding: "8px 12px", fontSize: "var(--ex-body-size)", color: "var(--text)", textAlign: "left" }}>
+                <span style={{ color: "var(--fb-correct)" }}>✓ </span>
+                <SpeakableWord text={w.fr} speak={speak} />
+                <span> = {w.no}</span>
+                {w.phonetic && <span style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}> ({w.phonetic})</span>}
+              </li>
+            ))}
+          </ul>
+          <PrimaryButton onClick={onBack}>Tilbake til hjem</PrimaryButton>
+        </ResultScreen>
+      </ExerciseFrame>
+    );
+  }
+
+  const phaseLabel = phase === 1 ? "Del 1 av 2 — til norsk" : `Del 2 av 2 — til ${langNameNo}`;
+  const correctAnswer = isReverse ? card?.fr : card?.no;
+  const answerLang = isReverse ? langCode : "no";
+  const speakButtons = (
+    <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+      <SpeakButton onClick={() => speak(card.fr)} />
+      <SpeakButton onClick={() => speak(card.fr, 0.4)} slow />
     </div>
   );
-
-  const phaseLabel = phase === 1
-    ? "Del 1 — gjenkjenning (fr → no)"
-    : "Del 2 — produksjon (no → fr)";
-  const prompt = isReverse ? card?.no : card?.fr;
-  const phonetic = !isReverse && card?.phonetic;
+  const targetWord = <SpeakableWord text={card?.fr} speak={speak}><PromptText>{card?.fr}</PromptText></SpeakableWord>;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)" }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: "var(--text)" }}><span style={{ color: "var(--cream)" }}>{icon}</span>{title}</div>
-        <AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />
-      </div>
-      <div style={{ height: 3, background: "var(--border)" }}>
-        <div style={{ height: "100%", background: "var(--cream)", width: `${totalCards > 0 ? (done / totalCards) * 100 : 0}%`, transition: "width 0.3s" }} />
-      </div>
+    <>
+    <ExerciseFrame title={title} icon={icon} onBack={onBack} right={autoPlayToggle} bottomNav={bottomNav}
+      progress={{ done, total: done + queue.length - (checked ? 1 : 0) }} answered={done || 1}
+      instruction={instruction(isReverse ? "translateToTarget" : "translateToNorwegian")}
+      primary={!checked ? { label: BUTTON_TEXT.check, onClick: onSubmit, disabled: !input.trim() }
+        : { label: queue.length <= 1 && phase === 2 ? "Fullfør!" : queue.length <= 1 ? "Del 2" : result === "wrong" ? BUTTON_TEXT.tryAgain : BUTTON_TEXT.next, onClick: onNext }}>
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>{phaseLabel}</div>
 
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 16px", gap: 20 }}>
-        <div style={{ fontSize: 10, color: "var(--text-muted)", letterSpacing: 2, textAlign: "center" }}>{phaseLabel}</div>
+      <PromptCard>
+        {isReverse ? <PromptText>{card.no}</PromptText> : (
+          <>
+            {targetWord}
+            <Phonetic>{card?.phonetic}</Phonetic>
+            {speakButtons}
+          </>
+        )}
+      </PromptCard>
 
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "28px 36px", textAlign: "center", width: "100%", maxWidth: 340, boxShadow: "var(--shadow-md)" }}>
-          <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 2, marginBottom: 10 }}>
-            {isReverse ? "Skriv på fransk:" : "Hva betyr dette?"}
-          </div>
-          <div style={{ fontSize: 32, color: "var(--text)", fontStyle: isReverse ? "normal" : "italic", marginBottom: 8, fontFamily: isReverse ? "var(--font-body)" : "var(--font-display)" }}>
-            {prompt}
-          </div>
-          {phonetic && <div style={{ fontSize: 14, color: "var(--cream-deep)", opacity: 0.8, marginBottom: 8 }}>({phonetic})</div>}
-          {!isReverse && (
-            <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-              <SpeakButton onClick={() => speak(card.fr)} />
-              <SpeakButton onClick={() => speak(card.fr, 0.4)} slow />
+      {!checked ? (
+        <>
+          <AnswerInput value={input} onChange={setInput} onSubmit={onSubmit} lang={answerLang}
+            placeholder={isReverse ? `Skriv på ${langNameNo}…` : "Skriv på norsk…"} />
+        </>
+      ) : (
+        <>
+          {result !== "wrong" && showTutor && history.length >= 5 && history.slice(-5).every(r => r === "correct") && (
+            <div style={{ background: "var(--fb-correct-bg)", border: "1.5px solid var(--fb-correct-border)", borderRadius: "var(--radius-card)", padding: 16, width: "100%", display: "flex", alignItems: "flex-start", gap: 14 }}>
+              <div style={{ color: "var(--fb-correct)", flexShrink: 0 }}>
+                <TutorAnimated persona={tutorPrefs.tutorPersona} emotion="encouraging" crop="bust" size={76} title={tutorPrefs.tutorName} nodOnMount />
+              </div>
+              <div style={{ flex: 1, paddingTop: 4 }}>
+                <div style={{ fontSize: "var(--ex-small-size)", color: "var(--fb-correct)", fontWeight: 700, marginBottom: 4 }}>Fem på rad</div>
+                <div style={{ fontFamily: "var(--font-display)", fontSize: 17, lineHeight: 1.45, color: "var(--text)" }}>
+                  {["Fem på rad — det sitter!", "Du er inne i en god rytme.", "Kjempebra! Fortsett sånn.", "Bra! Disse kan du nå.", "Flott fremgang!"][card.fr.charCodeAt(0) % 5]}
+                </div>
+              </div>
             </div>
           )}
-        </div>
 
-        {!checked ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", maxWidth: 340 }}>
-            <input value={input} onChange={e => setInput(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && onSubmit()}
-              placeholder={isReverse ? "Skriv ordet..." : "Skriv norsk oversettelse..."}
-              lang={isReverse ? langCode : "no"}
-              className="input-glow"
-              style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 16, padding: "14px 16px", outline: "none", textAlign: "center" }}
-              autoFocus />
-            <button onClick={onSubmit} disabled={!input.trim()} className="btn-shine"
-              style={{ background: "var(--cream)", opacity: input.trim() ? 1 : 0.4, border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px", cursor: input.trim() ? "pointer" : "default" }}>
-              Sjekk svar
-            </button>
-          </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 340, alignItems: "center" }}>
-            {/* Placement 04 — milestone: 5-i-rad */}
-            {checked && result !== "wrong" && tutorPrefs && tutorVisible(tutorPrefs) &&
-              history.length >= 5 && history.slice(-5).every(r => r === "correct") && (
-              <div style={{
-                background: "rgba(0,200,150,0.12)", border: "1px solid rgba(0,200,150,0.30)",
-                borderRadius: 18, padding: 16, width: "100%",
-                display: "flex", alignItems: "flex-start", gap: 14,
-              }}>
-                <div style={{ color: "#00c896", flexShrink: 0 }}>
-                  <TutorAnimated persona={tutorPrefs.tutorPersona} emotion="encouraging" crop="bust" size={76} title={tutorPrefs.tutorName} nodOnMount />
-                </div>
-                <div style={{ flex: 1, paddingTop: 4 }}>
-                  <div style={{ fontSize: 11, color: "#00c896", letterSpacing: 1, marginBottom: 4 }}>FEM PÅ RAD</div>
-                  <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 17, lineHeight: 1.45, color: "var(--text)" }}>
-                    {["Fem på rad — det sitter!", "Du er inne i en god rytme.", "Excellent! Fortsett sånn.", "Bra! Disse kan du nå.", "Flott fremgang!"][card.fr.charCodeAt(0) % 5]}
-                  </div>
-                </div>
-              </div>
-            )}
-            {result === "correct" && (
-              <div style={{ background: "rgba(0,184,148,0.10)", border: "1px solid rgba(0,184,148,0.35)", borderRadius: 12, padding: "14px 20px", textAlign: "center", width: "100%" }}>
-                <div style={{ fontSize: 16, color: "var(--color-success)", fontWeight: "bold", marginBottom: isReverse ? 8 : 0 }}>✓ Riktig!</div>
-                {isReverse && (
-                  <>
-                    <div style={{ fontSize: 22, color: "var(--text)", fontStyle: "italic", fontFamily: "var(--font-display)", marginBottom: 2 }}>{card.fr}</div>
-                    {card.phonetic && <div style={{ fontSize: 13, color: "var(--cream-deep)", opacity: 0.8, marginBottom: 6 }}>({card.phonetic})</div>}
-                    <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
-                      <SpeakButton onClick={() => speak(card.fr)} />
-                      <SpeakButton onClick={() => speak(card.fr, 0.4)} slow />
-                    </div>
-                  </>
-                )}
-                <PointsBadge pointsInfo={pointsInfo} />
-              </div>
-            )}
-            {result === "close" && (
-              <div style={{ background: "rgba(230,211,168,0.06)", border: "1px solid rgba(230,211,168,0.18)", borderRadius: 12, padding: "14px 20px", textAlign: "center", width: "100%" }}>
-                <div style={{ fontSize: 15, color: "var(--amber)", fontWeight: "bold", marginBottom: 4 }}>~ Nesten!</div>
-                <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 4 }}>Du svarte: <em>{input}</em></div>
-                <div style={{ fontSize: 14, color: "var(--text)" }}>Riktig: <strong>{isReverse ? card.fr : card.no}</strong></div>
-                {card.phonetic && <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 4 }}>{card.phonetic}</div>}
-                <PointsBadge pointsInfo={pointsInfo} />
-              </div>
-            )}
-            {result === "wrong" && (
-              <>
-                {/* Placement 05 — wrong answer with tutor */}
-                <div style={{
-                  background: tutorPrefs && tutorVisible(tutorPrefs)
-                    ? "linear-gradient(135deg, rgba(240,138,117,0.10), rgba(15,31,52,0.6))"
-                    : "rgba(225,112,85,0.08)",
-                  border: "1px solid rgba(240,138,117,0.30)",
-                  borderRadius: 20, padding: 16, width: "100%",
-                  display: "flex", gap: 14, alignItems: "flex-start",
-                }}>
-                  {tutorPrefs && tutorVisible(tutorPrefs) && (
-                    <div style={{ color: "#f08a75", flexShrink: 0 }}>
+          {result === "correct" && (
+            <FeedbackBox kind="correct" effectKey={cardKey}>
+              {isReverse && (<>{targetWord}<Phonetic>{card.phonetic}</Phonetic>{speakButtons}</>)}
+              <PointsBadge pointsInfo={pointsInfo} />
+            </FeedbackBox>
+          )}
+          {result === "close" && (
+            <FeedbackBox kind="close" effectKey={cardKey}>
+              <AnswerLine label={FEEDBACK_TEXT.yourAnswer}>{input}</AnswerLine>
+              <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong lang={answerLang}>{correctAnswer}</AnswerLine>
+              <Phonetic>{card.phonetic}</Phonetic>
+              <PointsBadge pointsInfo={pointsInfo} />
+            </FeedbackBox>
+          )}
+          {result === "wrong" && (
+            <>
+              <FeedbackBox kind="wrong" effectKey={cardKey}>
+                <div style={{ display: "flex", gap: 14, alignItems: "flex-start", justifyContent: "center", width: "100%" }}>
+                  {showTutor && (
+                    <div style={{ color: "var(--fb-wrong)", flexShrink: 0 }}>
                       <TutorAnimated persona={tutorPrefs.tutorPersona} emotion="wrong" crop="bust" size={76} title={tutorPrefs.tutorName} />
                     </div>
                   )}
-                  <div style={{ flex: 1, paddingTop: tutorPrefs && tutorVisible(tutorPrefs) ? 4 : 0 }}>
-                    <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 4 }}>Du svarte: <em>{input}</em></div>
-                    <div style={{ fontSize: 16, color: "var(--text)", fontWeight: 500 }}>{isReverse ? card.fr : card.no}</div>
-                    {card.phonetic && <div style={{ fontSize: 13, color: "var(--cream-deep)", marginTop: 4 }}>({card.phonetic})</div>}
-                    <div style={{ display: "flex", gap: 10, marginTop: 8 }}>
-                      <SpeakButton onClick={() => speak(card.fr)} />
-                      <SpeakButton onClick={() => speak(card.fr, 0.4)} slow />
-                    </div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: showTutor ? "flex-start" : "center", textAlign: showTutor ? "left" : "center" }}>
+                    <AnswerLine label={FEEDBACK_TEXT.yourAnswer}>{input}</AnswerLine>
+                    <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong lang={answerLang}>{correctAnswer}</AnswerLine>
+                    <Phonetic>{card.phonetic}</Phonetic>
+                    {speakButtons}
                     <PointsBadge pointsInfo={pointsInfo} />
                   </div>
                 </div>
-                {topic && (
-                  <div style={{ background: "rgba(230,211,168,0.04)", border: "1px solid rgba(230,211,168,0.14)", borderRadius: 12, padding: "12px 16px", width: "100%" }}>
-                    <div style={{ fontSize: 10, color: "var(--cream-deep)", letterSpacing: 2, marginBottom: 6 }}>Huskeregel</div>
-                    <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.65 }}>{topic.description}</div>
-                  </div>
-                )}
-              </>
-            )}
-            <button ref={revealOnMount} onClick={onNext} className="btn-shine"
-              style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 40px", cursor: "pointer", boxShadow: "0 4px 16px rgba(230,211,168,0.12)" }}>
-              {queue.length <= 1 && phase === 2 ? "Fullfør!" : queue.length <= 1 ? "Del 2 →" : result === "wrong" ? "Prøv igjen →" : "Neste →"}
-            </button>
-          </div>
-        )}
-
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-          {Array.from({ length: Math.min(totalCards, 20) }).map((_, i) => (
-            <div key={i} style={{ width: 7, height: 7, borderRadius: "50%", background: history[i] === "correct" ? "var(--color-success)" : history[i] === "wrong" ? "var(--color-error)" : "var(--border)" }} />
-          ))}
+              </FeedbackBox>
+              {topic && (
+                <div style={{ background: "var(--surface-solid)", border: "1px solid var(--border)", borderRadius: "var(--radius-inner)", padding: "12px 16px", width: "100%" }}>
+                  <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontWeight: 600, marginBottom: 6 }}>Huskeregel</div>
+                  <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", lineHeight: "var(--ex-line)" }}>{topic.description}</div>
+                </div>
+              )}
+            </>
+          )}
+        </>
+      )}
+    </ExerciseFrame>
+    {pointsInfo?.justMastered && !fireworksDone && (
+      <Fireworks onDone={() => setFireworksDone(true)} />
+    )}
+    {pointsInfo?.justMastered && showTutor && !mestretDone && (
+      <div onClick={() => setMestretDone(true)}
+        style={{ position: "fixed", inset: 0, zIndex: 200, background: "var(--bg)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 24px" }}>
+        <div style={{ fontSize: "var(--ex-small-size)", letterSpacing: 3, textTransform: "uppercase", color: "var(--text-subtle)", marginBottom: 18 }}>Mestret</div>
+        <div style={{ color: "var(--color-streak)", position: "relative", marginBottom: 22 }}>
+          <TutorAnimated persona={tutorPrefs.tutorPersona} emotion="proud" crop="full" size={130} title={tutorPrefs.tutorName} heroMode />
+          <span style={{ position: "absolute", top: 10, left: -18, fontSize: 16, opacity: 0.7 }}>✦</span>
+          <span style={{ position: "absolute", top: -8, right: -14, fontSize: 22, opacity: 0.85 }}>✦</span>
+          <span style={{ position: "absolute", top: 40, right: -28, fontSize: 12, opacity: 0.6 }}>✦</span>
         </div>
+        <div style={{ fontFamily: "var(--font-display)", fontSize: 22, lineHeight: 1.2, marginBottom: 8, color: "var(--text)" }}>
+          <em lang={langCode} style={{ color: "var(--cream)" }}>{card?.fr}</em> er mestret.
+        </div>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginBottom: 28 }}>Stille framgang.</div>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Trykk for å fortsette</div>
       </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-      {pointsInfo?.justMastered && !fireworksDone && (
-        <Fireworks onDone={() => setFireworksDone(true)} />
-      )}
-      {/* Placement 06 — mestret hero overlay */}
-      {pointsInfo?.justMastered && tutorPrefs && tutorVisible(tutorPrefs) && !mestretDone && (
-        <div
-          onClick={() => setMestretDone(true)}
-          style={{
-            position: "fixed", inset: 0, zIndex: 200,
-            background: "rgba(9,21,38,0.92)",
-            display: "flex", flexDirection: "column", alignItems: "center",
-            justifyContent: "center", textAlign: "center", padding: "0 24px",
-          }}>
-          <div style={{ fontSize: 10, letterSpacing: 3, textTransform: "uppercase", color: "rgba(232,237,245,0.4)", marginBottom: 18 }}>MESTRET</div>
-          <div style={{ color: "#ffd700", position: "relative", marginBottom: 22 }}>
-            <TutorAnimated persona={tutorPrefs.tutorPersona} emotion="proud" crop="full" size={130} title={tutorPrefs.tutorName} heroMode />
-            <span style={{ position: "absolute", top: 10, left: -18, color: "#ffd700", fontSize: 16, opacity: 0.7 }}>✦</span>
-            <span style={{ position: "absolute", top: -8, right: -14, color: "#ffd700", fontSize: 22, opacity: 0.85 }}>✦</span>
-            <span style={{ position: "absolute", top: 40, right: -28, color: "#ffd700", fontSize: 12, opacity: 0.6 }}>✦</span>
-          </div>
-          <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 22, lineHeight: 1.2, marginBottom: 8, color: "var(--text)" }}>
-            <em style={{ color: "#ffd700" }}>{card?.fr}</em> er mestret.
-          </div>
-          <div style={{ fontSize: 13, color: "rgba(232,237,245,0.55)", letterSpacing: 0.3, marginBottom: 28 }}>
-            Stille framgang.
-          </div>
-          <div style={{ fontSize: 11, color: "rgba(232,237,245,0.35)", letterSpacing: 1 }}>trykk for å fortsette</div>
-        </div>
-      )}
-      {pointsInfo?.tierAfter > pointsInfo?.tierBefore && !pointsInfo?.justMastered && !tierPopDone && (
-        <>
+    )}
+    {pointsInfo?.tierAfter > pointsInfo?.tierBefore && !pointsInfo?.justMastered && !tierPopDone && (
+      <>
         <ConfettiBurst />
         <TierPop tierAfter={pointsInfo.tierAfter} onDone={() => setTierPopDone(true)} />
       </>
-      )}
-    </div>
+    )}
+    </>
   );
 }
