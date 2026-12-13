@@ -2,7 +2,7 @@ import { proxyFetch } from "./api.js";
 import { useState, useRef, useEffect, lazy } from "react";
 import {
   MODES, EXIT_PHRASES,
-  DAGENS_GLOSE_KEY, WORDS_KEY, SR_INTERVALS, SESSION_SCREEN_KEY, MASTERY_POINTS, MASTERY_LABELS,
+  DAGENS_GLOSE_KEY, WORDS_KEY, SR_INTERVALS, SESSION_SCREEN_KEY, MASTERY_POINTS, 
   PROXY_URL, APP_TOKEN} from "./constants.js";
 import {
   loadWords, saveWords, loadGrammarWords, saveGrammarWords,

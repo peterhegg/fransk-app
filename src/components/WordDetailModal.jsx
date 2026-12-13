@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { MASTERY_COLORS, MASTERY_LABELS, MASTERY_POINTS } from "../constants.js";
-import { VOCAB_CAT_ORDER, VOCAB_CAT_MAP, GRAMMAR_TOPICS, formLabels, langNameNo } from "../content.js";
+import { VOCAB_CAT_ORDER, GRAMMAR_TOPICS, formLabels, langNameNo } from "../content.js";
 import { getWordTier } from "../utils.jsx";
 import { getCatForWord, withCategory } from "../wordbank/categories.js";
 import { isDuplicateEdit } from "../wordbank/duplicates.js";

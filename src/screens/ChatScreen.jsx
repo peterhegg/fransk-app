@@ -4,7 +4,7 @@ import { SESSION_KEY } from "../constants.js";
 import { nextWordId } from "../wordbank/ids.js";
 import { BOOK_EXCERPTS, langNameNo } from "../content.js";
 import { todayStr, renderMessage, extractSuggestions, stripSuggestions, parseLearnLine, buildSystemPrompt, loadUserProfile, getActiveGoal, loadGoalOrder } from "../utils.jsx";
-import Tutor, { TutorAnimated } from "../components/Tutor/Tutor.jsx";
+import { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 
 import BottomNav from "../components/BottomNav.jsx";

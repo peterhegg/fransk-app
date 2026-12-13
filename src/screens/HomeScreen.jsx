@@ -1,20 +1,20 @@
 import { speak as ttsSpeak } from "../tts.js";
 import { useState, useRef, useEffect } from "react";
-import Tutor, { TutorAnimated } from "../components/Tutor/Tutor.jsx";
+import { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 import { usePushSubscription, syncPushSubscription, sendTestPush } from "../hooks/usePushSubscription.js";
 import OnboardingScreen from "./OnboardingScreen.jsx";
-import { MODES, DAGENS_GLOSE_KEY, MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
-import { GRAMMAR_TOPICS, VOCAB_GOALS, VOCAB_CAT_ORDER, VOCAB_CAT_MAP, ORDMESTER_GOALS, dateLocale, greeting, brand, modeImages as MODE_IMAGES, goalImages, ACCENTS_OPTIONAL } from "../content.js";
+import { DAGENS_GLOSE_KEY, MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
+import { GRAMMAR_TOPICS, VOCAB_GOALS, ORDMESTER_GOALS, dateLocale, greeting, brand, modeImages as MODE_IMAGES, goalImages, ACCENTS_OPTIONAL } from "../content.js";
 import { canVibrate } from "../components/frame/effects.js";
 import SortableList from "../components/SortableList.jsx";
 import ExitConfirm from "../components/frame/ExitConfirm.jsx";
 import { useBackHandler } from "../components/frame/backGuard.js";
-import { todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, DEFAULT_PROFILE, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, getOrCreateWidgetUUID, applyReadingMode } from "../utils.jsx";
+import { todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, getOrCreateWidgetUUID, applyReadingMode } from "../utils.jsx";
 import { motionAllowed, applyEffectsMode } from "../components/frame/effects.js";
 import { PROXY_URL } from "../constants.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { IcoArrow, IcoUser, IcoSearch, IcoMoon, IcoSun } from "../components/Icons.jsx";
+import { IcoArrow, IcoUser, IcoSearch } from "../components/Icons.jsx";
 import OrdmesterTeller from "../components/OrdmesterTeller.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import LanguagePicker from "../components/LanguagePicker.jsx";
@@ -76,48 +76,12 @@ const GOAL_IMAGES = {
   "free":        photo("1504711434969-e33886168f5c"),
 };
 
-const MODE_SHORT = {
-  "dagens-glose":      "Dagens gloser",
-  "glose":             "Glosekort",
-  "dagens-grammatikk": "Daglig grammatikk",
-  "grammatikk-ovelse": "Grammatikkøvelse",
-  "teksthjelp":        "Teksthjelp",
-  "fri":               "Spør fritt",
-};
-
 function frenchGreeting() {
   return greeting(new Date().getHours());
 }
 
 function speakFr(text) {
   ttsSpeak(text, { rate: 0.9 });
-}
-
-function MiniGraph({ days, onTap }) {
-  const maxAnswers = Math.max(...days.map(d => d.answers), 1);
-  const today = todayStr();
-  return (
-    <button onClick={onTap} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", padding: 0 }}>
-      <div style={{ display: "flex", gap: 5, alignItems: "flex-end", height: 58 }}>
-        {days.map(day => {
-          const isToday = day.date === today;
-          const barH = day.answers === 0 ? 3 : Math.max(8, (day.answers / maxAnswers) * 44);
-          const d = new Date(day.date + "T12:00:00");
-          const dayLabel = isToday ? "i dag" : d.toLocaleDateString("nb", { weekday: "short" }).slice(0, 2);
-          return (
-            <div key={day.date} style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
-              {day.answers > 0 && (
-                <div style={{ fontSize: 9, color: isToday ? "var(--cream)" : "var(--text-subtle)", fontWeight: 600, lineHeight: 1 }}>{day.answers}</div>
-              )}
-              {day.answers === 0 && <div style={{ height: 13 }} />}
-              <div style={{ width: "100%", height: barH, background: isToday ? "var(--cream)" : day.answers > 0 ? "rgba(230,211,168,0.35)" : "var(--border)", borderRadius: "4px 4px 0 0", transition: "height 0.4s ease" }} />
-              <div style={{ fontSize: 9, color: isToday ? "var(--cream)" : "var(--text-subtle)", fontWeight: isToday ? 700 : 400, whiteSpace: "nowrap" }}>{dayLabel}</div>
-            </div>
-          );
-        })}
-      </div>
-    </button>
-  );
 }
 
 

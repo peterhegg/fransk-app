@@ -599,33 +599,6 @@ export function touchMasteryCount(count) {
   } catch {}
 }
 
-export function getMasteryMidpoint(masteredCount) {
-  try {
-    const stored = JSON.parse(localStorage.getItem(MASTERY_MIDPOINT_KEY) || "null");
-    if (stored && stored.date === todayStr()) return stored.midpoint;
-  } catch {}
-  const log = loadMasteryLog();
-  const today = todayStr();
-  let lastKnown = null;
-  const counts = [];
-  for (let i = 6; i >= 0; i--) {
-    const date = dateStr(-i);
-    let count = null;
-    if (date === today) { count = masteredCount; }
-    else {
-      const entry = log.find(e => e.date === date);
-      if (entry) { count = entry.count; lastKnown = entry.count; }
-      else if (lastKnown !== null) count = lastKnown;
-    }
-    if (count !== null) counts.push(count);
-  }
-  const midpoint = counts.length
-    ? Math.round(counts.reduce((s, v) => s + v, 0) / counts.length)
-    : masteredCount;
-  try { localStorage.setItem(MASTERY_MIDPOINT_KEY, JSON.stringify({ date: todayStr(), midpoint })); } catch {}
-  return midpoint;
-}
-
 // ─── Activity log ────────────────────────────────────────────────────────────
 const ACTIVITY_LOG_KEY = "fransk-activity-log";
 
@@ -892,32 +865,6 @@ export function needsNewVocab(words, generatedVocab = [], goalId = "core") {
 }
 
 const VERB_FORM_TYPES = new Set(["v","pr","pc","imp","f","c","impv","pp"]);
-const ARTICLE_FORM_TYPES = new Set(["n","np"]);
-
-export function getArticleQuestions(words) {
-  const questions = [];
-  for (const w of words) {
-    if (!w.forms) continue;
-    const nForms = w.forms.filter(([, t]) => t === "n");
-    for (const [form] of nForms) {
-      const m = form.match(/^(le|la|les|l')\s+(.+)$/i);
-      if (m) questions.push({ word: w, form, article: m[1], noun: m[2] });
-    }
-  }
-  return questions;
-}
-
-export function getConjugationQuestions(words) {
-  const questions = [];
-  for (const w of words) {
-    if (!w.forms) continue;
-    const verbForms = w.forms.filter(([, t]) => VERB_FORM_TYPES.has(t));
-    for (const [form, type] of verbForms) {
-      questions.push({ word: w, form, type });
-    }
-  }
-  return questions;
-}
 
 export function getCurrentGrammarTopic() {
   const completed = loadGrammarProgress();

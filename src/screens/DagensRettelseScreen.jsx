@@ -9,7 +9,7 @@ import { langCode, langNameNo } from "../content.js";
 import { AutoPlayToggle, SpeakButton } from "../components/AudioControls.jsx";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import {
-  ExerciseFrame, Instruction, PromptCard, PromptText, Phonetic, EmptyState, AnswerInput, FeedbackBox, AnswerLine,
+  ExerciseFrame, PromptCard, PromptText, Phonetic, EmptyState, AnswerInput, FeedbackBox, AnswerLine,
   ResultScreen, SpeakableWord, GhostButton, useRetryOnce, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
 import { useFocusPrimary } from "./useFocusPrimary.js";

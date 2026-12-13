@@ -20,14 +20,6 @@ import { motionAllowed } from "../frame/effects.js";
 //   'bust' — head + shoulders + jacket, 100x140, the default placement
 //   'full' — full standing figure, 100x240, hero / onboarding / profile
 
-const EMOTIONS = [
-  'idle', 'happy', 'speaking', 'listening', 'thinking', 'reading',
-  'correct', 'wrong', 'proud', 'curious', 'waving', 'sleeping',
-  'amused', 'melancholic', 'encouraging', 'dignified',
-];
-
-const ACCESSORIES = ['pipe', 'espresso', 'book', 'pen', 'cigarette', 'baguette'];
-
 // Each persona declares its visual traits. hair/glasses/beard are looked up
 // in the part libraries below; older entries omit them and fall back to
 // gender defaults, so Henri/Simone render exactly as before.
@@ -531,5 +523,5 @@ export function TutorAnimated({ persona, emotion, accessory, crop, size, color, 
   );
 }
 
-export { Tutor, EMOTIONS, ACCESSORIES, PERSONAS, EXPR };
+export { Tutor, PERSONAS, EXPR };
 export default Tutor;

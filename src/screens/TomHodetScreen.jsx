@@ -4,7 +4,7 @@ import { langCode } from "../content.js";
 import { getActiveLang } from "../languages/index.js";
 import { getCatForWord, listCategories } from "../wordbank/categories.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { ExerciseFrame, Instruction, AnswerInput, FeedbackBox, ResultScreen, SpeakableWord, GhostButton, NotEnoughWords, instruction, BUTTON_TEXT, EXIT_TEXT, GAME_EXIT_TEXT } from "../components/frame/index.js";
+import { ExerciseFrame, AnswerInput, FeedbackBox, ResultScreen, SpeakableWord, GhostButton, NotEnoughWords, instruction, BUTTON_TEXT, EXIT_TEXT, GAME_EXIT_TEXT } from "../components/frame/index.js";
 
 export const MIN_WORDS = 5;
 const TITLE = "Tøm hodet";
