@@ -1,6 +1,8 @@
 import { motion } from "framer-motion";
+import { ReplayButton } from "./ConversationBubble.jsx";
+import { langCode } from "../content.js";
 
-export default function CorrectionCard({ correction }) {
+export default function CorrectionCard({ correction, canReplay }) {
   if (!correction) return null;
 
   return (
@@ -10,7 +12,7 @@ export default function CorrectionCard({ correction }) {
       exit={{ opacity: 0, y: -4 }}
       transition={{ type: "spring", stiffness: 400, damping: 32 }}
       style={{
-        background: "rgba(230,211,168,0.08)",
+        background: "var(--surface-solid)",
         border: "1px solid var(--border)",
         borderRadius: "var(--radius-md)",
         padding: "10px 14px",
@@ -20,43 +22,42 @@ export default function CorrectionCard({ correction }) {
       }}
     >
       <div style={{
-        fontSize: "var(--font-size-xs)",
-        color: "var(--cream-deep)",
+        fontSize: "0.8125rem",
+        color: "var(--text-subtle)",
         letterSpacing: 1.5,
         textTransform: "uppercase",
         marginBottom: 6,
-        opacity: 0.75,
         fontFamily: "var(--font-body)",
         fontWeight: "var(--font-weight-medium)",
       }}>
-        Petite correction
+        Liten rettelse
       </div>
 
-      <div style={{
-        fontSize: "var(--font-size-sm)",
+      <div lang={langCode} style={{
+        fontSize: "1.0625rem",
         fontFamily: "var(--font-body)",
-        lineHeight: "var(--line-height-normal)",
+        lineHeight: 1.6,
       }}>
         <span style={{ textDecoration: "line-through", color: "var(--text-subtle)", marginRight: 6 }}>
           {correction.original}
         </span>
-        <span style={{ color: "var(--accent)", fontWeight: "var(--font-weight-medium)" }}>
+        <span style={{ color: "var(--color-success)", fontWeight: "var(--font-weight-medium)" }}>
           → {correction.corrected}
         </span>
       </div>
 
       {correction.explanation && (
         <div style={{
-          fontSize: "var(--font-size-xs)",
-          color: "var(--text-subtle)",
+          fontSize: "0.9375rem",
+          color: "var(--text)",
           marginTop: 5,
-          lineHeight: "var(--line-height-relaxed)",
-          fontStyle: "italic",
+          lineHeight: 1.6,
           fontFamily: "var(--font-body)",
         }}>
           {correction.explanation}
         </div>
       )}
+      <ReplayButton text={correction.corrected} label="Hør rettet setning" disabled={!canReplay} />
     </motion.div>
   );
 }

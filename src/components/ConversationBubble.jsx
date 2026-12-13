@@ -1,6 +1,26 @@
 import { motion } from "framer-motion";
+import { speak, stop, isSpeakingText } from "../tts.js";
+import { langCode } from "../content.js";
 
-export default function ConversationBubble({ message }) {
+export function ReplayButton({ text, label, disabled }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => (isSpeakingText(text) ? stop() : speak(text, { rate: 0.75 }))}
+      style={{
+        minWidth: 44, minHeight: 44, marginTop: 4, padding: 0, fontSize: 20,
+        background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-md)",
+        cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.4 : 1,
+      }}
+    >
+      🔊
+    </button>
+  );
+}
+
+export default function ConversationBubble({ message, canReplay }) {
   const isUser = message.role === "user";
 
   return (
@@ -21,14 +41,14 @@ export default function ConversationBubble({ message }) {
         background: isUser ? "rgba(230,211,168,0.1)" : "var(--surface)",
         border: "1px solid var(--border)",
         boxShadow: isUser ? "none" : "var(--shadow-sm)",
-        fontSize: "var(--font-size-base)",
-        lineHeight: "var(--line-height-relaxed)",
+        fontSize: "1.0625rem",
+        lineHeight: 1.6,
         color: "var(--text)",
-        fontFamily: isUser ? "var(--font-body)" : "var(--font-display)",
-        fontStyle: isUser ? "normal" : "italic",
-      }}>
+        fontFamily: "var(--font-body)",
+      }} lang={langCode}>
         {message.content}
       </div>
+      {!isUser && <ReplayButton text={message.content} label="Hør svaret igjen" disabled={!canReplay} />}
     </motion.div>
   );
 }

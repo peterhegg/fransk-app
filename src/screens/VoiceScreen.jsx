@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useConversation } from "../hooks/useConversation.jsx";
 import { useLatest } from "../hooks/useLatest.js";
@@ -33,9 +33,20 @@ export default function VoiceScreen({ onBack, screen, showWords, onNav }) {
 
   const bottomRef = useRef(null);
 
+  // Replay must not be picked up by the mic or cut off the live reply.
+  const canReplay = status === "idle" || status === "error";
+
+  // The reply is already last in history when the correction arrives, and the
+  // hook clears it when the mic restarts, so keep a copy until the next reply.
+  const [kept, setKept] = useState(null);
+  if (currentCorrection && kept?.correction !== currentCorrection) {
+    setKept({ correction: currentCorrection, index: history.length - 2 });
+  }
+  if (kept && history.length === 0) setKept(null);
+
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [history, currentCorrection]);
+  }, [history, kept]);
 
   // Stop mic/TTS when navigating away mid-conversation — otherwise they keep
   // running detached from the unmounted screen.
@@ -113,13 +124,15 @@ export default function VoiceScreen({ onBack, screen, showWords, onNav }) {
               color: "var(--text-subtle)",
               fontSize: "var(--font-size-xs)",
               padding: "4px 10px",
+              minWidth: 44,
+              minHeight: 44,
               cursor: "pointer",
               fontFamily: "var(--font-body)",
             }}>
               Ny
             </button>
           ) : (
-            <div style={{ width: 32 }} />
+            <div style={{ width: 44 }} />
           )}
         </div>
       </div>
@@ -187,18 +200,17 @@ export default function VoiceScreen({ onBack, screen, showWords, onNav }) {
 
         <AnimatePresence initial={false}>
           {history.map((msg, i) => {
-            const isLastUser = msg.role === "user" && i === history.length - 1;
-            const showCorrection = isLastUser && currentCorrection;
+            const showCorrection = kept?.index === i && history.length <= i + 3;
             return (
               <motion.div
                 key={i}
                 layout
                 style={{ display: "flex", flexDirection: "column" }}
               >
-                <ConversationBubble message={msg} />
+                <ConversationBubble message={msg} canReplay={canReplay} />
                 <AnimatePresence>
                   {showCorrection && (
-                    <CorrectionCard correction={currentCorrection} />
+                    <CorrectionCard correction={kept.correction} canReplay={canReplay} />
                   )}
                 </AnimatePresence>
               </motion.div>
