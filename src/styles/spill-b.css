@@ -1,0 +1,96 @@
+/* Kryssord (games package B). Colours come from design tokens only.
+   Selected = --color-info (never --cream: it is red in light French mode, and red means wrong). */
+
+/* design-system.css sets overflow-x: hidden on html and body. That turns body into a scroll container
+   that never scrolls, and position: sticky then never pins. «clip» hides the overflow without that. */
+body:has(.kw-sticky) { overflow-x: clip; }
+
+/* Grid, status line, hint and answer field stay pinned while the hint list scrolls,
+   so the Android keyboard never covers the field. */
+.kw-sticky {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; flex-direction: column; gap: 10px;
+  margin: 0 -20px; padding: max(6px, env(safe-area-inset-top, 0px)) 20px 10px;
+  background: var(--bg);
+}
+
+.kw-board {
+  align-self: center; display: flex; flex-direction: column; gap: 2px; padding: 6px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
+}
+.kw-row { display: flex; gap: 2px; }
+.kw-cell, .kw-blocked { width: var(--kw); height: var(--kw); flex: none; }
+
+/* Blocked squares: empty, no border. */
+.kw-blocked { background: transparent; border: 0; }
+
+/* Open squares: clear border. */
+.kw-cell {
+  position: relative; display: flex; align-items: center; justify-content: center; padding: 0; cursor: pointer;
+  background-color: var(--surface-solid); color: var(--text);
+  border: 1.5px solid var(--text-muted); border-radius: 5px;
+  font-family: var(--font-body); font-weight: 700; font-size: calc(var(--kw) * 0.5); line-height: 1; text-transform: uppercase;
+}
+.kw-cell[data-selected="true"] {
+  background-image: linear-gradient(var(--color-info-bg), var(--color-info-bg));
+  border: 2px solid var(--color-info);
+}
+.kw-num {
+  position: absolute; top: 1px; left: 2px; font-size: 11px; font-weight: 600; line-height: 1;
+  color: var(--text-subtle); text-transform: none; pointer-events: none;
+}
+
+.kw-status {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  font-size: var(--ex-small-size); color: var(--text-subtle); font-variant-numeric: tabular-nums;
+}
+.kw-clue {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-width: 0;
+  font-size: var(--ex-instruction-size); line-height: 1.3; color: var(--text);
+}
+.kw-clue-text { min-width: 0; overflow-wrap: anywhere; }
+.kw-clue-len { flex: none; font-size: var(--ex-small-size); color: var(--text-subtle); }
+
+.kw-entry { display: flex; gap: 8px; align-items: stretch; }
+.kw-entry .ex-input { flex: 1; min-width: 0; width: auto; }
+.kw-next {
+  flex: none; width: var(--ex-touch); min-height: var(--ex-touch); padding: 0; cursor: pointer;
+  background: var(--surface-solid); color: var(--text); border: 1.5px solid var(--border);
+  border-radius: var(--radius-control); font-family: var(--font-body); font-size: 22px; line-height: 1;
+}
+
+.kw-new {
+  min-width: 64px; min-height: 44px; padding: 0 8px; cursor: pointer; white-space: nowrap;
+  background: none; border: none; color: var(--text-subtle); font-family: var(--font-body); font-size: var(--ex-small-size);
+}
+
+/* Hint list: the main tap surface. */
+.kw-clues { display: flex; flex-direction: column; gap: 16px; padding-bottom: 96px; }
+.kw-group { display: flex; flex-direction: column; gap: 8px; }
+.kw-group-title { margin: 0; font-size: var(--ex-small-size); font-weight: 700; color: var(--text-subtle); }
+.kw-hint {
+  width: 100%; min-height: var(--ex-touch); display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 14px; text-align: left; cursor: pointer;
+  background-color: var(--surface-solid); color: var(--text);
+  border: 1.5px solid var(--border); border-radius: var(--radius-control);
+  font-family: var(--font-body); font-size: var(--ex-body-size); line-height: 1.3;
+}
+.kw-hint[aria-pressed="true"] {
+  background-image: linear-gradient(var(--color-info-bg), var(--color-info-bg));
+  border-color: var(--color-info);
+}
+.kw-hint-num { font-weight: 700; color: var(--text-subtle); }
+.kw-hint-state { flex: none; font-size: var(--ex-small-size); color: var(--text-subtle); }
+.kw-hint-state[data-typed="true"] { color: var(--text); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+
+.kw-dock { width: 100%; display: flex; justify-content: center; }
+
+/* Result: the words that were wrong. */
+.kw-wrong { width: 100%; display: flex; flex-direction: column; gap: 10px; padding-bottom: 12px; }
+.kw-wrong-title { margin: 0; font-size: var(--ex-instruction-size); font-weight: 600; color: var(--text); }
+.kw-wrong-card {
+  display: flex; flex-direction: column; gap: 4px; padding: 12px 16px;
+  background: var(--fb-wrong-bg); border: 1.5px solid var(--fb-wrong-border); border-radius: var(--radius-card);
+}
+.kw-wrong-hint { display: flex; align-items: center; gap: 8px; color: var(--fb-wrong); font-weight: 700; font-size: var(--ex-body-size); }
+.kw-wrong-hint span { color: var(--text); }

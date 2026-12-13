@@ -1,440 +1,251 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { logDailyAnswer, logGameSession, loadUserProfile } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
+import { langCode, langNameNo } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { GameHeader, LoadingState, Dock, PrimaryButton, GhostButton } from "../components/GameUI.jsx";
 import AiFeedback from "../components/AiFeedback.jsx";
+import { Dock } from "../components/GameUI.jsx";
+import {
+  GameShell, ResultScreen, NotEnoughWords, Instruction, AnswerInput, AnswerLine, PrimaryButton, SpeakableWord,
+  FeedbackIcon, ExitConfirm, useBackHandler, useGameClock, useGameRecord, formatScore,
+  BUTTON_TEXT, EXIT_TEXT, FEEDBACK_TEXT, GAME_TEXT, RESULT_TEXT,
+} from "../components/frame/index.js";
+import {
+  MIN_WORDS, eligibleWords, makeCrossword, wordOrder, filledCount, anyTyped, isFilled, nextUnfilledId, stepId,
+  wordForCell, cellLetter, sanitizeTyped, checkAnswers, isPerfect, shownTyped, buildExplainPrompt, cellSizeFor,
+} from "./kryssordLogic.js";
+import { recordSubtitle } from "./spillALogic.js";
+import "../styles/spill-b.css";
 
-const GRID_SIZE = 15;
-
-// ── Crossword builder ────────────────────────────────────────────────────────
-
-function emptyGrid() {
-  return Array.from({ length: GRID_SIZE }, () =>
-    Array.from({ length: GRID_SIZE }, () => ({ letter: "", wordIds: [], black: true }))
-  );
-}
-
-function canPlace(grid, word, row, col, dir) {
-  const len = word.length;
-  if (dir === "across") {
-    if (col < 0 || col + len > GRID_SIZE || row < 0 || row >= GRID_SIZE) return false;
-  } else {
-    if (row < 0 || row + len > GRID_SIZE || col < 0 || col >= GRID_SIZE) return false;
-  }
-
-  for (let i = 0; i < len; i++) {
-    const r = dir === "across" ? row : row + i;
-    const c = dir === "across" ? col + i : col;
-    const cell = grid[r][c];
-
-    if (!cell.black) {
-      if (cell.letter !== word[i]) return false;
-    } else {
-      if (dir === "across") {
-        if (r > 0 && !grid[r - 1][c].black) return false;
-        if (r < GRID_SIZE - 1 && !grid[r + 1][c].black) return false;
-      } else {
-        if (c > 0 && !grid[r][c - 1].black) return false;
-        if (c < GRID_SIZE - 1 && !grid[r][c + 1].black) return false;
-      }
-    }
-  }
-
-  if (dir === "across") {
-    if (col > 0 && !grid[row][col - 1].black) return false;
-    if (col + len < GRID_SIZE && !grid[row][col + len].black) return false;
-  } else {
-    if (row > 0 && !grid[row - 1][col].black) return false;
-    if (row + len < GRID_SIZE && !grid[row + len][col].black) return false;
-  }
-  return true;
-}
-
-function placeWord(grid, wordEntry) {
-  const { fr, row, col, dir, id } = wordEntry;
-  for (let i = 0; i < fr.length; i++) {
-    const r = dir === "across" ? row : row + i;
-    const c = dir === "across" ? col + i : col;
-    grid[r][c] = { letter: fr[i], wordIds: [...(grid[r][c].wordIds || []), id], black: false };
-  }
-}
-
-function buildCrossword(candidates) {
-  if (!candidates.length) return null;
-  const grid = emptyGrid();
-  const placed = [];
-  let nextId = 0;
-
-  const first = candidates[0];
-  const startCol = Math.floor((GRID_SIZE - first.fr.length) / 2);
-  const startRow = Math.floor(GRID_SIZE / 2);
-  const firstEntry = { id: nextId++, fr: first.fr, no: first.no, row: startRow, col: startCol, dir: "across" };
-  placeWord(grid, firstEntry);
-  placed.push(firstEntry);
-
-  for (let k = 1; k < candidates.length && placed.length < 8; k++) {
-    const cand = candidates[k];
-    const word = cand.fr;
-    let foundEntry = null;
-
-    for (const p of placed) {
-      if (foundEntry) break;
-      const oppDir = p.dir === "across" ? "down" : "across";
-      for (let pi = 0; pi < p.fr.length; pi++) {
-        if (foundEntry) break;
-        for (let wi = 0; wi < word.length; wi++) {
-          if (word[wi] !== p.fr[pi]) continue;
-          let row, col;
-          if (p.dir === "across") { row = p.row - wi; col = p.col + pi; }
-          else { row = p.row + pi; col = p.col - wi; }
-          if (canPlace(grid, word, row, col, oppDir)) {
-            foundEntry = { id: nextId++, fr: word, no: cand.no, row, col, dir: oppDir };
-            break;
-          }
-        }
-      }
-    }
-    if (foundEntry) { placeWord(grid, foundEntry); placed.push(foundEntry); }
-  }
-
-  if (placed.length < 2) return null;
-
-  let minR = GRID_SIZE, maxR = 0, minC = GRID_SIZE, maxC = 0;
-  for (const p of placed) {
-    minR = Math.min(minR, p.row);
-    maxR = Math.max(maxR, p.dir === "across" ? p.row : p.row + p.fr.length - 1);
-    minC = Math.min(minC, p.col);
-    maxC = Math.max(maxC, p.dir === "across" ? p.col + p.fr.length - 1 : p.col);
-  }
-  minR = Math.max(0, minR - 1); minC = Math.max(0, minC - 1);
-  maxR = Math.min(GRID_SIZE - 1, maxR + 1); maxC = Math.min(GRID_SIZE - 1, maxC + 1);
-
-  const trimmed = grid.slice(minR, maxR + 1).map(row => row.slice(minC, maxC + 1));
-  const adjusted = placed.map(p => ({ ...p, row: p.row - minR, col: p.col - minC }));
-
-  // Number cells top-to-bottom, left-to-right
-  const numberedCells = [];
-  for (let r = 0; r < trimmed.length; r++) {
-    for (let c = 0; c < trimmed[0].length; c++) {
-      if (trimmed[r][c].black) continue;
-      const startsAcross = adjusted.some(p => p.dir === "across" && p.row === r && p.col === c);
-      const startsDown   = adjusted.some(p => p.dir === "down"   && p.row === r && p.col === c);
-      if (startsAcross || startsDown) numberedCells.push({ r, c });
-    }
-  }
-  const numberedWords = adjusted.map(p => {
-    const idx = numberedCells.findIndex(nc => nc.r === p.row && nc.c === p.col);
-    return { ...p, number: idx + 1 };
-  });
-
-  return { grid: trimmed, words: numberedWords };
-}
-
-const ARTICLE_RE_CW = {
-  fr:      /^(le |la |les |l'|un |une )/i,
-  "de-CH": /^(der |die |das |ein |eine )/i,
-};
-const WORD_CHAR_RE_CW = {
-  fr:      /^[a-záàâäéèêëíìîïóòôöúùûüç]+$/,
-  "de-CH": /^[a-zäöüß]+$/,
+// Local wording until the shared text file gets these (see the report of package B).
+const TEXT = {
+  instruction: "Trykk et hint og skriv ordet.",
+  filled: (n, total) => `${n} av ${total} ord fylt ut`,
+  letters: (n) => `${n} bokstaver`,
+  across: "→ Bortover",
+  down: "↓ Nedover",
+  newLabel: "Nytt ↺",
+  newAria: "Nytt kryssord",
+  newTitle: "Vil du lage et nytt kryssord?",
+  newBody: "Det du har skrevet blir ikke lagret.",
+  newLeave: "Nytt kryssord",
+  nextWord: "Neste ord",
+  perfect: "Perfekt!",
+  recordNote: "Tiden blir rekord bare når alle ordene er riktige.",
 };
 
-function pickWords(bankWords, langId) {
-  const articleRe = ARTICLE_RE_CW[langId] || ARTICLE_RE_CW.fr;
-  const wordCharRe = WORD_CHAR_RE_CW[langId] || WORD_CHAR_RE_CW.fr;
-  const candidates = bankWords
-    .map(w => {
-      const fr = (w.fr || "").replace(articleRe, "").trim().toLowerCase();
-      return { fr, no: w.no || "" };
-    })
-    .filter(w => w.fr.length >= 3 && w.fr.length <= 10 && !/\s/.test(w.fr) && wordCharRe.test(w.fr));
+// The visible area: the visual viewport shrinks when the on-screen keyboard opens.
+const readViewport = () => ({ width: window.innerWidth, height: window.visualViewport?.height ?? window.innerHeight });
 
-  const seen = new Set();
-  const unique = [];
-  for (const w of candidates.sort(() => Math.random() - 0.5)) {
-    if (!seen.has(w.fr)) { seen.add(w.fr); unique.push(w); }
-    if (unique.length >= 14) break;
-  }
-  return unique;
-}
-
-// ── Main component ────────────────────────────────────────────────────────────
-
-export default function KryssordScreen({ words, onBack, isOnline, screen, showWords, onNav, onGameComplete }) {
-  const langId = getActiveLang().id;
-  const [crossword, setCrossword] = useState(null);
-  const [typed, setTyped]         = useState({});   // wordId → string (what user typed so far)
-  const [selected, setSelected]   = useState(null); // wordId
-  const [phase, setPhase]         = useState("play");
-  const [results, setResults]     = useState({});
-  const [emptyBank, setEmptyBank] = useState(false);
-  const inputRef = useRef(null);
-
-  const generate = useCallback(() => {
-    const candidates = pickWords(words, langId);
-    if (candidates.length < 3) { setEmptyBank(true); return; }
-    let cw = buildCrossword(candidates);
-    if (!cw) cw = buildCrossword(pickWords(words, langId));
-    if (!cw) { setEmptyBank(true); return; }
-    setCrossword(cw);
-    setTyped({});
-    setSelected(null);
-    setPhase("play");
-    setResults({});
-    setEmptyBank(false);
-  }, [words, langId]);
-
-  useEffect(() => { generate(); }, [generate]);
-
-  // Focus input when word is selected
+function useViewport() {
+  const [viewport, setViewport] = useState(readViewport);
   useEffect(() => {
-    if (selected !== null) setTimeout(() => inputRef.current?.focus(), 80);
-  }, [selected]);
+    const onResize = () => setViewport(readViewport());
+    window.addEventListener("resize", onResize);
+    window.visualViewport?.addEventListener("resize", onResize);
+    return () => {
+      window.removeEventListener("resize", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
+    };
+  }, []);
+  return viewport;
+}
 
-  const selectWord = (wordId) => {
-    if (phase === "checked") return;
-    setSelected(wordId === selected ? null : wordId);
+function KryssordRound({ board, lang, shell, onFinish, onNew }) {
+  const { cw } = board;
+  const order = useMemo(() => wordOrder(cw.words), [cw]);
+  const across = order.filter(w => w.dir === "across");
+  const down = order.filter(w => w.dir === "down");
+  const starts = useMemo(() => Object.fromEntries(cw.words.map(w => [`${w.row},${w.col}`, w.number])), [cw]);
+  const [typed, setTyped] = useState({});
+  const [selected, setSelected] = useState(order[0].id);
+  const [seconds, setSeconds] = useState(0);
+  const [askNew, setAskNew] = useState(false);
+  const inputRef = useRef(null);
+  const blockRef = useRef(null);
+  const viewport = useViewport();
+
+  useGameClock(() => setSeconds(s => s + 1));
+  useBackHandler(() => { setAskNew(false); return true; }, askNew);
+  useEffect(() => { if (inputRef.current) inputRef.current.enterKeyHint = "next"; }, []);
+
+  const total = cw.words.length;
+  const filled = filledCount(cw.words, typed);
+  const current = cw.words.find(w => w.id === selected);
+  const size = cellSizeFor(cw.cols, cw.rows, viewport.width, viewport.height);
+  const clock = formatScore(seconds, "seconds");
+  // Same test as the bottom menu: a keyboard is open when the visible height is small. The check button waits then.
+  const keyboardOpen = viewport.height < window.screen.height * 0.75;
+
+  // Picks a word, opens the keyboard (inside the tap, so Android shows it) and brings the grid and field to the top.
+  const pick = (id) => {
+    setSelected(id);
+    inputRef.current?.focus({ preventScroll: true });
+    blockRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
   };
-
-  const checkAnswers = () => {
-    if (!crossword) return;
-    const res = {};
-    let correctCount = 0;
-    for (const w of crossword.words) {
-      const t = (typed[w.id] || "").toLowerCase().trim();
-      const ok = t === w.fr;
-      res[w.id] = ok ? "correct" : "wrong";
-      if (ok) correctCount++;
-    }
-    setResults(res);
-    setPhase("checked");
-    setSelected(null);
-    logGameSession(crossword.words.length);
-    for (let i = 0; i < correctCount; i++) logDailyAnswer("vocab");
-    if (onGameComplete) onGameComplete();
+  const onType = (value) => setTyped(prev => ({ ...prev, [selected]: sanitizeTyped(value, lang, current.fr.length) }));
+  // Enter: on to the next word that is not filled; when everything is filled, close the keyboard.
+  const advance = () => {
+    const next = nextUnfilledId(order, typed, selected);
+    if (next != null) setSelected(next);
+    else if (filled === total) inputRef.current?.blur();
   };
+  const stepNext = () => {
+    setSelected(stepId(order, selected, 1));
+    inputRef.current?.focus({ preventScroll: true });
+  };
+  const requestNew = () => (anyTyped(typed) ? setAskNew(true) : onNew());
+  const check = () => onFinish({ ...checkAnswers(cw.words, typed), seconds: Math.max(1, seconds) });
 
-  const selectedWord = crossword?.words.find(w => w.id === selected);
-  const across = crossword?.words.filter(w => w.dir === "across").sort((a, b) => a.number - b.number) || [];
-  const down   = crossword?.words.filter(w => w.dir === "down").sort((a, b) => a.number - b.number) || [];
-  const allCorrect = phase === "checked" && crossword?.words.every(w => results[w.id] === "correct");
-
-  const nav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
-
-  if (emptyBank) return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32 }}>
-      <div style={{ fontSize: 52 }}>📚</div>
-      <div style={{ fontFamily: "var(--font-display)", fontSize: 20, color: "var(--text)", textAlign: "center" }}>Trenger flere ord</div>
-      <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center", lineHeight: 1.7 }}>Legg til minst 8–10 ord i ordbanken<br />for å spille Kryssord.</div>
-      <GhostButton onClick={onBack} style={{ marginTop: 8 }}>← Tilbake</GhostButton>
-      {nav}
-    </div>
-  );
-
-  if (!crossword) return <LoadingState label="Bygger kryssordet…" bottomNav={nav} />;
-
-  const { grid, words: cwWords } = crossword;
-  const cols = grid[0]?.length || 1;
-  const cellSize = Math.min(36, Math.floor((Math.min(window.innerWidth, 500) - 48) / cols));
+  const hintRow = (w) => {
+    const t = typed[w.id] || "";
+    return (
+      <button key={w.id} type="button" className="kw-hint ex-btn press" aria-pressed={w.id === selected} data-word-id={w.id} onClick={() => pick(w.id)}>
+        <span><span className="kw-hint-num">{w.number}.</span> {w.hint}</span>
+        <span className="kw-hint-state" data-typed={t ? "true" : "false"} lang={t ? langCode : undefined}>
+          {t ? (isFilled(w, typed) ? t : `${t}…`) : TEXT.letters(w.fr.length)}
+        </span>
+      </button>
+    );
+  };
 
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
+    <GameShell {...shell} progress={{ done: filled, total }} answered={anyTyped(typed) ? 1 : 0}
+      right={<button type="button" className="kw-new ex-btn press" onClick={requestNew} aria-label={TEXT.newAria}>{TEXT.newLabel}</button>}>
+      <Instruction>{TEXT.instruction}</Instruction>
 
-      <GameHeader
-        onBack={onBack}
-        backLabel="Tilbake"
-        title={allCorrect ? "🎉 Perfekt!" : "Kryssord"}
-        right={
-          <button onClick={generate} className="press" style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)", padding: "4px 0" }}>
-            Nytt ↺
-          </button>
-        }
-      />
-
-      {/* Grid */}
-      <div style={{ display: "flex", justifyContent: "center", padding: "6px 22px 10px", overflowX: "auto" }}>
-        <div style={{ display: "inline-flex", flexDirection: "column", gap: 2, border: "1px solid var(--border)", borderRadius: 10, padding: 6, background: "var(--surface)" }}>
-          {grid.map((row, r) => (
-            <div key={r} style={{ display: "flex", gap: 2 }}>
+      <div className="kw-sticky" ref={blockRef}>
+        <div className="kw-board" style={{ "--kw": `${size}px` }} role="group" aria-label="Kryssord">
+          {cw.grid.map((row, r) => (
+            <div className="kw-row" key={r}>
               {row.map((cell, c) => {
-                if (cell.black) return (
-                  <div key={c} style={{ width: cellSize, height: cellSize, background: "var(--bg)", borderRadius: 3 }} />
-                );
-
-                // Which words contain this cell?
-                const cellWords = cwWords.filter(w => {
-                  if (w.dir === "across") return w.row === r && c >= w.col && c < w.col + w.fr.length;
-                  return w.col === c && r >= w.row && r < w.row + w.fr.length;
-                });
-                const isSelected = cellWords.some(w => w.id === selected);
-                const wordNumber = cwWords.find(w => w.row === r && w.col === c)?.number;
-
-                // Get the typed letter for this cell position
-                let displayLetter = "";
-                for (const w of cellWords) {
-                  const idx = w.dir === "across" ? c - w.col : r - w.row;
-                  const t = typed[w.id] || "";
-                  if (t[idx]) { displayLetter = t[idx]; break; }
-                }
-
-                // Correct letter (for checked phase)
-                const letterFromGrid = cell.letter;
-
-                let bg = "var(--bg)";
-                let borderColor = "var(--border)";
-                if (isSelected) { bg = "rgba(230,211,168,0.22)"; borderColor = "var(--cream)"; }
-                if (phase === "checked") {
-                  const wCorrect = cellWords.some(w => results[w.id] === "correct");
-                  const wWrong   = cellWords.some(w => results[w.id] === "wrong");
-                  if (wWrong) { bg = "var(--color-error-bg)"; borderColor = "var(--color-error-bg)"; }
-                  if (wCorrect && !wWrong) { bg = "var(--color-success-bg)"; borderColor = "var(--color-success-bg)"; }
-                }
-
-                const shownLetter = phase === "checked" ? letterFromGrid : displayLetter;
-
+                if (!cell) return <div key={c} className="kw-blocked" aria-hidden="true" />;
+                const letter = cellLetter(cell, r, c, cw.words, typed, selected);
+                const number = starts[`${r},${c}`];
                 return (
-                  <button
-                    key={c}
-                    onClick={() => {
-                      if (phase === "checked") return;
-                      const ids = cellWords.map(w => w.id);
-                      if (ids.length === 0) return;
-                      if (ids.includes(selected)) {
-                        const cur = ids.indexOf(selected);
-                        setSelected(ids[(cur + 1) % ids.length]);
-                      } else {
-                        setSelected(ids[0]);
-                      }
-                    }}
-                    style={{
-                      width: cellSize, height: cellSize,
-                      background: bg, border: `1.5px solid ${borderColor}`,
-                      borderRadius: 4, padding: 0, cursor: "pointer",
-                      position: "relative", display: "flex", alignItems: "center", justifyContent: "center",
-                    }}
-                  >
-                    {wordNumber && (
-                      <span style={{ position: "absolute", top: 1, left: 2, fontSize: 7, color: "var(--text-subtle)", lineHeight: 1, fontFamily: "var(--font-body)", fontWeight: 600 }}>{wordNumber}</span>
-                    )}
-                    <span style={{ fontSize: cellSize * 0.46, color: phase === "checked" ? "var(--text)" : isSelected ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", fontWeight: 600, textTransform: "uppercase", lineHeight: 1 }}>
-                      {shownLetter}
-                    </span>
+                  <button key={c} type="button" className="kw-cell ex-btn" data-selected={cell.wordIds.includes(selected)}
+                    aria-label={`Rute ${r + 1}, ${c + 1}${letter ? `: ${letter}` : ""}`}
+                    onClick={() => pick(wordForCell(cell, selected))}>
+                    {number && <span className="kw-num" aria-hidden="true">{number}</span>}
+                    <span lang={langCode}>{letter}</span>
                   </button>
                 );
               })}
             </div>
           ))}
         </div>
-      </div>
 
-      {/* Input panel — shows when a word is selected */}
-      {selected !== null && phase === "play" && selectedWord && (
-        <div style={{ margin: "0 20px 10px", background: "var(--surface)", borderRadius: 16, padding: "14px 16px", border: "1px solid var(--cream)" }}>
-          <div style={{ fontSize: 12, color: "var(--cream)", fontFamily: "var(--font-body)", fontWeight: 700, marginBottom: 8 }}>
-            {selectedWord.number}{selectedWord.dir === "across" ? " →" : " ↓"} · {selectedWord.no} · {selectedWord.fr.length} bokstaver
-          </div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <input
-              ref={inputRef}
-              value={typed[selected] || ""}
-              onChange={e => {
-                const val = e.target.value.toLowerCase().replace(/[^a-záàâäéèêëíìîïóòôöúùûüç]/g, "");
-                const clamped = val.slice(0, selectedWord.fr.length);
-                setTyped(prev => ({ ...prev, [selected]: clamped }));
-              }}
-              onKeyDown={e => {
-                if (e.key === "Enter") {
-                  // Move to next unfilled word
-                  const all = [...across, ...down];
-                  const curIdx = all.findIndex(w => w.id === selected);
-                  const next = all[(curIdx + 1) % all.length];
-                  setSelected(next?.id ?? null);
-                }
-              }}
-              placeholder={`Skriv på ${getActiveLang().label.toLowerCase()}…`}
-              style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, padding: "11px 14px", fontSize: 15, color: "var(--text)", fontFamily: "var(--font-body)", outline: "none" }}
-              autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
-            />
-            <button
-              onClick={() => {
-                // Move to next word on →
-                const all = [...across, ...down];
-                const curIdx = all.findIndex(w => w.id === selected);
-                setSelected(all[(curIdx + 1) % all.length]?.id ?? null);
-              }}
-              style={{ padding: "11px 14px", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, fontSize: 16, cursor: "pointer", color: "var(--text-subtle)" }}
-            >→</button>
-          </div>
+        <div className="kw-status">
+          <span data-progress>{TEXT.filled(filled, total)}</span>
+          <span aria-label={`Tid ${clock}`}>{clock}</span>
         </div>
-      )}
-
-      {/* Clue lists */}
-      <div style={{ flex: 1, overflowY: "auto", padding: "0 20px 200px", display: "flex", flexDirection: "column", gap: 14 }}>
-        {[["→ Bortover", across], ["↓ Nedover", down]].map(([label, list]) => (
-          <div key={label}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: "var(--text-subtle)", letterSpacing: 1, textTransform: "uppercase", fontFamily: "var(--font-body)", marginBottom: 6 }}>{label}</div>
-            <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
-              {list.map(w => {
-                const isSel = w.id === selected;
-                const res = results[w.id];
-                const userTyped = typed[w.id] || "";
-                return (
-                  <button
-                    key={w.id}
-                    onClick={() => selectWord(w.id)}
-                    style={{
-                      textAlign: "left",
-                      background: isSel ? "rgba(230,211,168,0.1)" : "var(--surface)",
-                      border: `1px solid ${isSel ? "var(--cream)" : res === "correct" ? "var(--color-success-bg)" : res === "wrong" ? "var(--color-error-bg)" : "var(--border)"}`,
-                      borderRadius: 12, padding: "10px 14px", cursor: "pointer",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <span>
-                        <span style={{ fontSize: 12, fontWeight: 700, color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>{w.number}. </span>
-                        <span style={{ fontSize: 14, color: "var(--text)", fontFamily: "var(--font-body)" }}>{w.no}</span>
-                      </span>
-                      <span style={{ fontSize: 12, fontFamily: "var(--font-body)", color: res === "correct" ? "var(--color-success)" : res === "wrong" ? "var(--color-error)" : "var(--text-subtle)" }}>
-                        {res === "correct" ? `✓ ${w.fr}` : res === "wrong" ? `✗ (${w.fr})` : userTyped ? `"${userTyped}"` : `${w.fr.length} bokst.`}
-                      </span>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-
-        {phase === "checked" && !allCorrect && (
-          <AiFeedback
-            isOnline={isOnline}
-            resetKey={crossword?.words.map(w => w.id).join("-")}
-            style={{ maxWidth: "100%" }}
-            buildPrompt={() => {
-              const wrongList = crossword.words
-                .filter(w => results[w.id] === "wrong")
-                .map(w => `riktig "${w.fr}" (${w.no}) — eleven skrev "${typed[w.id] || "—"}"`)
-                .join("; ");
-              const lvl = loadUserProfile().level || "A1/A2";
-              return `Norsk ${lvl}-elev løste et fransk kryssord og stavet noen ord feil.\nFeil: ${wrongList}\n\nForklar på norsk (2-3 korte setninger) SPESIFIKT hva som er galt med stavingen for akkurat disse ordene. Gi én huskeregel for å huske riktig staving.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`;
-            }}
-          />
-        )}
+        <div className="kw-clue" data-clue>
+          <span className="kw-clue-text"><strong>{current.number}{current.dir === "across" ? " →" : " ↓"}</strong> {current.hint}</span>
+          <span className="kw-clue-len">{TEXT.letters(current.fr.length)}</span>
+        </div>
+        <div className="kw-entry">
+          <AnswerInput value={typed[selected] || ""} onChange={onType} onSubmit={advance} inputRef={inputRef} autoFocus={false}
+            placeholder={`Skriv på ${langNameNo}…`} label={`Ord ${current.number}`} lang={langCode} />
+          <button type="button" className="kw-next ex-btn press" aria-label={TEXT.nextWord}
+            onMouseDown={e => e.preventDefault()} onClick={stepNext}>→</button>
+        </div>
       </div>
 
-      <Dock>
-        {phase === "play" ? (
-          <PrimaryButton onClick={checkAnswers} style={{ flex: 1 }}>Sjekk svar</PrimaryButton>
-        ) : (
-          <>
-            <PrimaryButton onClick={generate} style={{ flex: 1 }}>Nytt kryssord</PrimaryButton>
-            <GhostButton onClick={onBack} style={{ flex: 1 }}>Tilbake</GhostButton>
-          </>
-        )}
-      </Dock>
+      <div className="kw-clues">
+        {[[TEXT.across, across], [TEXT.down, down]].map(([label, list]) => list.length > 0 && (
+          <section className="kw-group" key={label}>
+            <h2 className="kw-group-title">{label}</h2>
+            {list.map(hintRow)}
+          </section>
+        ))}
+      </div>
 
-      {nav}
-    </div>
+      {anyTyped(typed) && !keyboardOpen && (
+        <Dock>
+          <div className="kw-dock">
+            <PrimaryButton onClick={check}>{BUTTON_TEXT.check}</PrimaryButton>
+          </div>
+        </Dock>
+      )}
+      {askNew && (
+        <ExitConfirm title={TEXT.newTitle} body={TEXT.newBody} stayLabel={EXIT_TEXT.stay} leaveLabel={TEXT.newLeave}
+          onStay={() => setAskNew(false)} onLeave={() => { setAskNew(false); onNew(); }} />
+      )}
+    </GameShell>
   );
+}
+
+function WrongWords({ wrongWords, speak }) {
+  return (
+    <section className="kw-wrong" data-wrong-words>
+      <h2 className="kw-wrong-title">{RESULT_TEXT.wrongWords}</h2>
+      {wrongWords.map(({ word, typed }) => (
+        <div className="kw-wrong-card" key={word.fr} data-wrong>
+          <div className="kw-wrong-hint"><FeedbackIcon kind="wrong" size={20} /><span>{word.hint}</span></div>
+          <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{shownTyped(word, typed) || "–"}</AnswerLine>
+          <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong lang={langCode}>
+            <SpeakableWord text={word.shown} speak={speak}>{word.shown}</SpeakableWord>
+          </AnswerLine>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+export default function KryssordScreen({ words, onBack, isOnline, speak, screen, showWords, onNav, onGameComplete }) {
+  const lang = getActiveLang();
+  const g = useGameRecord("kryssord", { better: "lower", startPhase: "play" });
+  const eligible = eligibleWords(words, lang);
+  const [board, setBoard] = useState(() => ({ id: 0, cw: makeCrossword(eligible) }));
+  const [stats, setStats] = useState(null);
+  // Each new view starts at the top (the round was scrolled to the hint list).
+  useEffect(() => { window.scrollTo?.(0, 0); }, [stats]);
+
+  const bottomNav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
+  const shell = { title: "Kryssord", icon: "🔤", onBack, bottomNav };
+  const regenerate = () => setBoard(b => ({ id: b.id + 1, cw: makeCrossword(eligibleWords(words, lang)) }));
+
+  const finishRound = (res) => {
+    logGameSession(res.total);
+    for (let i = 0; i < res.correct; i++) logDailyAnswer("vocab");
+    onGameComplete?.();
+    setStats(res);
+    if (isPerfect(res)) g.finish(res.seconds);   // the time is a record only when every word is right
+  };
+  const again = () => { setStats(null); regenerate(); g.again(); };
+
+  if (!board.cw) {
+    // Fewer usable words than the game needs, or words that never cross (then one more word helps).
+    const need = eligible.length < MIN_WORDS ? MIN_WORDS : eligible.length + 1;
+    return (
+      <GameShell {...shell} key="empty" confirmExit={false}>
+        <NotEnoughWords have={eligible.length} need={need} onBack={onBack} />
+      </GameShell>
+    );
+  }
+
+  if (stats) {
+    const perfect = isPerfect(stats);
+    return (
+      <GameShell {...shell} key="result" confirmExit={false}>
+        <ResultScreen icon={perfect ? "🎉" : "🎯"} title={perfect ? TEXT.perfect : undefined} unit="seconds"
+          record={perfect ? g.result ?? undefined : { isRecord: false, previous: g.record }}
+          subtitle={perfect ? recordSubtitle(g.result, "seconds") : TEXT.recordNote}
+          stats={[
+            { label: RESULT_TEXT.correct, value: stats.correct, tone: "success" },
+            { label: RESULT_TEXT.wrong, value: stats.wrong, tone: "error" },
+            { label: GAME_TEXT.time, value: formatScore(stats.seconds, "seconds"), tone: "neutral" },
+          ]}
+          primary={{ label: BUTTON_TEXT.playAgain, onClick: again }}
+          secondary={{ label: GAME_TEXT.home, onClick: () => onNav("home") }} />
+        {!perfect && <WrongWords wrongWords={stats.wrongWords} speak={speak} />}
+        {!perfect && (
+          <AiFeedback isOnline={isOnline} resetKey={board.id} style={{ maxWidth: "100%", minHeight: 44, fontSize: "var(--ex-small-size)", padding: "10px 16px" }}
+            buildPrompt={() => buildExplainPrompt({ lang, level: loadUserProfile().level || "A1/A2", wrongWords: stats.wrongWords })} />
+        )}
+      </GameShell>
+    );
+  }
+
+  return <KryssordRound key={`${g.round}-${board.id}`} board={board} lang={lang} shell={shell} onFinish={finishRound} onNew={regenerate} />;
 }
