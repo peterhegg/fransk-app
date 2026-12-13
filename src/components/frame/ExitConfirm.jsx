@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
 import { EXIT_TEXT } from "./instructions.js";
+import { useExitDialogMounted } from "./chrome.js";
 
 // Language-neutral "leave?" dialog. Focus starts on the safe choice; Escape stays.
 export default function ExitConfirm({ title = EXIT_TEXT.title, body = EXIT_TEXT.body, stayLabel = EXIT_TEXT.stay, leaveLabel = EXIT_TEXT.leave, icon = null, onStay, onLeave }) {
+  useExitDialogMounted();
   const stayRef = useRef(null);
   useEffect(() => {
     stayRef.current?.focus();

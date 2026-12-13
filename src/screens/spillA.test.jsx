@@ -1,0 +1,291 @@
+import React, { act } from "react";
+import { createRoot } from "react-dom/client";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+
+globalThis.React = React;
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+vi.mock("../tts.js", () => ({
+  speak: vi.fn(), stop: vi.fn(), isSpeakingText: () => false,
+  isSpeaking: () => false, subscribeSpeaking: () => () => {},
+  LISTENING_SPEEDS: [],
+}));
+
+const { default: MemoryMatchScreen } = await import("./MemoryMatchScreen.jsx");
+const { default: TidspressScreen } = await import("./TidspressScreen.jsx");
+const { loadRecord } = await import("../components/frame/gameRecord.js");
+
+const BANK = [
+  ["le chat", "katten / hannkatten"], ["la maison", "huset"], ["le pain", "brødet"], ["l'eau", "vannet"],
+  ["le livre", "boken"], ["la table", "bordet"], ["la rue", "gata"], ["le vin", "vinen"], ["la clé", "nøkkelen"], ["le train", "toget"],
+].map(([fr, no], i) => ({ id: i + 1, fr, no, points: 0 }));
+const noOf = (text) => BANK.find(w => w.no.split("/")[0].trim() === text);
+
+let root, container, onBack, onNav, speak;
+beforeEach(() => {
+  localStorage.clear();
+  vi.useFakeTimers();
+  onBack = vi.fn(); onNav = vi.fn(); speak = vi.fn();
+  container = document.createElement("div");
+  document.body.appendChild(container);
+  root = createRoot(container);
+});
+afterEach(() => { act(() => root.unmount()); container.remove(); vi.useRealTimers(); });
+
+const render = (el) => act(() => root.render(el));
+const tick = (ms) => act(() => { vi.advanceTimersByTime(ms); });
+const button = (label) => [...container.querySelectorAll("button")].find(b => b.textContent.includes(label));
+const click = (el) => act(() => el.click());
+const cards = () => [...container.querySelectorAll("button[data-pair]")];
+const states = () => cards().map(c => c.dataset.state);
+const memory = (words) => render(<MemoryMatchScreen words={words} onBack={onBack} speak={speak} onNav={onNav} />);
+const tidspress = (words) => render(<TidspressScreen words={words} onBack={onBack} speak={speak} onNav={onNav} />);
+
+describe("Memory", () => {
+  it("under 4 pairs shows the message, no board and no clock", () => {
+    memory(BANK.slice(0, 3));
+    expect(container.textContent).toContain("Du trenger minst 4 ord for å spille. Nå har du 3.");
+    expect(cards()).toHaveLength(0);
+    expect(container.querySelector("[role=progressbar]")).toBeNull();
+    click(button("Tilbake"));
+    expect(onBack).toHaveBeenCalled();
+  });
+
+  it("empty bank says so", () => {
+    memory([]);
+    expect(container.textContent).toContain("Du har ingen ord her ennå.");
+    expect(cards()).toHaveLength(0);
+  });
+
+  it("makes 16 face-down cards for 8 pairs, with the standard instruction", () => {
+    memory(BANK);
+    expect(cards()).toHaveLength(16);
+    expect(new Set(states())).toEqual(new Set(["back"]));
+    expect(container.textContent).toContain("Finn ordene som hører sammen.");
+  });
+
+  it("a wrong pair turns red with a cross, then flips back after 0.9 s", () => {
+    memory(BANK);
+    const [a, b] = [cards()[0], cards().find(c => c.dataset.pair !== cards()[0].dataset.pair)];
+    click(a); click(b);
+    expect(a.dataset.state).toBe("wrong");
+    expect(b.dataset.state).toBe("wrong");
+    expect(a.querySelector("svg")).toBeTruthy();
+    tick(850);
+    expect(a.dataset.state).toBe("wrong");
+    tick(100);
+    expect(a.dataset.state).toBe("back");
+    expect(b.dataset.state).toBe("back");
+  });
+
+  it("cards are locked while a wrong pair is shown", () => {
+    memory(BANK);
+    const pair0 = cards().filter(c => c.dataset.pair === "0");
+    const pair1 = cards().filter(c => c.dataset.pair === "1");
+    click(pair0[0]); click(pair1[0]);
+    click(pair0[1]);
+    expect(pair0[1].dataset.state).toBe("back");
+  });
+
+  it("a right pair turns green with a check and stays", () => {
+    memory(BANK);
+    const pair = cards().filter(c => c.dataset.pair === "3");
+    click(pair[0]); click(pair[1]);
+    expect(pair.map(c => c.dataset.state)).toEqual(["correct", "correct"]);
+    expect(pair[0].querySelector("svg")).toBeTruthy();
+    tick(2000);
+    expect(pair.map(c => c.dataset.state)).toEqual(["correct", "correct"]);
+    // matched cards ignore more taps
+    click(pair[0]);
+    expect(pair[0].dataset.state).toBe("correct");
+  });
+
+  it("shows the first meaning only", () => {
+    memory([{ id: 1, fr: "porter", no: "å bære / å ha på seg" }, ...BANK.slice(1, 8)]);
+    const text = [...Array(8).keys()].flatMap(p => cards().filter(c => c.dataset.pair === String(p)).map(c => (click(c), c.getAttribute("aria-label")))).join("|");
+    expect(text).toContain("å bære");
+    expect(text).not.toContain("å ha på seg");
+    expect(text).not.toContain("/");
+  });
+
+  it("speaks only foreign cards", () => {
+    memory(BANK);
+    const toggles = cards().filter(c => c.dataset.pair === "0");
+    const seen = [];
+    for (const c of toggles) { click(c); seen.push(c.querySelector("[lang]").getAttribute("lang")); }
+    expect(seen.sort()).toEqual(["fr", "nb"]);
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak.mock.calls[0][1]).toBe(0.8);
+  });
+
+  it("finishing all pairs shows the result and saves the time as record", () => {
+    memory(BANK);
+    tick(3000);
+    for (let p = 0; p < 8; p++) {
+      const pair = cards().filter(c => c.dataset.pair === String(p));
+      click(pair[0]); click(pair[1]);
+    }
+    tick(1000);
+    expect(container.textContent).toContain("Fullført!");
+    expect(container.textContent).toContain("Ny rekord!");
+    const rec = loadRecord("memory");
+    expect(rec.score).toBeGreaterThanOrEqual(3);
+    expect(rec.score).toBeLessThanOrEqual(4);
+    click(button("Hjem"));
+    expect(onNav).toHaveBeenCalledWith("home");
+  });
+
+  it("a slower second round is not a record and shows the old one", () => {
+    localStorage.setItem("fransk-game-record-memory", JSON.stringify({ score: 1, at: 1 }));
+    memory(BANK);
+    tick(5000);
+    for (let p = 0; p < 8; p++) {
+      const pair = cards().filter(c => c.dataset.pair === String(p));
+      click(pair[0]); click(pair[1]);
+    }
+    tick(1000);
+    expect(container.textContent).not.toContain("Ny rekord!");
+    expect(container.textContent).toContain("Rekord: 0:01");
+    expect(loadRecord("memory").score).toBe(1);
+  });
+
+  it("phone back or Tilbake asks once the round has begun", () => {
+    memory(BANK);
+    click(button("Tilbake"));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    onBack.mockClear();
+    click(cards()[0]);
+    click(button("Tilbake"));
+    expect(container.textContent).toContain("Runden blir ikke lagret.");
+    expect(onBack).not.toHaveBeenCalled();
+  });
+});
+
+describe("Tidspress", () => {
+  const options = () => [...container.querySelectorAll("button[data-state]")];
+  const question = () => container.querySelector("[data-prompt]").textContent;
+  const right = () => options().find(o => noOf(question()).fr === o.textContent.trim());
+  const wrong = () => options().find(o => noOf(question()).fr !== o.textContent.trim());
+
+  it("under 8 words shows the message, no clock", () => {
+    tidspress(BANK.slice(0, 7));
+    expect(container.textContent).toContain("Du trenger minst 8 ord for å spille. Nå har du 7.");
+    expect(button("Start")).toBeUndefined();
+    expect(container.querySelector("[role=progressbar]")).toBeNull();
+  });
+
+  it("start screen: instruction, bonus rule, and the old record moved from the old key", () => {
+    localStorage.setItem("fransk-tidspress-highscore", "350");
+    tidspress(BANK);
+    expect(container.textContent).toContain("Velg riktig ord på fransk før tiden går ut.");
+    expect(container.textContent).toContain("5 riktige på rad gir 1,5× poeng.");
+    expect(container.textContent).toContain("Rekord: 350");
+    expect(localStorage.getItem("fransk-tidspress-highscore")).toBe("350");
+  });
+
+  it("a wrong answer: picked is red with a cross, the right one green for 1 s", () => {
+    tidspress(BANK);
+    click(button("Start"));
+    const q = question();
+    const w = wrong(), r = right();
+    click(w);
+    expect(w.dataset.state).toBe("wrong");
+    expect(r.dataset.state).toBe("correct");
+    expect(w.querySelector("svg")).toBeTruthy();
+    expect(r.querySelector("svg")).toBeTruthy();
+    expect(speak).not.toHaveBeenCalled();
+    tick(900);
+    expect(question()).toBe(q);
+    tick(150);
+    expect(question()).not.toBe(q);
+  });
+
+  it("a right answer moves on after 0.4 s and scores 10", () => {
+    tidspress(BANK);
+    click(button("Start"));
+    const q = question();
+    const r = right();
+    click(r);
+    expect(r.dataset.state).toBe("correct");
+    tick(450);
+    expect(question()).not.toBe(q);
+    expect(container.textContent).toContain("10");
+    expect(container.textContent).toContain("1 svar");
+  });
+
+  it("ignores taps while the answer is shown", () => {
+    tidspress(BANK);
+    click(button("Start"));
+    click(wrong());
+    click(right());
+    expect(container.textContent).toContain("1 svar");
+  });
+
+  it("time is up: result, record saved, then «Forrige rekord» only for a real record", () => {
+    localStorage.setItem("fransk-game-record-tidspress", JSON.stringify({ score: 10, at: 1 }));
+    tidspress(BANK);
+    click(button("Start"));
+    for (let i = 0; i < 3; i++) { click(right()); tick(450); }
+    tick(60000);
+    expect(container.textContent).toContain("Tid ute!");
+    expect(container.textContent).toContain("Ny rekord!");
+    expect(container.textContent).toContain("Forrige rekord: 10 → 30");
+    expect(loadRecord("tidspress").score).toBe(30);
+  });
+
+  it("the same score is no record and has no old → new line", () => {
+    localStorage.setItem("fransk-tidspress-highscore", "20");
+    tidspress(BANK);
+    click(button("Start"));
+    for (let i = 0; i < 2; i++) { click(right()); tick(450); }
+    tick(60000);
+    expect(container.textContent).not.toContain("Ny rekord!");
+    expect(container.textContent).not.toContain("→");
+    expect(container.textContent).toContain("Rekord: 20");
+  });
+
+  it("the clock turns red for the last 10 seconds", () => {
+    tidspress(BANK);
+    click(button("Start"));
+    const clock = () => container.querySelector('[aria-label$="sekunder igjen"]');
+    tick(49000);
+    expect(clock().textContent).toBe("11");
+    expect(clock().style.color).toBe("var(--text)");
+    tick(1000);
+    expect(clock().textContent).toBe("10");
+    expect(clock().style.color).toBe("var(--fb-wrong)");
+  });
+
+  it("5 right in a row score 15 for the fifth", () => {
+    tidspress(BANK);
+    click(button("Start"));
+    for (let i = 0; i < 5; i++) { click(right()); tick(450); }
+    expect(container.textContent).toContain("×1,5");
+    expect(container.textContent).toContain("5 svar");
+    tick(60000);
+    expect(loadRecord("tidspress").score).toBe(55);
+  });
+
+  it("leaving mid-round asks first", () => {
+    tidspress(BANK);
+    click(button("Start"));
+    click(button("Tilbake"));
+    expect(onBack).toHaveBeenCalledTimes(1);
+    onBack.mockClear();
+    click(right()); tick(450);
+    click(button("Tilbake"));
+    expect(container.textContent).toContain("Runden blir ikke lagret.");
+    expect(onBack).not.toHaveBeenCalled();
+  });
+
+  it("leaving after the clock ran out does not leave a dialog open on the result", () => {
+    tidspress(BANK);
+    click(button("Start"));
+    click(right()); tick(450);
+    click(button("Tilbake"));
+    expect(container.textContent).toContain("Runden blir ikke lagret.");
+    tick(60000);
+    expect(container.textContent).toContain("Tid ute!");
+    expect(container.textContent).not.toContain("Runden blir ikke lagret.");
+  });
+});

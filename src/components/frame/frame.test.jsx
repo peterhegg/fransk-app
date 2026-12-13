@@ -27,6 +27,7 @@ const { default: GameShell } = await import("./GameShell.jsx");
 const { handleBackPress } = await import("./backGuard.js");
 const { default: BottomNav } = await import("../BottomNav.jsx");
 const { pickGameWords } = await import("./gameWords.js");
+const { useGameClock } = await import("./gameClock.js");
 const { default: NotEnoughWords } = await import("./NotEnoughWords.jsx");
 const { default: ResultScreen } = await import("./ResultScreen.jsx");
 const { requeueAtEnd, roundProgress, cardKeyOf, REQUEUE_WRONG, requeuesWrong } = await import("./roundQueue.js");
@@ -482,5 +483,38 @@ describe("bottom menu and button row", () => {
     render(<ExerciseFrame title="Bøyingstest" onBack={() => {}} bottomNav={nav}><p>x</p></ExerciseFrame>);
     expect(container.textContent).toContain("Hjem");
     expect(container.firstChild.style.paddingBottom).toContain("84px");
+  });
+});
+
+describe("game clock", () => {
+  function Game({ onTick, running = true }) {
+    useGameClock(onTick, running);
+    return <GameShell title="Tidspress" onBack={() => {}} answered={1}><p>x</p></GameShell>;
+  }
+  const advance = ms => act(() => { vi.advanceTimersByTime(ms); });
+
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it("stands still while the exit dialog is open and keeps the part second", () => {
+    const onTick = vi.fn();
+    render(<Game onTick={onTick} />);
+    advance(1600);
+    expect(onTick).toHaveBeenCalledTimes(1);
+    click("Tilbake");
+    advance(10000);
+    expect(onTick).toHaveBeenCalledTimes(1);
+    click("Fortsett");
+    advance(399);
+    expect(onTick).toHaveBeenCalledTimes(1);
+    advance(1);
+    expect(onTick).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not run when the game is not running", () => {
+    const onTick = vi.fn();
+    render(<Game onTick={onTick} running={false} />);
+    advance(3000);
+    expect(onTick).not.toHaveBeenCalled();
   });
 });
