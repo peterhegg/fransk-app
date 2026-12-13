@@ -61,3 +61,63 @@ div.lj-opt { padding: 0; }
   font-size: var(--ex-body-size); color: var(--text);
 }
 .lj-missed li > span { color: var(--text-subtle); font-size: var(--ex-small-size); text-align: right; }
+
+/* ── Galgespill (hangman with a cyclist who runs out of energy) ── */
+.gg-play { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.gg-card {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 12px 6px;
+  background-color: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius-card);
+}
+.gg-cyclist { display: block; height: 112px; width: auto; max-width: 100%; }
+.gg-start-figure { display: flex; justify-content: center; }
+.gg-start-figure .gg-cyclist { height: 128px; }
+.gg-hint { margin: 0; text-align: center; font-size: var(--ex-body-size); font-weight: 600; line-height: var(--ex-line); color: var(--text); }
+
+/* The word: one slot per letter. Letters are written as the word is spelled (no capitals forced, no letter-spacing). */
+.gg-word-area { display: flex; align-items: center; justify-content: center; min-height: 64px; }
+.gg-word { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+.gg-wgroup { display: inline-flex; gap: 4px; }
+.gg-slot {
+  min-width: 22px; height: 46px; padding: 0 1px; display: inline-flex; align-items: flex-end; justify-content: center;
+  border-bottom: 3px solid var(--text-muted); font-family: var(--font-body); font-size: 1.75rem; font-weight: 700;
+  line-height: var(--ex-line); color: var(--text);
+}
+.gg-slot[data-sep="true"] { min-width: 10px; border-bottom-color: transparent; }
+.gg-word[data-status="won"] .gg-slot[data-sep="false"] { color: var(--fb-correct); border-bottom-color: var(--fb-correct-border); }
+.gg-slot[data-missed="true"] { color: var(--fb-wrong); border-bottom: 3px dashed var(--fb-wrong-border); }
+.gg-word-speak { width: auto; min-height: 56px; padding: 4px 8px; gap: 10px; font-size: inherit; text-align: center; }
+.gg-word-speak .ex-speak-icon { width: 24px; height: 24px; }
+
+.gg-help-slot { min-height: 48px; display: flex; align-items: center; justify-content: center; }
+.gg-hear {
+  min-height: 48px; padding: 0 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background-color: var(--surface-solid); color: var(--text); border: 1.5px solid var(--color-info); border-radius: var(--radius-control);
+  font-family: var(--font-body); font-size: var(--ex-body-size); font-weight: 600; line-height: var(--ex-line);
+}
+.gg-hear svg { color: var(--color-info); }
+.gg-hear:focus-visible, .gg-key:focus-visible, .gg-word-speak:focus-visible { outline: 3px solid var(--color-info); outline-offset: 2px; }
+
+/* Keyboard: low on the screen, in thumb reach. Keys are at least 44 x 44 px (48 high). It uses a little of the
+   side padding so seven keys fit in a row at 375 px. */
+.gg-bottom { margin-top: auto; display: flex; flex-direction: column; justify-content: flex-end; }
+.gg-keys { margin: 0 -12px; display: flex; flex-direction: column; gap: 5px; }
+.gg-row { display: flex; justify-content: center; gap: 5px; }
+.gg-key {
+  position: relative; flex: none; width: calc((100% - 5px * (var(--gg-cols) - 1)) / var(--gg-cols)); min-width: 44px; height: 48px; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background-color: var(--surface-solid); color: var(--text); border: 2px solid var(--text-muted); border-radius: var(--radius-control);
+  font-family: var(--font-body); font-size: 1.375rem; font-weight: 600; line-height: 1.4; text-transform: none; letter-spacing: 0;
+}
+.gg-key-icon { position: absolute; top: 2px; right: 3px; display: flex; pointer-events: none; }
+.gg-key[data-state="hit"] {
+  background-image: linear-gradient(var(--fb-correct-bg), var(--fb-correct-bg)); border-color: var(--fb-correct-border); color: var(--fb-correct); cursor: default;
+}
+.gg-key[data-state="miss"] {
+  background-image: linear-gradient(var(--fb-wrong-bg), var(--fb-wrong-bg)); border-color: var(--fb-wrong-border); color: var(--fb-wrong); cursor: default;
+}
+.gg-end { display: flex; flex-direction: column; gap: 10px; }
+
+/* The energy bar of the cyclist drains with every wrong letter. */
+.gg-cyclist .gg-seg { transition: none; }
+.gg-cyclist[data-animate="true"] .gg-seg { transition: fill 250ms ease; }
+@media (prefers-reduced-motion: reduce) { .gg-cyclist[data-animate="true"] .gg-seg { transition: none; } }
