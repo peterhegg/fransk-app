@@ -113,6 +113,17 @@ describe("word bank migrations", () => {
     const loaded = loadWords();
     expect(loaded.find(w => w.fr === "acheter").cat).toBe("Min egen");
   });
+  it("keeps a trailing parenthesis in the translation on every load", () => {
+    const base = { level: 0, nextReview: 0, added: 0, points: 3 };
+    localStorage.setItem(WORDS_KEY, JSON.stringify([
+      { ...base, id: 1, fr: "connaître", no: "å kjenne (noen/noe)", phonetic: "konætr" },
+      { ...base, id: 2, fr: "mon mot", no: "mitt ord (eget)", phonetic: "" },
+    ]));
+    loadWords();
+    const loaded = loadWords();
+    expect(loaded.find(w => w.id === 1).no).toBe("å kjenne (noen/noe)");
+    expect(loaded.find(w => w.id === 2)).toMatchObject({ no: "mitt ord (eget)", phonetic: "" });
+  });
 });
 
 describe("duplicate word ids in stored banks", () => {

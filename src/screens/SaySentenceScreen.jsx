@@ -118,6 +118,7 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
     if (!isOnline) { setLoading(false); setError("offline"); return; }
     fetchSentences();
     return () => abortRef.current?.abort();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetch once on open
   }, []);
 
   useEffect(() => {
@@ -125,6 +126,7 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
       hasSpoken.current = true;
       setTimeout(() => speak(current.fr, 0.8), 400);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- speaks once per sentence
   }, [idx, loading, current]);
 
   const retryFetch = () => {

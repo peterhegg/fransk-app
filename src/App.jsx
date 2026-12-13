@@ -2,7 +2,7 @@ import { proxyFetch } from "./api.js";
 import { useState, useRef, useEffect, lazy } from "react";
 import {
   MODES, EXIT_PHRASES,
-  DAGENS_GLOSE_KEY, WORDS_KEY, SR_INTERVALS, SESSION_SCREEN_KEY, MASTERY_POINTS, MASTERY_LABELS,
+  DAGENS_GLOSE_KEY, WORDS_KEY, SR_INTERVALS, SESSION_SCREEN_KEY, MASTERY_POINTS, 
   PROXY_URL, APP_TOKEN} from "./constants.js";
 import {
   loadWords, saveWords, loadGrammarWords, saveGrammarWords,
@@ -408,8 +408,14 @@ export default function App() {
           const generated = JSON.parse(match[0]);
           if (Array.isArray(generated) && generated.length) {
             const fresh = generated
-              .filter(v => v.fr && v.no && !knownFr.has(v.fr))
-              .map(v => ({ fr: v.fr, no: v.no, p: v.p || v.phonetic || "", forms: v.forms || [], goal: goalId }));
+              .filter(v => typeof v?.fr === "string" && typeof v.no === "string" && v.fr.trim() && v.no.trim() && !knownFr.has(v.fr))
+              .map(v => ({
+                fr: v.fr,
+                no: v.no,
+                p: typeof (v.p || v.phonetic) === "string" ? (v.p || v.phonetic) : "",
+                forms: Array.isArray(v.forms) ? v.forms.filter(f => Array.isArray(f) && f.every(x => typeof x === "string")) : [],
+                goal: goalId,
+              }));
             const updated = [...currentGenVocab, ...fresh];
             saveGeneratedVocab(updated);
             return updated;
@@ -974,14 +980,14 @@ export default function App() {
       ) : (
         <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 66 }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface-solid)" }}>
-            <button onClick={backToHub} style={{ background: "none", border: "none", color: "var(--cream)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)" }}>← Tilbake</button>
+            <button onClick={backToHub} style={{ background: "none", border: "none", color: "var(--cream)", fontSize: "var(--ex-small-size)", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>← Tilbake</button>
             <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, letterSpacing: 2 }}><span style={{ color: "var(--cream)" }}>◑</span> Daglig grammatikk</div>
             <div style={{ width: 60 }} />
           </div>
           <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, textAlign: "center", gap: 16 }}>
             <div style={{ fontSize: 40 }}>🎓</div>
             <div style={{ fontSize: 20, color: "var(--cream)", fontStyle: "italic" }}>Alle grammatikktemaer fullført!</div>
-            <div style={{ fontSize: 14, color: "var(--text-subtle)", lineHeight: 1.8 }}>Du har lært all grammatikken som er tilgjengelig nå.<br />Bruk Grammatikkøvelse for å repetere.</div>
+            <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", lineHeight: 1.8 }}>Du har lært all grammatikken som er tilgjengelig nå.<br />Bruk Grammatikkøvelse for å repetere.</div>
           </div>
           <BottomNav {...navProps} />
         </div>

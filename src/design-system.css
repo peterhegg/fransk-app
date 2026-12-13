@@ -89,7 +89,6 @@
   --shadow-sm:         0 1px 0 rgba(28,24,22,0.06), 0 6px 14px -8px rgba(28,24,22,0.10);
   --shadow-md:         0 2px 4px rgba(28,24,22,0.06), 0 10px 24px rgba(28,24,22,0.14);
   --shadow-card:       0 1px 0 rgba(28,24,22,0.06), 0 6px 14px -8px rgba(28,24,22,0.10);
-  --shadow-card-hover: 0 4px 8px rgba(28,24,22,0.08), 0 16px 32px rgba(28,24,22,0.16);
   --radius-card:      18px;
   --radius-inner:     12px;   /* controls inside a card */
   --text-on-photo:    #ffffff;
@@ -115,7 +114,6 @@
 
   /* ── Hub layout ────────────────────────────────────────────────── */
   --touch-min:        48px;
-  --hub-row-height:   56px;
   --hub-icon-size:    40px;
 }
 
@@ -151,7 +149,6 @@
   --shadow-sm:         0 2px 16px rgba(0, 0, 0, 0.55);
   --shadow-md:         0 6px 28px rgba(0, 0, 0, 0.65);
   --shadow-card:       0 2px 16px rgba(0, 0, 0, 0.55);
-  --shadow-card-hover: 0 10px 36px rgba(0, 0, 0, 0.80);
   --track:            rgba(255, 255, 255, 0.12);
   --on-accent:            #091526; /* dark text on cream accent */
   --color-success-bg:     rgba(0, 200, 150, 0.15);
@@ -268,7 +265,6 @@
   --shadow-sm:      0 2px 16px rgba(0,0,0,0.55);
   --shadow-md:      0 6px 28px rgba(0,0,0,0.65);
   --shadow-card:    0 2px 16px rgba(0,0,0,0.55);
-  --shadow-card-hover: 0 10px 36px rgba(0,0,0,0.80);
   --on-accent:      #1c1f26;
 
   --color-success-bg:     rgba(0, 200, 150, 0.14);
@@ -332,32 +328,6 @@ button, input, select, textarea {
 .btn-shine:hover::before { left: 150%; }
 .btn-shine:active { transform: scale(0.98) !important; }
 
-.mode-card-hover {
-  transition: transform var(--duration-normal) ease, box-shadow var(--duration-normal) ease;
-}
-.mode-card-hover:hover  { transform: translateY(-3px); box-shadow: 0 10px 32px rgba(0,0,0,0.28) !important; }
-.mode-card-hover:active { transform: scale(0.98); }
-
-.card-hover {
-  transition: transform var(--duration-normal) ease, box-shadow var(--duration-normal) ease;
-}
-.card-hover:hover { transform: translateY(-3px); box-shadow: var(--shadow-card-hover) !important; }
-
-@keyframes fadeInUp {
-  from { opacity: 0; transform: translateY(10px); }
-  to   { opacity: 1; transform: translateY(0);    }
-}
-.fade-in { animation: fadeInUp 0.35s ease both; }
-
-.fade-stagger > *:nth-child(1) { animation: fadeInUp 0.35s ease both; animation-delay:   0ms; }
-.fade-stagger > *:nth-child(2) { animation: fadeInUp 0.35s ease both; animation-delay:  60ms; }
-.fade-stagger > *:nth-child(3) { animation: fadeInUp 0.35s ease both; animation-delay: 120ms; }
-.fade-stagger > *:nth-child(4) { animation: fadeInUp 0.35s ease both; animation-delay: 180ms; }
-.fade-stagger > *:nth-child(5) { animation: fadeInUp 0.35s ease both; animation-delay: 240ms; }
-.fade-stagger > *:nth-child(6) { animation: fadeInUp 0.35s ease both; animation-delay: 300ms; }
-.fade-stagger > *:nth-child(7) { animation: fadeInUp 0.35s ease both; animation-delay: 360ms; }
-.fade-stagger > *:nth-child(8) { animation: fadeInUp 0.35s ease both; animation-delay: 420ms; }
-
 .input-glow {
   outline: none !important;
   transition: box-shadow var(--duration-normal) ease, border-color var(--duration-normal) ease;
@@ -369,21 +339,6 @@ button, input, select, textarea {
 }
 .suggestion-chip:hover  { background: rgba(200, 120, 58, 0.08) !important; }
 .suggestion-chip:active { transform: scale(0.97); }
-
-/* ── Mode icon label: 2-line clamp ──────────────────────────────── */
-.mode-icon-label {
-  font-size: 11px;
-  font-weight: 500;
-  text-align: center;
-  width: 72px;
-  line-height: 1.3;
-  height: 30px;
-  overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  color: var(--text);
-}
 
 /* ── Voice feature ───────────────────────────────────────────────── */
 
@@ -413,16 +368,10 @@ button, input, select, textarea {
 
 /* ── Game UI shared feedback + entrance ─────────────────────────── */
 @keyframes spin        { to { transform: rotate(360deg); } }
-@keyframes correct-pop { 0% { transform: scale(1); } 42% { transform: scale(1.05); } 100% { transform: scale(1); } }
-@keyframes wrong-shake { 0%,100% { transform: translateX(0); } 18%,58% { transform: translateX(-6px); } 38%,78% { transform: translateX(6px); } }
-@keyframes cell-pop    { 0% { transform: scale(0.7); } 60% { transform: scale(1.12); } 100% { transform: scale(1); } }
 @keyframes celebrate   { 0% { transform: scale(0.4) rotate(-12deg); } 55% { transform: scale(1.15) rotate(6deg); } 100% { transform: scale(1) rotate(0); } }
 @keyframes riseIn      { from { transform: translateY(10px); } to { transform: translateY(0); } }
 @keyframes wave        { 0%,100% { transform: scaleY(0.4); } 50% { transform: scaleY(1); } }
 
-.anim-correct { animation: correct-pop 0.4s var(--ease-spring); }
-.anim-wrong   { animation: wrong-shake 0.42s ease; }
-.anim-cell    { animation: cell-pop 0.28s var(--ease-spring); }
 .sheet-up     { animation: riseIn 0.32s var(--ease-default) both; }
 
 .press { transition: transform var(--duration-fast) ease, background var(--duration-normal) ease, border-color var(--duration-normal) ease, color var(--duration-normal) ease; }
@@ -436,25 +385,6 @@ button, input, select, textarea {
 
 /* ── Hub screens (OvelserScreen + SnakkScreen) ───────────────────── */
 
-/* Full-width tappable row — øvelse-liste i Øv-hub */
-.hub-row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-3) var(--space-6);
-  min-height: var(--hub-row-height);
-  background: transparent;
-  border: none;
-  border-bottom: 1px solid var(--border);
-  cursor: pointer;
-  text-align: left;
-  width: 100%;
-  font-family: var(--font-body);
-  transition: background var(--duration-fast) ease;
-}
-.hub-row:active { background: var(--accent-bg); transform: scale(0.995); }
-.hub-row:last-child { border-bottom: none; }
-
 /* Ikon-boks i hub-row */
 .hub-row-icon {
   flex-shrink: 0;
@@ -466,34 +396,6 @@ button, input, select, textarea {
   place-items: center;
   color: var(--accent);
 }
-
-/* Seksjonsoverskrift i hub */
-.hub-section-title {
-  padding: var(--space-5) var(--space-6) var(--space-2);
-  font-family: var(--font-display);
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-medium);
-  color: var(--text);
-  letter-spacing: -0.3px;
-  line-height: var(--line-height-tight);
-}
-
-/* "Anbefalt nå"-kort — featured øvelse øverst i Øv-hub */
-.hub-featured {
-  margin: var(--space-4) var(--space-6) var(--space-2);
-  border-radius: var(--radius-card);
-  background: var(--accent-bg);
-  border: 1px solid rgba(184, 48, 42, 0.20);
-  padding: var(--space-5);
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  cursor: pointer;
-  min-height: var(--touch-min);
-  transition: transform var(--duration-fast) ease, background var(--duration-normal) ease;
-}
-[data-theme="dark"] .hub-featured { border-color: rgba(46, 107, 230, 0.25); }
-.hub-featured:active { transform: scale(0.99); background: var(--accent-bg); }
 
 /* Valg-kort i Snakk-hub — 3 store valg */
 .choice-card {
@@ -513,7 +415,6 @@ button, input, select, textarea {
   transition: transform var(--duration-fast) ease, background var(--duration-normal) ease, border-color var(--duration-normal) ease;
 }
 .choice-card:active { transform: scale(0.98); background: var(--accent-bg); border-color: var(--accent); }
-
 
 /* ── Reading mode (dyslexia-friendly) — opt-in via profile ─────────────── */
 :root[data-reading="easy"] {
@@ -544,7 +445,6 @@ button, input, select, textarea {
   }
 }
 
-
 /* Animation switch off in the profile: same as reduced motion. */
 :root[data-fx="off"] *, :root[data-fx="off"] *::before, :root[data-fx="off"] *::after {
   animation-duration: 0.01ms !important;
@@ -553,7 +453,6 @@ button, input, select, textarea {
   transition-duration: 0.01ms !important;
   scroll-behavior: auto !important;
 }
-
 
 /* ── Hjem (home) ─────────────────────────────────────────────────── */
 .home-pad { padding: 0 var(--space-5); }
@@ -697,13 +596,13 @@ button, input, select, textarea {
 }
 .ma-hook-empty { text-align: center; background: none; border: none; padding: 0; }
 .ma-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ma-label { font-size: 13px; color: var(--text-subtle); letter-spacing: 0.04em; }
+.ma-label { font-size: var(--ex-small-size); color: var(--text-subtle); letter-spacing: 0.04em; }
 .ma-text { font-size: 15px; line-height: 1.5; color: var(--text); }
 .ma-row { display: flex; gap: 8px; margin-top: 6px; }
 .ma-btn {
   min-height: 44px; padding: 0 14px; border-radius: 10px;
   border: 1px solid var(--border); background: var(--surface); color: var(--text);
-  font-family: var(--font-body); font-size: 14px; cursor: pointer;
+  font-family: var(--font-body); font-size: var(--ex-small-size); cursor: pointer;
 }
 .ma-btn:disabled { opacity: 0.6; cursor: default; }
 .ma-btn-ghost { background: none; border-color: transparent; color: var(--cream-deep); text-decoration: underline; padding: 0 6px; }
@@ -711,7 +610,7 @@ button, input, select, textarea {
   width: 100%; box-sizing: border-box; font-family: var(--font-body); font-size: 15px; line-height: 1.5;
   color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px;
 }
-.ma-error { font-size: 13px; color: var(--color-error); margin-top: 6px; }
+.ma-error { font-size: var(--ex-small-size); color: var(--color-error); margin-top: 6px; }
 :root[data-reading="easy"] .ma-text, :root[data-reading="easy"] .ma-textarea { line-height: 1.7; }
 
 /* Next buttons scrolled into view after an answer: stay clear of the fixed bottom nav */

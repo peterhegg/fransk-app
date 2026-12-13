@@ -104,6 +104,13 @@ export const CONTRAST_PAIRS = [
   { label: "riktig-kant mot kort", fg: "--fb-correct-border", on: ["--surface-solid", "--bg"], min: 3 },
   { label: "feil-kant mot kort", fg: "--fb-wrong-border", on: ["--surface-solid", "--bg"], min: 3 },
   { label: "fremdriftslinje mot spor", fg: "--cream", on: ["--track", "--bg"], min: 3 },
+  { label: "mørk aksent som tekst", fg: "--cream-deep", on: ["--surface-solid", "--bg"], min: 4.5 },
+  { label: "aksent som tekst", fg: "--cream", on: ["--surface-solid", "--bg"], min: 4.5 },
+  { label: "feilfarge som tekst", fg: "--color-error", on: ["--surface-solid", "--bg"], min: 4.5 },
+  { label: "suksessfarge som tekst", fg: "--color-success", on: ["--surface-solid", "--bg"], min: 4.5 },
+  { label: "kjønnsfarge hankjønn", fg: "--gender-m", on: ["--surface-solid", "--bg"], min: 4.5 },
+  { label: "kjønnsfarge hunkjønn", fg: "--gender-f", on: ["--surface-solid", "--bg"], min: 4.5 },
+  ...[1, 2, 3, 4].map(n => ({ label: `kategorifarge ${n} mot bakgrunn`, fg: `--cat-${n}`, on: ["--bg"], min: 4.5 })),
   ...[1, 2, 3, 4].map(n => ({ label: `kategorifarge ${n} mot kort`, fg: `--cat-${n}`, on: ["--surface-solid", "--bg"], min: 4.5 })),
 ];
 

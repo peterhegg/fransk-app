@@ -55,5 +55,3 @@ export const REPAIR_PHRASES = [
   P("rp-got-it", "D'accord, merci. J'ai compris.", "Greit, takk. Jeg har forstått.", "dakor, mærsi. sjæ kåpri",
     "Nå forsto du. Si det og takk."),
 ];
-
-export const PHRASE_BY_ID = Object.fromEntries(REPAIR_PHRASES.map(p => [p.id, p]));

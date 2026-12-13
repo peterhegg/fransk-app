@@ -4,7 +4,7 @@ import { SESSION_KEY } from "../constants.js";
 import { nextWordId } from "../wordbank/ids.js";
 import { BOOK_EXCERPTS, langNameNo } from "../content.js";
 import { todayStr, renderMessage, extractSuggestions, stripSuggestions, parseLearnLine, buildSystemPrompt, loadUserProfile, getActiveGoal, loadGoalOrder } from "../utils.jsx";
-import Tutor, { TutorAnimated } from "../components/Tutor/Tutor.jsx";
+import { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 
 import BottomNav from "../components/BottomNav.jsx";
@@ -134,14 +134,14 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
       </div>
 
       {!isOnline && (
-        <div style={{ background: "var(--accent-bg)", borderBottom: "1px solid var(--border)", padding: "8px 16px", fontSize: "var(--ex-small-size)", color: "var(--cream-deep)", textAlign: "center" }}>
+        <div style={{ background: "var(--accent-bg)", borderBottom: "1px solid var(--border)", padding: "8px 16px", fontSize: "var(--ex-small-size)", color: "var(--text)", textAlign: "center" }}>
           Ingen internettforbindelse — Claude er ikke tilgjengelig
         </div>
       )}
 
       {mode?.id === "teksthjelp" && (
         <button onClick={() => setShowBooks(b => !b)}
-          style={{ background: "var(--accent-bg)", border: "none", borderBottom: "1px solid var(--border)", color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", minHeight: 44, padding: "10px 16px", cursor: "pointer", textAlign: "left", width: "100%" }}>
+          style={{ background: "var(--accent-bg)", border: "none", borderBottom: "1px solid var(--border)", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", minHeight: 44, padding: "10px 16px", cursor: "pointer", textAlign: "left", width: "100%" }}>
           {showBooks ? "▲ Lukk boksamling" : "▼ Velg setning fra bøkene dine"}
         </button>
       )}

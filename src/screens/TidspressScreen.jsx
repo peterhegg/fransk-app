@@ -85,14 +85,14 @@ function TidspressRound({ words, shell, onDone }) {
     <GameShell {...shell} key="play" progress={{ done: timeLeft, total: DURATION }} answered={answered}
       right={
         <span style={{ display: "flex", gap: 10, alignItems: "baseline", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-          {streak >= 3 && <span style={{ fontSize: "var(--ex-small-size)", color: "var(--color-streak)", fontWeight: 700 }} aria-label={`${streak} på rad`}>🔥 {streak}</span>}
+          {streak >= 3 && <span style={{ fontSize: "var(--ex-small-size)", color: "var(--cat-1)", fontWeight: 700 }} aria-label={`${streak} på rad`}>🔥 {streak}</span>}
           <span style={{ fontSize: 22, fontWeight: 700, color: urgent ? "var(--fb-wrong)" : "var(--text)", minWidth: 28, textAlign: "right" }} aria-label={`${timeLeft} sekunder igjen`}>{timeLeft}</span>
         </span>
       }>
       <div style={{ display: "flex", gap: 14, alignItems: "baseline", justifyContent: "center" }}>
         <span style={{ fontFamily: "var(--font-display)", fontSize: 34, fontWeight: 500, color: "var(--text)", fontVariantNumeric: "tabular-nums" }} aria-label={`${score} ${GAME_TEXT.points.toLowerCase()}`}>{score}</span>
         <span style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>{answered} svar</span>
-        {streak >= STREAK_FOR_BONUS && <span style={{ fontSize: "var(--ex-small-size)", color: "var(--color-streak)", fontWeight: 700 }}>×1,5</span>}
+        {streak >= STREAK_FOR_BONUS && <span style={{ fontSize: "var(--ex-small-size)", color: "var(--cat-1)", fontWeight: 700 }}>×1,5</span>}
       </div>
       <Instruction>{instruction("timedChoose")}</Instruction>
       <PromptCard>

@@ -84,7 +84,3 @@ export function weakWords(log, limit = 5) {
     .sort((a, b) => a.avg - b.avg)
     .slice(0, limit);
 }
-
-export function resetLog() {
-  try { localStorage.removeItem(LOG_KEY); } catch {}
-}
