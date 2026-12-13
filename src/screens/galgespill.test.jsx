@@ -5,8 +5,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 globalThis.React = React;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+// The sound state of the fake voice: the text that is playing now (null = silent).
+const tts = vi.hoisted(() => ({ playing: null, stop: null }));
 vi.mock("../tts.js", () => ({
-  speak: vi.fn(), stop: vi.fn(), isSpeakingText: () => false,
+  speak: vi.fn(), stop: (tts.stop = vi.fn(() => { tts.playing = null; })), isSpeakingText: (t) => tts.playing === t,
   isSpeaking: () => false, subscribeSpeaking: () => () => {},
   LISTENING_SPEEDS: [], loadListeningSpeed: () => "normal", listeningRate: () => 1,
 }));
@@ -29,6 +31,7 @@ let root, container, onBack, onNav, onGameComplete, speak;
 beforeEach(() => {
   localStorage.clear();
   vi.useFakeTimers();
+  tts.playing = null; tts.stop.mockClear();
   onBack = vi.fn(); onNav = vi.fn(); onGameComplete = vi.fn(); speak = vi.fn();
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -404,5 +407,36 @@ describe("Galgespill: effects and reading", () => {
     start();
     const styled = [...container.querySelectorAll(".gg-play [style]")].map(e => e.getAttribute("style")).join(";");
     expect(styled).not.toMatch(/italic|uppercase|letter-spacing/);
+  });
+});
+
+describe("Galgespill: a listen button never stops the sound", () => {
+  // The app's speak() is an on/off switch: the same text while it plays stops it. This fake does the same.
+  const toggleSpeak = () => vi.fn((text) => { tts.playing = tts.playing === text ? null : text; });
+
+  it("«Hør ordet» pressed while the word plays starts it again instead of stopping it", () => {
+    speak = toggleSpeak();
+    start();
+    missKeys(3).forEach(press);
+    const word = target();
+    click(button("Hør ordet"));
+    expect(tts.playing).toBe(word);
+    click(button("Hør ordet"));
+    expect(tts.playing).toBe(word);
+    click(button("Hør ordet"));
+    expect(tts.playing).toBe(word);
+    expect(tts.stop).toHaveBeenCalledTimes(2);
+  });
+
+  it("the finished word, tapped while it is read, is read again from the start", () => {
+    speak = toggleSpeak();
+    start();
+    solve();
+    tick(600);
+    const word = target();
+    expect(tts.playing).toBe(word);
+    click(container.querySelector(".gg-word-speak"));
+    expect(tts.playing).toBe(word);
+    expect(tts.stop).toHaveBeenCalledTimes(1);
   });
 });

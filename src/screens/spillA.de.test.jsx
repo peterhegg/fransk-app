@@ -62,6 +62,22 @@ describe("Memory and Tidspress in German (de-CH)", () => {
     expect(speak).toHaveBeenCalledTimes(1);
   });
 
+  it("a found German card is heard again when tapped", () => {
+    const speak = vi.fn();
+    render(<MemoryMatchScreen words={BANK} onBack={() => {}} speak={speak} onNav={() => {}} />);
+    const pair = [...container.querySelectorAll("button[data-pair]")].filter(c => c.dataset.pair === "0");
+    pair.forEach(click);
+    const de = pair.find(c => c.querySelector("[lang]").getAttribute("lang") === "de-CH");
+    const no = pair.find(c => c.querySelector("[lang]").getAttribute("lang") === "nb");
+    speak.mockClear();
+    click(de);
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak.mock.calls[0][0]).toBe(de.querySelector("[lang]").textContent);
+    expect(de.querySelector("[data-speaker]")).toBeTruthy();
+    click(no);
+    expect(speak).toHaveBeenCalledTimes(1);
+  });
+
   it("both games need the same minimum words as in French", () => {
     render(<MemoryMatchScreen words={BANK.slice(0, 3)} onBack={() => {}} speak={() => {}} onNav={() => {}} />);
     expect(container.textContent).toContain("Du trenger minst 4 ord for å spille. Nå har du 3.");

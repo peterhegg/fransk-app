@@ -7,11 +7,13 @@ import {
   GameShell, ResultScreen, Instruction, SpeakableWord, FeedbackIcon, effectPrefs, playFeedback, useGameClock, useGameRecord,
   formatScore, instruction, BUTTON_TEXT, GAME_TEXT,
 } from "../components/frame/index.js";
+import { useActionBarMounted } from "../components/frame/chrome.js";
 import {
   PUZZLES, DIFF_LABELS, DIFFICULTIES, generateClues, computeConflicts, isSolved, isValidSave, repairSave, readElapsed,
   wordToValue, rangeNumber,
 } from "./sudokuLogic.js";
 import { recordSubtitle } from "./spillALogic.js";
+import { restartable } from "./speakAgain.js";
 import "../styles/spill-c.css";
 
 // Local wording until the shared text file gets these (see the report of package C).
@@ -108,6 +110,7 @@ const speakerIcon = (
 
 // The nine number words of the range, each tappable to hear it. Columns: as many as fit the longest word, 2 to 5.
 function NumberCard({ range, speak, open, onToggle }) {
+  const say = useMemo(() => restartable(speak), [speak]);
   const wordsRef = useRef(null);
   const [need, setNeed] = useState(0);
   useLayoutEffect(() => {
@@ -130,7 +133,7 @@ function NumberCard({ range, speak, open, onToggle }) {
       {open && (
         <div className="sd-words" ref={wordsRef} style={{ "--sd-need": `${need}px` }} data-numbers>
           {range.words.map((word, i) => (
-            <SpeakableWord key={i} text={word} speak={speak} icon={false} className="sd-num">
+            <SpeakableWord key={i} text={word} speak={say} icon={false} className="sd-num">
               <span className="sd-num-n">{rangeNumber(range, i + 1)}{speakerIcon}</span>
               <span className="sd-num-w">{word}</span>
             </SpeakableWord>
@@ -144,6 +147,8 @@ function NumberCard({ range, speak, open, onToggle }) {
 // ── One game ──────────────────────────────────────────────────────────────────
 // init: { rangeId, puzzleIdx, difficulty, clues, board, elapsed } (a new game or a resumed one).
 function SudokuRound({ init, range, shell, speak, onGameComplete, onDone, onLeave }) {
+  // The grid and the number card need the whole screen: the bottom menu steps aside (same switch as a fixed button row).
+  useActionBarMounted();
   const { clues } = init;
   const [board, setBoard] = useState(init.board);
   const [selected, setSelected] = useState(null);

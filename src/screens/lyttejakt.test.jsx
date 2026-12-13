@@ -5,8 +5,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 globalThis.React = React;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+// The sound state of the fake voice: the text that is playing now (null = silent).
+const tts = vi.hoisted(() => ({ playing: null, stop: null }));
 vi.mock("../tts.js", () => ({
-  speak: vi.fn(), stop: vi.fn(), isSpeakingText: () => false,
+  speak: vi.fn(), stop: (tts.stop = vi.fn(() => { tts.playing = null; })), isSpeakingText: (t) => tts.playing === t,
   isSpeaking: () => false, subscribeSpeaking: () => () => {},
   LISTENING_SPEEDS: [], loadListeningSpeed: () => "normal", listeningRate: () => 1,
 }));
@@ -24,6 +26,7 @@ let root, container, onBack, onNav, onGameComplete, speak;
 beforeEach(() => {
   localStorage.clear();
   vi.useFakeTimers();
+  tts.playing = null; tts.stop.mockClear();
   onBack = vi.fn(); onNav = vi.fn(); onGameComplete = vi.fn(); speak = vi.fn();
   container = document.createElement("div");
   document.body.appendChild(container);
@@ -400,5 +403,47 @@ describe("Lyttejakt: leaving", () => {
     expect(onBack).toHaveBeenCalledTimes(1);
     expect(loadRecord("lyttejakt", "words10")).toBeNull();
     expect(onGameComplete).not.toHaveBeenCalled();
+  });
+});
+
+describe("Lyttejakt: a listen button never stops the sound", () => {
+  // The app's speak() is an on/off switch: the same text while it plays stops it. This fake does the same.
+  const toggleSpeak = () => vi.fn((text) => { tts.playing = tts.playing === text ? null : text; });
+
+  it("«Hør ordet» and «Sakte» pressed while the word plays start it again instead of stopping it", () => {
+    speak = toggleSpeak();
+    start();
+    const word = heard();
+    expect(tts.playing).toBe(word);
+    click(container.querySelector(".lj-play"));
+    expect(tts.playing).toBe(word);
+    expect(speak).toHaveBeenLastCalledWith(word, 1);
+    click(button("Sakte"));
+    expect(tts.playing).toBe(word);
+    expect(speak).toHaveBeenLastCalledWith(word, 0.5);
+    expect(tts.stop).toHaveBeenCalledTimes(2);
+  });
+
+  it("pressed when nothing plays, it just starts the word (no stop first)", () => {
+    speak = toggleSpeak();
+    start();
+    tts.playing = null;
+    tts.stop.mockClear();
+    click(container.querySelector(".lj-play"));
+    expect(tts.playing).toBe(heard());
+    expect(tts.stop).not.toHaveBeenCalled();
+  });
+
+  it("a word tapped after the answer, while it plays, starts again too", () => {
+    speak = toggleSpeak();
+    start();
+    unlock();
+    const word = heard();
+    click(wrong());
+    tts.playing = word;
+    tts.stop.mockClear();
+    click(options().find(b => b.textContent === word).querySelector("button.ex-speak"));
+    expect(tts.playing).toBe(word);
+    expect(tts.stop).toHaveBeenCalledTimes(1);
   });
 });

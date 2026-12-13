@@ -2,17 +2,18 @@ import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { logDailyAnswer, logGameSession } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import { langCode } from "../content.js";
-import { loadListeningSpeed, listeningRate } from "../tts.js";
 import BottomNav from "../components/BottomNav.jsx";
 import {
   GameShell, GameStart, ResultScreen, NotEnoughWords, Instruction, FeedbackBox, AnswerLine, PrimaryButton, SpeakableWord,
-  FeedbackIcon, GhostButton, effectPrefs, useGameRecord, useGameClock, useFeedbackEffects, formatScore,
+  FeedbackIcon, GhostButton, useGameRecord, useGameClock, useFeedbackEffects, formatScore,
   BUTTON_TEXT, FEEDBACK_TEXT, GAME_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
 import {
   lyttejaktPool, buildQuestions, lyttejaktScore, LYTTEJAKT_MIN_WORDS, ROUND_WORDS, ROUND_SECONDS, MODES,
 } from "./lyttejaktLogic.js";
 import { recordSubtitle } from "./spillALogic.js";
+import { restartable } from "./speakAgain.js";
+import { ListenControls, useListenLock, LISTEN_TEXT } from "./listenKit.jsx";
 import "../styles/spill-nye.css";
 
 // Local wording until the shared text file gets these (see the report).
@@ -22,10 +23,6 @@ const TEXT = {
   modeWords: "10 ord",
   modeSeconds: "60 sekunder",
   fewWords: (n) => `Bare ${n} ord i banken`,
-  listenFirst: "Lytt først.",
-  hear: "Hør ordet",
-  slow: "Sakte",
-  slowAria: "Hør ordet sakte",
   options: "Velg skrivemåte",
   timeUp: "Tid ute!",
   noMistakes: "Ingen feil. Flott!",
@@ -33,72 +30,30 @@ const TEXT = {
   secondsLeft: (n) => `${n} sekunder igjen`,
 };
 
-const SLOW_RATE = 0.5;
 const RIGHT_MS = 900;            // «10 ord»: pause after a right answer
 const RIGHT_TIMED_MS = 400;      // «60 sekunder»: as Tidspress
 const WRONG_TIMED_MS = 1000;     // «60 sekunder»: the right word stays 1 s
 const REPLAY_MS = 600;           // «10 ord»: after a wrong answer the word is read again
-const START_GRACE_MS = 900;      // no voice started within this: do not keep the buttons locked
-const MAX_LOCK_MS = 6000;        // never keep the buttons locked longer than this
 const WARN_SECONDS = 10;
-
-function SpeakerIcon({ size = 44 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d="M11 5L6 9H3v6h3l5 4V5z" /><path d="M15.5 8.5a5 5 0 010 7" /><path d="M18.5 5.5a9 9 0 010 13" />
-    </svg>
-  );
-}
-
-function SlowIcon({ size = 22 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2.5M9.5 3h5" />
-    </svg>
-  );
-}
 
 // One question: the word is read when it appears, the four buttons stay locked until it has been played,
 // then one tap answers. Reusable by other games (Tour-spurt) as it only talks to its parent through props.
-export function ListenQuestion({ q, number, timed, isLast, speak, speaking, onAnswer, onNext }) {
+export function ListenQuestion({ q, number, timed, isLast, speak, speaking, onAnswer, onNext, wrongMs = WRONG_TIMED_MS, rightMs = RIGHT_TIMED_MS }) {
+  const { say, rate: normalRate, animate, ready, speakingRef } = useListenLock({ speak, speaking, text: q.text });
   const [picked, setPicked] = useState(null);   // { key, ok } once answered
-  const [ready, setReady] = useState(false);
-  const [normalRate] = useState(() => listeningRate(loadListeningSpeed()));
-  const [animate] = useState(() => effectPrefs().animation);
-  const autoPlayed = useRef(false);
-  const heard = useRef(false);                  // the voice was seen talking for this word
-  const speakingRef = useRef(speaking);
   const nextRef = useRef(onNext);
-  useEffect(() => { speakingRef.current = speaking; nextRef.current = onNext; });
-
-  // The word is read once when the question appears. The ref keeps StrictMode's second run from stopping it.
-  useEffect(() => {
-    if (autoPlayed.current) return;
-    autoPlayed.current = true;
-    speak?.(q.text, normalRate);
-  }, [speak, q.text, normalRate]);
-
-  // Locked until the word has been played. If no voice ever starts (no speech support), unlock anyway.
-  useEffect(() => {
-    if (speaking) heard.current = true;
-    else if (heard.current) setReady(true);
-  }, [speaking]);
-  useEffect(() => {
-    const quick = setTimeout(() => { if (!heard.current) setReady(true); }, START_GRACE_MS);
-    const cap = setTimeout(() => setReady(true), MAX_LOCK_MS);
-    return () => { clearTimeout(quick); clearTimeout(cap); };
-  }, []);
+  useEffect(() => { nextRef.current = onNext; });
 
   useFeedbackEffects(picked ? (picked.ok ? "correct" : "wrong") : null, number);
 
   useEffect(() => {
     if (!picked) return undefined;
     let id;
-    if (picked.ok) id = setTimeout(() => nextRef.current(), timed ? RIGHT_TIMED_MS : RIGHT_MS);
-    else if (timed) id = setTimeout(() => nextRef.current(), WRONG_TIMED_MS);
-    else id = setTimeout(() => { if (!speakingRef.current) speak?.(q.text, normalRate); }, REPLAY_MS);
+    if (picked.ok) id = setTimeout(() => nextRef.current(), timed ? rightMs : RIGHT_MS);
+    else if (timed) id = setTimeout(() => nextRef.current(), wrongMs);
+    else id = setTimeout(() => { if (!speakingRef.current) say?.(q.text, normalRate); }, REPLAY_MS);
     return () => clearTimeout(id);
-  }, [picked, timed, speak, q.text, normalRate]);
+  }, [picked, timed, say, q.text, normalRate, rightMs, wrongMs, speakingRef]);
 
   const choose = (opt) => {
     if (!ready || picked) return;
@@ -109,24 +64,14 @@ export function ListenQuestion({ q, number, timed, isLast, speak, speaking, onAn
   return (
     <>
       <Instruction>{TEXT.instruction}</Instruction>
-      <div className="lj-stage">
-        <div className="lj-controls">
-          <button type="button" className="lj-play press" data-playing={speaking ? "true" : "false"} data-animate={animate ? "true" : "false"} aria-label={TEXT.hear} onClick={() => speak?.(q.text, normalRate)}>
-            <SpeakerIcon />
-          </button>
-          <button type="button" className="lj-slow press" aria-label={TEXT.slowAria} onClick={() => speak?.(q.text, SLOW_RATE)}>
-            <SlowIcon /><span>{TEXT.slow}</span>
-          </button>
-        </div>
-        <div className="lj-status" aria-live="polite">{ready || picked ? "" : TEXT.listenFirst}</div>
-      </div>
+      <ListenControls say={say} text={q.text} rate={normalRate} ready={ready} picked={picked} speaking={speaking} animate={animate} labels={LISTEN_TEXT} />
 
       {/* Answers sit low, in thumb reach; the right word shows just above them. */}
       <div aria-hidden="true" style={{ flex: 1 }} />
       {picked && !picked.ok && !timed && (
         <FeedbackBox kind="wrong" effectKey={number} silent style={{ padding: "10px 16px" }}>
           <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
-            <SpeakableWord text={q.text} speak={speak} lang={langCode}>{q.shown}</SpeakableWord>
+            <SpeakableWord text={q.text} speak={say} lang={langCode}>{q.shown}</SpeakableWord>
           </AnswerLine>
           <div lang="nb">{q.meaning}</div>
         </FeedbackBox>
@@ -142,7 +87,7 @@ export function ListenQuestion({ q, number, timed, isLast, speak, speaking, onAn
             return (
               <div key={opt.key} className={`lj-opt ${anim}`} data-state={state} data-correct={opt.correct ? "true" : "false"}>
                 {(state === "correct" || state === "wrong") && <span className="lj-state-icon"><FeedbackIcon kind={state} size={20} /></span>}
-                <SpeakableWord text={opt.text} speak={speak} rate={normalRate} lang={langCode} className="lj-opt-speak" iconSize={18}>{opt.shown}</SpeakableWord>
+                <SpeakableWord text={opt.text} speak={say} rate={normalRate} lang={langCode} className="lj-opt-speak" iconSize={18}>{opt.shown}</SpeakableWord>
               </div>
             );
           }
@@ -245,7 +190,8 @@ function LyttejaktRound({ pool, mode, shell, speak, speaking, onDone, onGameComp
   );
 }
 
-export default function LyttejaktScreen({ words, onBack, speak, speaking, screen, showWords, onNav, onGameComplete }) {
+export default function LyttejaktScreen({ words, onBack, speak: appSpeak, speaking, screen, showWords, onNav, onGameComplete }) {
+  const speak = useMemo(() => restartable(appSpeak), [appSpeak]);
   const lang = getActiveLang();
   const g = useGameRecord("lyttejakt", { modes: MODES });
   const [stats, setStats] = useState(null);

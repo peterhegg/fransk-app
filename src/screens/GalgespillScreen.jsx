@@ -13,6 +13,7 @@ import {
   canHear, cyclistStage, galgespillScore, GALGESPILL_MIN_WORDS, LIVES,
 } from "./galgespillLogic.js";
 import { recordSubtitle } from "./spillALogic.js";
+import { restartable } from "./speakAgain.js";
 import Cyclist from "./Cyclist.jsx";
 import "../styles/spill-nye.css";
 
@@ -206,7 +207,9 @@ function GalgespillRound({ pool, lang, shell, speak, onDone, onGameComplete }) {
   );
 }
 
-export default function GalgespillScreen({ words, onBack, speak, screen, showWords, onNav, onGameComplete }) {
+export default function GalgespillScreen({ words, onBack, speak: appSpeak, screen, showWords, onNav, onGameComplete }) {
+  // A tap on a listen button plays the word, or plays it again; it never stops the sound.
+  const speak = useMemo(() => restartable(appSpeak), [appSpeak]);
   const lang = getActiveLang();
   const g = useGameRecord("galgespill");
   const [stats, setStats] = useState(null);

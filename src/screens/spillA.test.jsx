@@ -205,6 +205,89 @@ describe("Memory: clock and long words", () => {
   });
 });
 
+describe("Memory: hear an open card again", () => {
+  const sideOf = (card) => card.dataset.state;          // "fr" or "no" while the card is open and not yet paired
+  const openPair = (n) => { const pair = cards().filter(c => c.dataset.pair === String(n)); pair.forEach(click); return pair; };
+  const frOf = (pair) => pair.find(c => c.querySelector("[lang]").getAttribute("lang") === "fr");
+  const noOf2 = (pair) => pair.find(c => c.querySelector("[lang]").getAttribute("lang") === "nb");
+
+  it("a found foreign card can be tapped to hear it again, with a small speaker icon", () => {
+    memory(BANK);
+    const pair = openPair(3);
+    const fr = frOf(pair);
+    expect(fr.querySelector("[data-speaker] svg")).toBeTruthy();
+    expect(fr.getAttribute("aria-label")).toBe(`Hør: ${fr.querySelector("[lang]").textContent}`);
+    speak.mockClear();
+    click(fr);
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(speak).toHaveBeenLastCalledWith(fr.querySelector("[lang]").textContent, 0.8);
+    click(fr);
+    expect(speak).toHaveBeenCalledTimes(2);
+    expect(pair.map(c => c.dataset.state)).toEqual(["correct", "correct"]);
+  });
+
+  it("the Norwegian card has no speaker and makes no sound when tapped", () => {
+    memory(BANK);
+    const pair = openPair(3);
+    const no = noOf2(pair);
+    expect(no.querySelector("[data-speaker]")).toBeNull();
+    expect(no.hasAttribute("data-hearable")).toBe(false);
+    speak.mockClear();
+    click(no);
+    expect(speak).not.toHaveBeenCalled();
+  });
+
+  it("an open foreign card that waits for its partner is heard again and stays open, nothing else changes", () => {
+    memory(BANK);
+    const card = cards().find(c => c.dataset.pair === "0");
+    click(card);
+    const side = sideOf(card);
+    speak.mockClear();
+    click(card);
+    expect(speak).toHaveBeenCalledTimes(side === "fr" ? 1 : 0);
+    expect(card.dataset.state).toBe(side);
+    expect(states().filter(s => s !== "back")).toHaveLength(1);
+    expect(container.querySelector("[aria-label^='Tid ']").textContent).toBe("0:00");
+  });
+
+  it("closed cards have no speaker", () => {
+    memory(BANK);
+    expect(container.querySelectorAll("[data-speaker]")).toHaveLength(0);
+    expect(cards().every(c => c.getAttribute("aria-label") === "Skjult kort")).toBe(true);
+  });
+
+  it("a found foreign card can be heard even while a wrong pair is shown", () => {
+    memory(BANK);
+    const fr = frOf(openPair(0));
+    const a = cards().find(c => c.dataset.pair === "1");
+    const b = cards().find(c => c.dataset.pair === "2");
+    click(a); click(b);
+    expect(states().filter(s => s === "wrong")).toHaveLength(2);
+    speak.mockClear();
+    click(fr);
+    expect(speak).toHaveBeenCalledTimes(1);
+    expect(states().filter(s => s === "wrong")).toHaveLength(2);
+  });
+
+  it("the whole card is the tap target: 44 px or more in every column setup", () => {
+    memory(BANK);
+    for (const c of cards()) expect(parseInt(c.style.height, 10), c.style.height).toBeGreaterThanOrEqual(44);
+  });
+
+  it("card text has line height 1.4 or more and no word is cut anywhere (hyphens by the language instead)", () => {
+    memory(BANK);
+    openPair(3);
+    const texts = [...container.querySelectorAll("button[data-pair] [lang]")];
+    expect(texts.length).toBe(2);
+    for (const t of texts) {
+      expect(parseFloat(t.style.lineHeight)).toBeGreaterThanOrEqual(1.4);
+      expect(t.style.overflowWrap).not.toBe("anywhere");
+      expect(t.style.hyphens).toBe("auto");
+      expect(t.getAttribute("lang")).toBeTruthy();
+    }
+  });
+});
+
 describe("Tidspress", () => {
   const options = () => [...container.querySelectorAll("button[data-state]")];
   const question = () => container.querySelector("[data-prompt]").textContent;
