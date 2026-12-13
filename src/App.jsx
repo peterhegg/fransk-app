@@ -91,6 +91,10 @@ import { goalDate } from "./habit/readiness.js";
 import { streakGoalMet } from "./habit/streak.js";
 import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
+import { requeueAtEnd, requeuesWrong } from "./components/frame/roundQueue.js";
+
+// Grammar exercises: article/person must match (Peter's decision 2).
+const GRAMMAR_CHECK = { strictParticles: true };
 
 export default function App() {
   // --- Navigation ---
@@ -501,7 +505,8 @@ export default function App() {
     gloseChoiceCountRef.current = 0;
     const q = selectExerciseWords(filtered).map(w => Math.random() < 0.5 ? { ...w, reverse: true } : w);
     setGloseQueue(q); setGloseCard(q[0]);
-    setGloseOptions(getQuizOptions(q[0], filtered, !!q[0].reverse)); setGloseMode(pickMode(gloseChoiceCountRef));
+    setGloseOptions(getQuizOptions(q[0], words, !!q[0].reverse)); // whole bank: a small level still gets four options
+    setGloseMode(pickMode(gloseChoiceCountRef));
     setGloseInput(""); setGloseChecked(false); setGloseResult(""); setGloseStats({ correct: 0, wrong: 0 }); setGloseHistory([]);
     setScreen("glose");
   };
@@ -652,6 +657,12 @@ export default function App() {
     setGloseChecked(true); setGloseResult(result);
     setGloseStats(s => ({ correct: s.correct + (passed ? 1 : 0), wrong: s.wrong + (passed ? 0 : 1) }));
     setGloseHistory(h => [...h, passed ? "correct" : "wrong"]);
+    scoreGlose(result);
+  };
+
+  // Points, repetition and daily goal for one graded answer (first try or retry).
+  const scoreGlose = (result) => {
+    const passed = result !== "wrong";
     bumpSession();
     const gc = incrementAnswerCount();
     if (gloseCard.id) {
@@ -705,7 +716,7 @@ export default function App() {
   const submitGrammar = () => {
     if (!grammarInput.trim()) return;
     const isReverse = grammarCard?.reverse;
-    const result = checkQuizAnswer(grammarInput, grammarCard, isReverse);
+    const result = checkQuizAnswer(grammarInput, grammarCard, isReverse, GRAMMAR_CHECK);
     setGrammarChecked(true); setGrammarResult(result);
     const passed = result !== "wrong";
     setGrammarStats(s => ({ correct: s.correct + (passed ? 1 : 0), wrong: s.wrong + (passed ? 0 : 1) }));
@@ -754,11 +765,17 @@ export default function App() {
   const submitGramOvelse = () => {
     if (!gramOvInput.trim()) return;
     const isReverse = !!gramOvCard?.reverse;
-    const result = checkQuizAnswer(gramOvInput, gramOvCard, isReverse);
+    const result = checkQuizAnswer(gramOvInput, gramOvCard, isReverse, GRAMMAR_CHECK);
     const passed = result !== "wrong";
     setGramOvChecked(true); setGramOvResult(result);
     setGramOvStats(s => ({ correct: s.correct + (passed ? 1 : 0), wrong: s.wrong + (passed ? 0 : 1) }));
     setGramOvHistory(h => [...h, passed ? "correct" : "wrong"]);
+    scoreGramOv(result);
+  };
+
+  // Points, repetition and daily goal for one graded answer (first try or retry).
+  const scoreGramOv = (result) => {
+    const passed = result !== "wrong";
     bumpSession("grammar");
     const gc = incrementAnswerCount();
     if (gramOvCard?.id) {
@@ -784,7 +801,8 @@ export default function App() {
 
   const nextGramOvelse = () => {
     setGramOvPointsInfo(null);
-    const remaining = gramOvQueue.slice(1);
+    const rest = gramOvQueue.slice(1);
+    const remaining = gramOvResult === "wrong" && requeuesWrong("grammatikk-ovelse") ? requeueAtEnd(rest, gramOvCard) : rest;
     if (!remaining.length) { logGrammarSession(); maybeTouchStreak(); setScreen("home"); return; }
     setGramOvQueue(remaining); setGramOvCard(remaining[0]);
     setGramOvOptions(getQuizOptions(remaining[0], grammarWords, !!remaining[0].reverse));
@@ -902,7 +920,7 @@ export default function App() {
   if (bankScreen === "grammatikkbanken") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <GrammatikkbankenScreen grammarWords={grammarWords} setGrammarWords={setGrammarWords} onBack={() => setBankScreen("bank")} onClearGrammar={clearGrammarBank} {...navProps} />
+      <GrammatikkbankenScreen speak={speak} grammarWords={grammarWords} setGrammarWords={setGrammarWords} onBack={() => setBankScreen("bank")} onClearGrammar={clearGrammarBank} {...navProps} />
     </>
   );
 
@@ -916,7 +934,7 @@ export default function App() {
   if (screen === "glose") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <QuizExerciseScreen title="Gloseøvelse" icon="◈" emptyMsg="Ingen ord i ordbanken ennå. Gjør Dagens øvelse – glose for å lære dine første ord." queue={gloseQueue} card={gloseCard} input={gloseInput} setInput={setGloseInput} checked={gloseChecked} result={gloseResult} stats={gloseStats} history={gloseHistory} options={gloseOptions} mode={gloseMode} onSubmit={submitGlose} onNext={nextGlose} onBack={backToHub} speak={speak} speaking={speaking} pointsInfo={glosePointsInfo} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} isOnline={isOnline} tutorPrefs={tutorPrefs} {...navProps} />
+      <QuizExerciseScreen title="Gloseøvelse" onRetryScore={scoreGlose} requeue="later" icon="◈" emptyMsg="Ingen ord i ordbanken ennå. Gjør Dagens øvelse – glose for å lære dine første ord." queue={gloseQueue} card={gloseCard} input={gloseInput} setInput={setGloseInput} checked={gloseChecked} result={gloseResult} stats={gloseStats} history={gloseHistory} options={gloseOptions} mode={gloseMode} onSubmit={submitGlose} onNext={nextGlose} onBack={backToHub} speak={speak} speaking={speaking} pointsInfo={glosePointsInfo} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} isOnline={isOnline} tutorPrefs={tutorPrefs} {...navProps} />
     </>
   );
 
@@ -946,14 +964,14 @@ export default function App() {
   if (screen === "grammatikk-ovelse") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <QuizExerciseScreen title="Grammatikkøvelse" icon="◐" emptyMsg="Ingen grammatikk lært ennå. Gjør Daglig grammatikk for å låse opp." queue={gramOvQueue} card={gramOvCard} input={gramOvInput} setInput={setGramOvInput} checked={gramOvChecked} result={gramOvResult} stats={gramOvStats} history={gramOvHistory} options={gramOvOptions} mode={gramOvMode} onSubmit={submitGramOvelse} onNext={nextGramOvelse} onBack={backToHub} speak={speak} speaking={speaking} pointsInfo={gramOvPointsInfo} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} isOnline={isOnline} tutorPrefs={tutorPrefs} {...navProps} />
+      <QuizExerciseScreen title="Grammatikkøvelse" onRetryScore={scoreGramOv} requeue={requeuesWrong("grammatikk-ovelse") ? "end" : "none"} checkOptions={GRAMMAR_CHECK} icon="◐" emptyMsg="Ingen grammatikk lært ennå. Gjør Daglig grammatikk for å låse opp." queue={gramOvQueue} card={gramOvCard} input={gramOvInput} setInput={setGramOvInput} checked={gramOvChecked} result={gramOvResult} stats={gramOvStats} history={gramOvHistory} options={gramOvOptions} mode={gramOvMode} onSubmit={submitGramOvelse} onNext={nextGramOvelse} onBack={backToHub} speak={speak} speaking={speaking} pointsInfo={gramOvPointsInfo} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} isOnline={isOnline} tutorPrefs={tutorPrefs} {...navProps} />
     </>
   );
 
   if (screen === "ordoversettelse") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <TranslationExerciseScreen title="Ordoversettelse" icon={<TranslateIcon />} emptyMsg="Ingen ord i ordbanken ennå. Gjør Dagens øvelse – glose for å lære dine første ord." words={gloseWords} setWords={setWords} onBack={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} {...navProps} />
+      <TranslationExerciseScreen title="Ordoversettelse" retryOnce icon={<TranslateIcon />} emptyMsg="Ingen ord i ordbanken ennå. Gjør Dagens øvelse – glose for å lære dine første ord." words={gloseWords} setWords={setWords} onBack={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} {...navProps} />
     </>
   );
 
@@ -981,7 +999,7 @@ export default function App() {
   if (screen === "grammatikk-flervalg") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <MultipleChoiceOnlyScreen title="Grammatikkflervalg" icon={<MultiChoiceIcon />} emptyMsg="Ingen grammatikk lært ennå. Gjør Daglig grammatikk for å låse opp." words={gramWords} setWords={setGrammarWords} onBack={backToHub} onFinish={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} {...navProps} />
+      <MultipleChoiceOnlyScreen title="Grammatikkflervalg" requeueWrong={requeuesWrong("grammatikk-flervalg")} icon={<MultiChoiceIcon />} emptyMsg="Ingen grammatikk lært ennå. Gjør Daglig grammatikk for å låse opp." words={gramWords} setWords={setGrammarWords} onBack={backToHub} onFinish={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} {...navProps} />
     </>
   );
 

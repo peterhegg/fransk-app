@@ -11,7 +11,7 @@ import { isMemoryAidEnabled } from "../memory-aid/index.js";
 import { GenderedWord, MemoryAidPicture, MemoryAidHook } from "../memory-aid/MemoryAid.jsx";
 import { revealOnMount } from "../reveal.js";
 
-function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, showWords, onNav, exerciseRounds = 5, autoPlay, onToggleAutoPlay, onSkipWord, memoryAid = false }) {
+function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, showWords, onNav, exerciseRounds = 5, autoPlay, onToggleAutoPlay, onSkipWord, memoryAid = false, strictParticles = false }) {
   const [, setAidVersion] = useState(0);
   const [allCards, setAllCards] = useState(() =>
     Array.from({ length: exerciseRounds }, () => shuffle([...words])).flat()
@@ -28,6 +28,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
   const round = Math.floor(idx / words.length) + 1;
 
   const inputRef = useRef(null);
+  const frRef = useRef(null);
   const handleFocus = () => setTimeout(() => inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
 
   const reset = () => { setNoInput(""); setFrInput(""); setChecked(false); setNoResult(""); setFrResult(""); };
@@ -56,7 +57,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
   const submit = () => {
     if (!noInput.trim() || !frInput.trim()) return;
     setNoResult(checkQuizAnswer(noInput, card, false));
-    setFrResult(checkQuizAnswer(frInput, card, true));
+    setFrResult(checkQuizAnswer(frInput, card, true, { strictParticles }));
     setChecked(true);
   };
 
@@ -108,14 +109,15 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <input ref={inputRef} value={noInput} onChange={e => setNoInput(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && frInput.trim() && submit()}
+                onKeyDown={e => { if (e.key === "Enter") frInput.trim() ? submit() : frRef.current?.focus(); }}
+                enterKeyHint={frInput.trim() ? "done" : "next"}
                 onFocus={handleFocus}
                 placeholder="Norsk oversettelse…" className="input-glow"
                 lang="no"
                 style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "11px 14px", outline: "none", textAlign: "center" }}
                 autoFocus />
-              <input value={frInput} onChange={e => setFrInput(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && noInput.trim() && submit()}
+              <input ref={frRef} value={frInput} onChange={e => setFrInput(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") noInput.trim() ? submit() : inputRef.current?.focus(); }}
                 placeholder="Skriv ordet…" className="input-glow"
                 lang={langCode}
                 style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "11px 14px", outline: "none", textAlign: "center" }} />
@@ -217,7 +219,7 @@ export default function DagensExerciseScreen({
   );
 
   if (phase === 0 && topic && topicIntroDone) return (
-    <DagensIntroPhase words={topic.pairs} speak={speak} onDone={onStartExercise} icon={icon} title={title} onBack={onBack} screen={screen} showWords={showWords} onNav={onNav} exerciseRounds={1} autoPlay={autoPlay} onToggleAutoPlay={onToggleAutoPlay} />
+    <DagensIntroPhase words={topic.pairs} speak={speak} onDone={onStartExercise} icon={icon} title={title} onBack={onBack} screen={screen} showWords={showWords} onNav={onNav} exerciseRounds={1} autoPlay={autoPlay} onToggleAutoPlay={onToggleAutoPlay} strictParticles />
   );
 
   if (phase === 0 && topic) return (

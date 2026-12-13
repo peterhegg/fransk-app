@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import { shuffle, logGameSession } from "../utils.jsx";
 import { VOCAB_CAT_MAP } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { GameShell, EmptyState, ResultScreen, FeedbackBox, SpeakableWord, GhostButton, Instruction, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT } from "../components/frame/index.js";
+import { GameShell, EmptyState, ResultScreen, FeedbackBox, SpeakableWord, GhostButton, Instruction, submitScore, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT } from "../components/frame/index.js";
 
 const MIN_WORDS_PER_CAT = 3;
 const WORDS_PER_CAT = 4;
@@ -45,6 +45,7 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
   const [feedback, setFeedback] = useState(null); // null | { correct: bool, correctCat: string, chosen: string }
   const [done, setDone] = useState(false);
   const [wrong, setWrong] = useState(0);
+  const [record, setRecord] = useState(null);
   const lockedRef = useRef(false);
 
   const bottomNav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
@@ -78,6 +79,7 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
       lockedRef.current = false;
       if (idx + 1 >= total) {
         logGameSession(total);
+        setRecord(submitScore("kategorisortering", null, score + (correct ? 1 : 0)));
         setDone(true);
       } else {
         setIdx(i => i + 1);
@@ -93,6 +95,7 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
     setWrong(0);
     setFeedback(null);
     setDone(false);
+    setRecord(null);
     lockedRef.current = false;
   };
 
@@ -108,6 +111,7 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
               { label: RESULT_TEXT.wrong, value: wrong, tone: "error" },
               { label: "Prosent", value: `${pct}%`, tone: "accent" },
             ]}
+            record={record}
             primary={{ label: BUTTON_TEXT.playAgain, onClick: restart }}
             secondary={{ label: "Hjem", onClick: onBack }} />
         </div>
@@ -130,7 +134,14 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
         <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text-subtle)" }}>{current?.no}</div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+      {/* Answers sit low, in thumb reach; feedback appears just above them. */}
+      <div aria-hidden="true" style={{ flex: 1 }} />
+      {feedback && (
+        <FeedbackBox kind={feedback.correct ? "correct" : "wrong"} effectKey={idx}>
+          {!feedback.correct && <div>{FEEDBACK_TEXT.correctAnswer} <strong>{feedback.correctCat}</strong></div>}
+        </FeedbackBox>
+      )}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 8 }}>
         {categories.map((cat, i) => {
           const color = CAT_COLORS[i % CAT_COLORS.length];
           const isCorrect = feedback && cat === feedback.correctCat;
@@ -151,11 +162,6 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
         })}
       </div>
 
-      {feedback && (
-        <FeedbackBox kind={feedback.correct ? "correct" : "wrong"} effectKey={idx}>
-          {!feedback.correct && <div>{FEEDBACK_TEXT.correctAnswer} <strong>{feedback.correctCat}</strong></div>}
-        </FeedbackBox>
-      )}
     </GameShell>
   );
 }

@@ -58,7 +58,7 @@ export function Instruction({ children }) {
 // The card that holds the word or sentence being asked.
 export function PromptCard({ children, style }) {
   return (
-    <div style={{ width: "100%", background: "var(--surface-solid)", border: "1px solid var(--border)", borderRadius: "var(--radius-feature)", padding: "24px 20px", textAlign: "center", boxShadow: "var(--shadow-md)", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, ...style }}>
+    <div data-prompt style={{ width: "100%", background: "var(--surface-solid)", border: "1px solid var(--border)", borderRadius: "var(--radius-feature)", padding: "24px 20px", textAlign: "center", boxShadow: "var(--shadow-md)", display: "flex", flexDirection: "column", alignItems: "center", gap: 8, ...style }}>
       {children}
     </div>
   );

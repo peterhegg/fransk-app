@@ -9,7 +9,7 @@ import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import {
   ExerciseFrame, PromptCard, PromptText, Phonetic, EmptyState, ChoiceGrid,
   FeedbackBox, AnswerLine, ResultScreen, PrimaryButton, SpeakableWord,
-  instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
+  useRoundProgress, requeueAtEnd, MAX_RETURNS, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, ROUND_TEXT,
 } from "./frame/index.js";
 
 
@@ -19,9 +19,9 @@ export default function MultipleChoiceOnlyScreen({
   words, setWords, title, icon, emptyMsg,
   onBack, speak,
   screen, showWords, onNav,
-  onFinish, autoPlay, onToggleAutoPlay,
+  onFinish, autoPlay, onToggleAutoPlay, requeueWrong = false,
 }) {
-  const [queue] = useState(() => {
+  const [queue, setQueue] = useState(() => {
     if (!words.length) return [];
     const due = getDue(words, loadAnswerCount());
     const notDue = words.filter(w => !due.some(d => d.id === w.id));
@@ -49,8 +49,10 @@ export default function MultipleChoiceOnlyScreen({
 
   const card = queue[idx] || null;
   const isReverse = !!card?.reverse;
-  const total = queue.length;
-  const answered = idx + (checked ? 1 : 0);
+  const round = useRoundProgress(queue.slice(idx), checked);
+  const total = round.total;
+  const comesBack = requeueWrong && checked && result !== "correct" && (card?._returns || 0) < MAX_RETURNS;
+  const isLastCard = idx >= queue.length - 1 && !comesBack;
 
   useAutoSpeak(speak, card?.fr, autoPlay && !card?.reverse);
 
@@ -92,12 +94,14 @@ export default function MultipleChoiceOnlyScreen({
 
   const next = () => {
     const nextIdx = idx + 1;
-    if (nextIdx >= queue.length) {
+    const q = comesBack ? [...queue.slice(0, nextIdx), ...requeueAtEnd(queue.slice(nextIdx), card)] : queue;
+    if (nextIdx >= q.length) {
       logVocabSession();
       setDone(true);
       return;
     }
-    const nextCard = queue[nextIdx];
+    if (q !== queue) setQueue(q);
+    const nextCard = q[nextIdx];
     setIdx(nextIdx);
     setOptions(getQuizOptions(nextCard, words, !!nextCard.reverse));
     setSelected(""); setChecked(false); setResult(""); setPointsInfo(null); setFireworksDone(false); setTierPopDone(false);
@@ -131,7 +135,8 @@ export default function MultipleChoiceOnlyScreen({
 
   return (
   <>
-    <ExerciseFrame {...frameProps} progress={{ done: answered, total }} answered={history.length} instruction={instruction("chooseTranslation")}>
+    <ExerciseFrame {...frameProps} progress={{ done: round.done, total }} answered={history.length} instruction={instruction("chooseTranslation")}>
+      {round.repeating && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)" }}>{ROUND_TEXT.repeatWrong}</div>}
       <PromptCard>
         {isReverse ? <PromptText>{card.no}</PromptText> : (
           <>
@@ -162,7 +167,7 @@ export default function MultipleChoiceOnlyScreen({
               <PointsBadge pointsInfo={pointsInfo} />
             </FeedbackBox>
           )}
-          <PrimaryButton reveal onClick={next}>{idx >= queue.length - 1 ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next}</PrimaryButton>
+          <PrimaryButton reveal onClick={next}>{isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next}</PrimaryButton>
         </>
       )}
     </ExerciseFrame>

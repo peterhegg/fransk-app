@@ -96,7 +96,7 @@ export default function TranslationExerciseScreen({
   const submitSecond = () => {
     if (!secondInput.trim()) return;
     const res = checkQuizAnswer(secondInput, card, isReverse);
-    retry.submitSecond(res, secondInput);
+    if (!retry.submitSecond(res, secondInput)) return;
     scoreAnswer(res);
   };
 
