@@ -1,6 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from "react";
 import { GameHeader, PromptLabel, GhostButton, Card } from "../components/GameUI.jsx";
 import PronunciationFallback from "../components/PronunciationFallback.jsx";
+import { useBackHandler } from "../components/frame/backGuard.js";
 import SpeakableWord from "../components/frame/SpeakableWord.jsx";
 import { recordingSupported } from "../pronunciation/support.js";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
@@ -35,6 +36,7 @@ export default function QuestionPractice({ onBack, onComplete, autoStart = false
 
   const open = (id) => { setCurrentId(id); setShowNo(false); setOutcome(null); };
   const toList = () => { ttsStop(); setCurrentId(null); };
+  useBackHandler(() => { if (currentId) toList(); else onBack(); return true; });
 
   // ── List ──────────────────────────────────────────────────────────────────
   if (!currentId) {

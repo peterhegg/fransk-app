@@ -1,4 +1,5 @@
 import { useState, lazy, Suspense } from "react";
+import { useBackHandler } from "../components/frame/backGuard.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { IcoArrow, IcoChat, IcoSpeak, IcoMic } from "../components/Icons.jsx";
 import { brand } from "../content.js";
@@ -16,6 +17,8 @@ const InterviewSimulator = lazy(() => import("../interview/InterviewSimulator.js
 export default function InterviewScreen({ onBack, onComplete, initialView = "hub", ...navProps }) {
   const [view, setView] = useState(initialView);
   const toHub = () => (initialView !== "hub" ? onBack() : setView("hub"));
+  // The sub-views answer the phone's back button themselves.
+  useBackHandler(() => { onBack(); return true; }, view === "hub");
 
   if (view === "phrases") {
     return (

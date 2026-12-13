@@ -4,6 +4,7 @@ import BottomNav from "../components/BottomNav.jsx";
 import { getActiveLang } from "../languages/index.js";
 import { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import SpeakableWord from "../components/frame/SpeakableWord.jsx";
+import { useBackHandler } from "../components/frame/backGuard.js";
 
 // ─── Lesson data ─────────────────────────────────────────────────────────────
 
@@ -259,6 +260,7 @@ function NoTheory({ lang, onBack, screen, showWords, onNav }) {
 
 export default function GrammatikkTeoriScreen({ onBack, tutorPrefs, isOnline, screen, showWords, onNav }) {
   const [openLesson, setOpenLesson] = useState(null);
+  useBackHandler(() => { if (openLesson) setOpenLesson(null); else onBack(); return true; });
   const lang = getActiveLang();
   const tutorName = tutorPrefs?.tutorName || "Henri";
   const persona = tutorPrefs?.tutorPersona || "henri";
