@@ -1,11 +1,17 @@
-// One-time migration of stored learned words to the current phonetic style
-// (docs/fonetikk-stil.md). Only `phonetic` is rewritten, plus `no` when it still
-// holds a known old typo. Points, level, due dates and history are never touched.
-// Words not in STATIC_VOCAB (user/AI-generated) are left alone.
+// One-time migrations of stored words. Points, level, goal, category, id, due
+// dates and history are never touched.
+// Version 2 rewrites `phonetic` to the current style (docs/fonetikk-stil.md) for
+// words in STATIC_VOCAB, plus `no` when it still holds a known old typo.
+// Version 3 replaces values only where they equal a known wrong one
+// (word-fixes-data.js), so anything the user edited stays.
 import { STATIC_VOCAB } from "./static_vocab.js";
+import { INTERVIEW_VOCAB } from "./interview/vocab.js";
+import { WORD_FIXES, GRAMMAR_FIXES } from "./word-fixes-data.js";
 
 export const PHONETIC_MIGRATION_KEY = "fransk-phonetic-migration";
-export const PHONETIC_MIGRATION_VERSION = 2;
+export const PHONETIC_MIGRATION_VERSION = 3;
+export const GRAMMAR_FIX_KEY = "fransk-grammar-fix-migration";
+export const GRAMMAR_FIX_VERSION = 1;
 
 // fr -> old (typo/wrong) gloss that was fixed in static_vocab.js. A stored gloss
 // is only replaced if it still equals the old one, so edited glosses survive.
@@ -91,16 +97,98 @@ export function migrateWordPhonetics(words) {
   return changed ? out : words;
 }
 
+const has = (map, key) => !!map && typeof key === "string" && Object.hasOwn(map, key);
+
+function buildGlossIndex() {
+  const idx = new Map();
+  const all = [...Object.values(STATIC_VOCAB).flat(), ...INTERVIEW_VOCAB];
+  for (const e of all) {
+    for (const [form, type, gloss] of e.forms || []) idx.set(`${e.fr}|${type}|${form}`, gloss);
+  }
+  return idx;
+}
+
+function fixForms(forms, fx, fr, glosses) {
+  if (!Array.isArray(forms)) return forms;
+  let changed = false;
+  const out = forms.map((f) => {
+    if (!Array.isArray(f)) return f;
+    const [form, type, gloss] = f;
+    const nextForm = has(fx.forms, form) ? fx.forms[form] : form;
+    const nextGloss = fx.glosses?.includes(`${type}|${gloss}`) ? glosses.get(`${fr}|${type}|${nextForm}`) ?? gloss : gloss;
+    if (nextForm === form && nextGloss === gloss) return f;
+    changed = true;
+    const next = [...f];
+    next[0] = nextForm;
+    if (f.length > 2) next[2] = nextGloss;
+    return next;
+  });
+  return changed ? out : forms;
+}
+
+// Pure. Returns the same array instance when nothing changed.
+export function applyWordFixes(words) {
+  if (!Array.isArray(words)) return words;
+  const glosses = buildGlossIndex();
+  const taken = new Set(words.map((w) => w?.fr));
+  let changed = false;
+  const out = words.map((w) => {
+    if (!w || typeof w !== "object" || !has(WORD_FIXES, w.fr)) return w;
+    const fx = WORD_FIXES[w.fr];
+    let next = w;
+    if (has(fx.no, w.no)) next = { ...next, no: fx.no[w.no] };
+    if (has(fx.p, w.phonetic)) next = { ...next, phonetic: fx.p[w.phonetic] };
+    // A corrected spelling of the French word, unless the user already has that word.
+    let fr = w.fr;
+    if (fx.fr && (!fx.fr.whenNo || fx.fr.whenNo.includes(w.no)) && !taken.has(fx.fr.to)) {
+      fr = fx.fr.to;
+      taken.add(fr);
+      next = { ...next, fr };
+    }
+    const forms = fixForms(w.forms, fx, fr, glosses);
+    if (forms !== w.forms) next = { ...next, forms };
+    if (next !== w) changed = true;
+    return next;
+  });
+  return changed ? out : words;
+}
+
+export function applyGrammarFixes(words) {
+  if (!Array.isArray(words)) return words;
+  let changed = false;
+  const out = words.map((w) => {
+    if (!w || typeof w !== "object" || !has(GRAMMAR_FIXES, w.fr) || !has(GRAMMAR_FIXES[w.fr].p, w.phonetic)) return w;
+    changed = true;
+    return { ...w, phonetic: GRAMMAR_FIXES[w.fr].p[w.phonetic] };
+  });
+  return changed ? out : words;
+}
+
 // Runs once per version. Never throws; storage problems just skip the migration.
-// French only: STATIC_VOCAB holds French entries.
+// French only: the lists hold French entries.
 export function runPhoneticMigration(words, { storage = globalThis.localStorage, save, langId = "fr" } = {}) {
   if (langId !== "fr" || !Array.isArray(words)) return words;
   try {
-    const done = parseInt(storage.getItem(PHONETIC_MIGRATION_KEY) || "0", 10);
+    const done = parseInt(storage.getItem(PHONETIC_MIGRATION_KEY) || "0", 10) || 0;
     if (done >= PHONETIC_MIGRATION_VERSION) return words;
-    const migrated = migrateWordPhonetics(words);
+    const synced = done < 2 ? migrateWordPhonetics(words) : words;
+    const migrated = applyWordFixes(synced);
     if (migrated !== words && save) save(migrated);
     storage.setItem(PHONETIC_MIGRATION_KEY, String(PHONETIC_MIGRATION_VERSION));
+    return migrated;
+  } catch {
+    return words;
+  }
+}
+
+export function runGrammarFixMigration(words, { storage = globalThis.localStorage, save, langId = "fr" } = {}) {
+  if (langId !== "fr" || !Array.isArray(words)) return words;
+  try {
+    const done = parseInt(storage.getItem(GRAMMAR_FIX_KEY) || "0", 10) || 0;
+    if (done >= GRAMMAR_FIX_VERSION) return words;
+    const migrated = applyGrammarFixes(words);
+    if (migrated !== words && save) save(migrated);
+    storage.setItem(GRAMMAR_FIX_KEY, String(GRAMMAR_FIX_VERSION));
     return migrated;
   } catch {
     return words;
