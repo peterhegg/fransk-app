@@ -72,9 +72,9 @@ export function ActionBar({ primary }) {
 // progress: { done, total } (done = answered cards) or null for no line.
 export default function ExerciseFrame({
   title, icon, onBack, right, progress, instruction, answered = 0, confirmExit = true,
-  bottomNav, primary, children,
+  bottomNav, primary, exitText, children,
 }) {
-  const [requestBack, dialog] = useExitConfirm(onBack, answered, confirmExit);
+  const [requestBack, dialog] = useExitConfirm(onBack, answered, confirmExit, exitText);
   // No button row (result, empty bank): the bottom menu may show, so keep room for it.
   const barShown = useActionBarShown();
   const roomForNav = !!bottomNav && primary === undefined && !barShown;

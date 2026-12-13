@@ -31,6 +31,9 @@ export const INSTRUCTIONS = {
   chooseArticle: "Velg riktig artikkel.",
   conjugate: "Skriv riktig form av verbet.",
   fillTable: "Fyll inn tabellen.",
+  // Recall
+  pickCategory: "Velg en kategori.",
+  recallWords: "Skriv ord du husker på {lang}.",
   // Games
   sortCategory: "Velg riktig kategori for ordet.",
   matchPairs: "Finn ordene som hører sammen.",
