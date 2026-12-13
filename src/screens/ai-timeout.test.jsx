@@ -7,6 +7,7 @@ import LyttedetektivScreen from "./LyttedetektivScreen.jsx";
 import HistoriediktatScreen from "./HistoriediktatScreen.jsx";
 import GenerertFlervalgScreen from "./GenerertFlervalgScreen.jsx";
 import SentenceTranslationScreen from "./SentenceTranslationScreen.jsx";
+import ByggSetningenScreen from "./ByggSetningenScreen.jsx";
 
 vi.mock("../tts.js", async original => ({ ...(await original()), speak: vi.fn(), stop: vi.fn(), isSpeakingText: () => false }));
 
@@ -109,5 +110,26 @@ describe("Oversett setningen timeout", () => {
     fetchMock.mockImplementation(answers([{ no: "Hunden sover.", fr: "Le chien dort." }]));
     await click("Prøv igjen");
     expect(container.querySelector("textarea")).toBeTruthy();
+  });
+});
+
+describe("Bygg setningen timeout", () => {
+  const sentences = [
+    { no: "Hunden sover.", fr: "Le chien dort.", distractors: ["la"] },
+    { no: "Katten sover.", fr: "Le chat dort.", distractors: ["la"] },
+  ];
+
+  it("shows the error, can try again and can leave", async () => {
+    await render(<ByggSetningenScreen words={WORDS} grammarWords={[]} onBack={onBack} speak={() => {}} isOnline onNav={() => {}} />);
+    await click("Fra norsk");
+    expect(container.textContent).toContain("Lager setninger…");
+    await wait(TIMEOUT_MS);
+    expect(container.textContent).not.toContain("Lager setninger…");
+    expect(container.textContent).toContain("Fikk ikke laget setninger. Sjekk nettet.");
+    await click("Tilbake");
+    expect(onBack).toHaveBeenCalledTimes(1);
+    fetchMock.mockImplementation(answers(sentences));
+    await click("Prøv igjen");
+    expect(container.textContent).toContain("Trykk på ordene.");
   });
 });

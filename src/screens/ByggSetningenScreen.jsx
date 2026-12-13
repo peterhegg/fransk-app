@@ -102,8 +102,9 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
       setSentences(result);
       initRound(result, 0, dir);
       setPhase("play");
-    } catch (err) {
-      if (err.name !== "AbortError") setPhase("error");
+    } catch {
+      // proxyFetch's timeout also rejects with AbortError; only leaving aborts ours.
+      if (!controller.signal.aborted) setPhase("error");
     }
   }
 
