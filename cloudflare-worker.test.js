@@ -592,3 +592,11 @@ describe("push reminder content", () => {
     expect(reminderBody(null, "2027-07-10")).toBe("Dagens økt venter. 10–15 minutter holder.");
   });
 });
+
+describe("/voice correction language", () => {
+  it.each(["fr", "de-CH"])("asks for a Norwegian explanation (%s)", async (language) => {
+    await worker.fetch(post("/voice", { userMessage: "Hei", history: [], language }), makeEnv(), ctx);
+    const sent = JSON.parse(globalThis.fetch.mock.calls.at(-1)[1].body);
+    expect(sent.system).toContain("kort forklaring på norsk");
+  });
+});

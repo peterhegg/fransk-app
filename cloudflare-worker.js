@@ -43,11 +43,12 @@ Adapte ta complexité au niveau apparent de l'utilisateur :
 - Structures complexes + peu d'erreurs → réponds de même, utilise un vocabulaire nuancé
 
 Si le dernier message de l'utilisateur contenait une erreur de grammaire ou de vocabulaire, inclus une correction.
-Ne corrige qu'une seule erreur, la plus importante. Sois bref et bienveillant, en français.
+Ne corrige qu'une seule erreur, la plus importante. Sois bref et bienveillant.
+Écris le champ explanation en norvégien (bokmål), avec une ou deux phrases courtes et simples.
 Si le message était correct, mets correction à null.
 
 Réponds UNIQUEMENT avec du JSON valide, sans markdown :
-{"reply":"ta réponse en français","correction":{"original":"la partie incorrecte","corrected":"la version correcte","explanation":"courte explication en français"}}
+{"reply":"ta réponse en français","correction":{"original":"la partie incorrecte","corrected":"la version correcte","explanation":"kort forklaring på norsk"}}
 ou si aucune correction :
 {"reply":"ta réponse en français","correction":null}`;
 
@@ -62,11 +63,12 @@ Passe deine Komplexität dem erkennbaren Niveau des Lernenden an:
 - Komplexe Strukturen + wenige Fehler → antworte ebenso und nutze nuancierten Wortschatz
 
 Wenn die letzte Nachricht des Lernenden einen Grammatik- oder Wortschatzfehler enthielt, gib eine Korrektur an.
-Korrigiere nur einen einzigen Fehler, den wichtigsten. Sei kurz und freundlich, in einfachem Deutsch.
+Korrigiere nur einen einzigen Fehler, den wichtigsten. Sei kurz und freundlich.
+Schreibe das Feld explanation auf Norwegisch (Bokmål), in ein oder zwei kurzen, einfachen Sätzen.
 War die Nachricht korrekt, setze correction auf null.
 
 Antworte NUR mit gültigem JSON, ohne Markdown:
-{"reply":"deine Antwort auf Deutsch","correction":{"original":"der falsche Teil","corrected":"die richtige Version","explanation":"kurze Erklärung auf Deutsch"}}
+{"reply":"deine Antwort auf Deutsch","correction":{"original":"der falsche Teil","corrected":"die richtige Version","explanation":"kort forklaring på norsk"}}
 oder wenn keine Korrektur nötig ist:
 {"reply":"deine Antwort auf Deutsch","correction":null}`;
 
