@@ -9,6 +9,7 @@ import { GRAMMAR_TOPICS, VOCAB_GOALS, VOCAB_CAT_ORDER, VOCAB_CAT_MAP, ORDMESTER_
 import { canVibrate } from "../components/frame/effects.js";
 import SortableList from "../components/SortableList.jsx";
 import ExitConfirm from "../components/frame/ExitConfirm.jsx";
+import { useBackHandler } from "../components/frame/backGuard.js";
 import { todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, DEFAULT_PROFILE, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, getOrCreateWidgetUUID, applyReadingMode } from "../utils.jsx";
 import { PROXY_URL } from "../constants.js";
 import BottomNav from "../components/BottomNav.jsx";
@@ -144,6 +145,7 @@ function SheetModal({ onClose, children, style = {}, dirty = false }) {
   }, []);
 
   const requestClose = () => { if (dirty) setConfirming(true); else onClose(); };
+  useBackHandler(() => { if (confirming) setConfirming(false); else requestClose(); return true; });
 
   useEffect(() => {
     const onKey = (e) => {
@@ -255,11 +257,11 @@ function VocabGoalOrderModal({ onClose, onSave, words }) {
       />
       <div style={{ padding: "12px 16px 40px", display: "flex", gap: 10, flexShrink: 0, borderTop: "1px solid var(--border)" }}>
         <button onClick={() => { resetGoalOrder(); onSave(null); }}
-          style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontSize: 13, padding: "12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>
+          style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontSize: 13, padding: "12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
           Tilbakestill
         </button>
         <button onClick={() => { saveGoalOrder(order); onSave(order); }}
-          style={{ flex: 2, background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontSize: 14, fontWeight: 600, padding: "12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>
+          style={{ flex: 2, background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontSize: 14, fontWeight: 600, padding: "12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
           Lagre rekkefølge
         </button>
       </div>
@@ -350,11 +352,11 @@ export function OrdmesterEditModal({ onClose, onSave }) {
       )}
       <div style={{ padding: "12px 16px 40px", display: "flex", gap: 10, flexShrink: 0, borderTop: "1px solid var(--border)" }}>
         <button onClick={() => { resetOrdmesterGoals(); onSave(); }}
-          style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontSize: 13, padding: "12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>
+          style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontSize: 13, padding: "12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
           Tilbakestill
         </button>
         <button onClick={handleSave}
-          style={{ flex: 2, background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontSize: 14, fontWeight: 600, padding: "12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>
+          style={{ flex: 2, background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontSize: 14, fontWeight: 600, padding: "12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
           Lagre mål
         </button>
       </div>
@@ -464,7 +466,7 @@ function ActivityModal({ streak, onClose }) {
       </div>
 
       <div style={{ padding: "12px 16px 24px", flexShrink: 0, borderTop: "1px solid var(--border)" }}>
-        <button onClick={onClose} style={{ width: "100%", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontSize: 13, padding: "12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>Lukk</button>
+        <button onClick={onClose} style={{ width: "100%", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontSize: 13, padding: "12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>Lukk</button>
       </div>
     </SheetModal>
   );
@@ -560,7 +562,7 @@ function TodaysAnswersModal({ onClose, todayAnswers, dailyGoal, todaySentences, 
       </div>
 
       <div style={{ padding: "12px 16px 40px", flexShrink: 0, borderTop: words.length > 0 ? "1px solid var(--border)" : "none" }}>
-        <button onClick={onClose} style={{ width: "100%", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontSize: 13, padding: "12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>Lukk</button>
+        <button onClick={onClose} style={{ width: "100%", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontSize: 13, padding: "12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>Lukk</button>
       </div>
     </SheetModal>
   );
@@ -575,7 +577,7 @@ function WidgetUrlSection() {
   const [copied, setCopied] = useState(false);
   return (
     <button onClick={() => { navigator.clipboard?.writeText(widgetUrl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }); }}
-      style={{ width: "100%", background: copied ? "rgba(94,154,111,0.15)" : "var(--bg)", border: `1px solid ${copied ? "rgba(94,154,111,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "12px", cursor: "pointer", fontFamily: "var(--font-body)", color: copied ? "#5e9a6f" : "var(--text-subtle)", fontSize: 13, transition: "all 0.2s", textAlign: "center" }}>
+      style={{ width: "100%", background: copied ? "rgba(94,154,111,0.15)" : "var(--bg)", border: `1px solid ${copied ? "rgba(94,154,111,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", color: copied ? "#5e9a6f" : "var(--text-subtle)", fontSize: 13, transition: "all 0.2s", textAlign: "center" }}>
       {copied ? "✓ Widget-URL kopiert" : "📋 Kopier Android widget-URL"}
     </button>
   );
@@ -584,7 +586,7 @@ function WidgetUrlSection() {
 function BackupSection() {
   const [msg, setMsg] = useState("");
   const fileRef = useRef(null);
-  const btnStyle = { flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px", color: "var(--text)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)" };
+  const btnStyle = { flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px", minHeight: 44, color: "var(--text)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)" };
 
   const handleExport = () => {
     try { exportBackup(); setMsg("✓ Sikkerhetskopi lagret i nedlastinger"); }
@@ -607,28 +609,31 @@ function BackupSection() {
 
   return (
     <div style={{ marginTop: 14 }}>
-      <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>Sikkerhetskopi</div>
+      <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>Sikkerhetskopi</div>
       <div style={{ display: "flex", gap: 8 }}>
         <button onClick={handleExport} style={btnStyle}>⬇ Lagre kopi</button>
         <button onClick={() => fileRef.current?.click()} style={btnStyle}>⬆ Gjenopprett</button>
       </div>
       <input ref={fileRef} type="file" accept="application/json,.json" onChange={handleFile} style={{ display: "none" }} />
-      {msg && <div role="status" style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 6 }}>{msg}</div>}
+      {msg && <div role="status" style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 6 }}>{msg}</div>}
     </div>
   );
 }
 
-function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggleTutorVisibility }) {
+export function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggleTutorVisibility }) {
   const [profile, setProfile] = useState(() => loadUserProfile());
+  const [saved] = useState(profile);
   const set = (k, v) => setProfile(p => ({ ...p, [k]: v }));
+  // A switch turned on and off again may add a key that was missing: missing equals false.
+  const dirty = Object.keys(profile).some(k => (profile[k] ?? false) !== (saved[k] ?? false));
   const [pushTest, setPushTest] = useState("");
   const { enabled: pushEnabled, loading: pushLoading, supported: pushSupported, error: pushError, toggle: togglePush } = usePushSubscription();
 
   return (
-    <SheetModal onClose={onClose}>
+    <SheetModal onClose={onClose} dirty={dirty}>
       <div style={{ padding: "16px 24px 8px", flexShrink: 0 }}>
         <div style={{ fontSize: 16, fontWeight: 600, color: "var(--text)" }}>Brukerprofil</div>
-        <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 2 }}>Tilpass appen til deg</div>
+        <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 2 }}>Tilpass appen til deg</div>
       </div>
 
       <div style={{ flex: 1, overflowY: "auto", padding: "8px 16px", scrollbarWidth: "none" }}>
@@ -639,7 +644,7 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
               <TutorAnimated persona={tutorPrefs.tutorPersona} emotion="dignified" accessory={tutorPrefs.tutorPersona === "henri" ? "pipe" : "book"} crop="bust" size={72} title={tutorPrefs.tutorName} />
             </div>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 10, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>LÆREREN DIN</div>
+              <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>LÆREREN DIN</div>
               <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 18, margin: "2px 0" }}>{tutorPrefs.tutorName}</div>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
                 <button onClick={onChangeTutor} style={{ background: "none", border: "none", color: "#5a9af0", fontSize: 13, cursor: "pointer", padding: "0 8px 0 0", minHeight: 44 }}>Endre →</button>
@@ -654,24 +659,24 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
           <div style={{ marginBottom: 18, background: "var(--bg)", borderRadius: 14, padding: "12px 14px" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <div>
-                <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>PÅMINNELSER</div>
-                <div style={{ fontSize: 13, color: "var(--text)", marginTop: 2 }}>Daglig øvelsespåminnelse</div>
+                <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>PÅMINNELSER</div>
+                <div style={{ fontSize: 14, color: "var(--text)", marginTop: 2 }}>Daglig øvelsespåminnelse</div>
               </div>
               <button className="switch-hit" role="switch" aria-checked={!!pushEnabled} aria-label="Daglig øvelsespåminnelse" onClick={togglePush} disabled={pushLoading}
                 style={{ width: 44, height: 26, borderRadius: 13, background: pushEnabled ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: pushLoading ? "default" : "pointer", position: "relative", flexShrink: 0, opacity: pushLoading ? 0.6 : 1 }}>
                 <div style={{ position: "absolute", top: 3, left: pushEnabled ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
               </button>
             </div>
-            {pushError && <div role="alert" style={{ fontSize: 12, color: "var(--color-error)", marginTop: 8 }}>{pushError}</div>}
+            {pushError && <div role="alert" style={{ fontSize: 14, color: "var(--color-error)", marginTop: 8 }}>{pushError}</div>}
             {pushEnabled && (
               <div style={{ marginTop: 10 }}>
                 <button onClick={async () => { setPushTest("Sender …"); setPushTest(await sendTestPush()); }}
                   style={{ minHeight: 44, padding: "0 14px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 14, cursor: "pointer" }}>Send testvarsel nå</button>
-                {pushTest && <div role="status" style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 6, lineHeight: 1.4 }}>{pushTest}</div>}
+                {pushTest && <div role="status" style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 6, lineHeight: 1.4 }}>{pushTest}</div>}
               </div>
             )}
             <div style={{ marginTop: 10 }}>
-              <div style={{ fontSize: 11, color: "var(--text-subtle)", marginBottom: 6 }}>Tidspunkt</div>
+              <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 6 }}>Tidspunkt</div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
                 {["07:00","08:00","12:00","17:00","18:00","19:00","20:00","21:00","22:00"].map(t => (
                   <button key={t} onClick={() => set("pushTime", t)}
@@ -686,8 +691,8 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
 
         <div style={{ marginBottom: 18, background: "var(--bg)", borderRadius: 14, padding: "12px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>LESEVISNING</div>
-            <div style={{ fontSize: 13, color: "var(--text)", marginTop: 2 }}>Lesevennlig tekst (Lexend, mer luft)</div>
+            <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>LESEVISNING</div>
+            <div style={{ fontSize: 14, color: "var(--text)", marginTop: 2 }}>Lesevennlig tekst (Lexend, mer luft)</div>
           </div>
           <button className="switch-hit" role="switch" aria-checked={!!profile.readingMode} aria-label="Lesevennlig tekst" onClick={() => set("readingMode", !profile.readingMode)}
             style={{ width: 44, height: 26, borderRadius: 13, background: profile.readingMode ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
@@ -696,7 +701,7 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
         </div>
 
         <div style={{ marginBottom: 18, background: "var(--bg)", borderRadius: 14, padding: "12px 14px" }}>
-          <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>TILBAKEMELDING VED SVAR</div>
+          <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>TILBAKEMELDING VED SVAR</div>
           {[
             { key: "fxAnimation", label: "Animasjon", sub: "Glimt ved rett, liten risting ved feil" },
             { key: "fxSound", label: "Lyd", sub: "Kort lyd. Stille mens ord leses opp" },
@@ -704,8 +709,8 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
           ].map(f => (
             <div key={f.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginTop: 10 }}>
               <div>
-                <div style={{ fontSize: 13, color: "var(--text)" }}>{f.label}</div>
-                <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 2 }}>{f.sub}</div>
+                <div style={{ fontSize: 14, color: "var(--text)" }}>{f.label}</div>
+                <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 2 }}>{f.sub}</div>
               </div>
               <button className="switch-hit" role="switch" aria-checked={profile[f.key] !== false} aria-label={f.label} onClick={() => set(f.key, profile[f.key] === false)}
                 style={{ width: 44, height: 26, borderRadius: 13, background: profile[f.key] !== false ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
@@ -718,8 +723,8 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
         {ACCENTS_OPTIONAL && (
         <div style={{ marginBottom: 18, background: "var(--bg)", borderRadius: 14, padding: "12px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <div>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>STAVING</div>
-            <div style={{ fontSize: 13, color: "var(--text)", marginTop: 2 }}>Aksenter må stemme (é ≠ e)</div>
+            <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>STAVING</div>
+            <div style={{ fontSize: 14, color: "var(--text)", marginTop: 2 }}>Aksenter må stemme (é ≠ e)</div>
           </div>
           <button className="switch-hit" role="switch" aria-checked={!!profile.strictAccents} aria-label="Aksenter må stemme" onClick={() => set("strictAccents", !profile.strictAccents)}
             style={{ width: 44, height: 26, borderRadius: 13, background: profile.strictAccents ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
@@ -731,33 +736,33 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
         <div style={{ marginBottom: 18, background: "var(--bg)", borderRadius: 14, padding: "12px 14px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
             <div>
-              <div style={{ fontSize: 13, color: "var(--text)", fontWeight: 500 }}>Huskehjelp (prøve)</div>
-              <div style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 2 }}>Bilde, lydlik huskeregel og kjønnsfarge på nye ord</div>
+              <div style={{ fontSize: 14, color: "var(--text)", fontWeight: 500 }}>Huskehjelp (prøve)</div>
+              <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 2 }}>Bilde, lydlik huskeregel og kjønnsfarge på nye ord</div>
             </div>
             <button className="switch-hit" role="switch" aria-checked={!!profile.memoryAid} aria-label="Huskehjelp (prøve)" onClick={() => set("memoryAid", !profile.memoryAid)}
               style={{ width: 44, height: 26, borderRadius: 13, background: profile.memoryAid ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
               <div style={{ position: "absolute", top: 3, left: profile.memoryAid ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
             </button>
           </div>
-          {profile.memoryAid && <div style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 8 }}>{formatAidStats()}</div>}
+          {profile.memoryAid && <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 8 }}>{formatAidStats()}</div>}
         </div>
 
         {[
           { label: "Navn", key: "name", type: "text", placeholder: "Ditt fornavn" },
         ].map(f => (
           <div key={f.key} style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>{f.label}</div>
+            <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>{f.label}</div>
             <input value={profile[f.key]} onChange={e => set(f.key, e.target.value)} placeholder={f.placeholder}
-              style={{ width: "100%", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: "10px 14px", fontSize: 14, color: "var(--text)", fontFamily: "var(--font-body)", outline: "none", boxSizing: "border-box" }} />
+              style={{ width: "100%", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: "10px 14px", minHeight: 44, fontSize: 14, color: "var(--text)", fontFamily: "var(--font-body)", outline: "none", boxSizing: "border-box" }} />
           </div>
         ))}
 
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>Nivå</div>
+          <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>Nivå</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
             {LEVELS.map(l => (
               <button key={l} onClick={() => set("level", l)}
-                style={{ background: profile.level === l ? "rgba(230,211,168,0.18)" : "var(--bg)", border: `1px solid ${profile.level === l ? "rgba(230,211,168,0.5)" : "var(--border)"}`, borderRadius: 20, padding: "5px 12px", cursor: "pointer", fontSize: 12, color: profile.level === l ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
+                style={{ background: profile.level === l ? "rgba(230,211,168,0.18)" : "var(--bg)", border: `1px solid ${profile.level === l ? "rgba(230,211,168,0.5)" : "var(--border)"}`, borderRadius: 20, padding: "5px 12px", minHeight: 44, minWidth: 44, cursor: "pointer", fontSize: 13, color: profile.level === l ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
                 {l}
               </button>
             ))}
@@ -769,11 +774,11 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
           { label: "Lærerens kjønn", key: "teacherGender" },
         ].map(f => (
           <div key={f.key} style={{ marginBottom: 14 }}>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>{f.label}</div>
+            <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>{f.label}</div>
             <div style={{ display: "flex", gap: 8 }}>
               {["han", "hun"].map(g => (
                 <button key={g} onClick={() => set(f.key, g)}
-                  style={{ flex: 1, background: profile[f.key] === g ? "rgba(230,211,168,0.18)" : "var(--bg)", border: `1px solid ${profile[f.key] === g ? "rgba(230,211,168,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "10px", cursor: "pointer", fontSize: 13, color: profile[f.key] === g ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
+                  style={{ flex: 1, background: profile[f.key] === g ? "rgba(230,211,168,0.18)" : "var(--bg)", border: `1px solid ${profile[f.key] === g ? "rgba(230,211,168,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "10px", minHeight: 44, minWidth: 44, cursor: "pointer", fontSize: 13, color: profile[f.key] === g ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
                   {g === "han" ? "Han/gutt" : "Hun/jente"}
                 </button>
               ))}
@@ -782,11 +787,11 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
         ))}
 
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>Runder i glose-øvelsen</div>
+          <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>Runder i glose-øvelsen</div>
           <div style={{ display: "flex", gap: 8 }}>
             {[1, 2, 3, 4, 5].map(n => (
               <button key={n} onClick={() => set("exerciseRounds", n)}
-                style={{ flex: 1, background: (profile.exerciseRounds || 5) === n ? "rgba(230,211,168,0.18)" : "var(--bg)", border: `1px solid ${(profile.exerciseRounds || 5) === n ? "rgba(230,211,168,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "10px", cursor: "pointer", fontSize: 14, fontWeight: 600, color: (profile.exerciseRounds || 5) === n ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
+                style={{ flex: 1, background: (profile.exerciseRounds || 5) === n ? "rgba(230,211,168,0.18)" : "var(--bg)", border: `1px solid ${(profile.exerciseRounds || 5) === n ? "rgba(230,211,168,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "10px", minHeight: 44, minWidth: 44, cursor: "pointer", fontSize: 14, fontWeight: 600, color: (profile.exerciseRounds || 5) === n ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
                 {n}
               </button>
             ))}
@@ -794,11 +799,11 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
         </div>
 
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>Daglig mål (svar per dag)</div>
+          <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 6 }}>Daglig mål (svar per dag)</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {[20, 40, 60, 100, 150].map(n => (
               <button key={n} onClick={() => set("dailyGoal", n)}
-                style={{ flex: "1 1 auto", minWidth: 44, background: (profile.dailyGoal || 40) === n ? "rgba(230,211,168,0.18)" : "var(--bg)", border: `1px solid ${(profile.dailyGoal || 40) === n ? "rgba(230,211,168,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "10px 8px", cursor: "pointer", fontSize: 13, fontWeight: 600, color: (profile.dailyGoal || 40) === n ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
+                style={{ flex: "1 1 auto", minWidth: 44, background: (profile.dailyGoal || 40) === n ? "rgba(230,211,168,0.18)" : "var(--bg)", border: `1px solid ${(profile.dailyGoal || 40) === n ? "rgba(230,211,168,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "10px 8px", minHeight: 44, cursor: "pointer", fontSize: 13, fontWeight: 600, color: (profile.dailyGoal || 40) === n ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
                 {n}
               </button>
             ))}
@@ -806,12 +811,12 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
         </div>
 
         <div style={{ marginBottom: 14 }}>
-          <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 }}>Setningstrening</div>
-          <div style={{ fontSize: 11, color: "var(--text-muted)", marginBottom: 6, lineHeight: 1.4 }}>Bygg setningen · Ordstokken · Oversett setningen · Si setningen · Historiediktat</div>
+          <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 4 }}>Setningstrening</div>
+          <div style={{ fontSize: 14, color: "var(--text-muted)", marginBottom: 6, lineHeight: 1.4 }}>Bygg setningen · Ordstokken · Oversett setningen · Si setningen · Historiediktat</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {[5, 10, 15, 20, 25].map(n => (
               <button key={n} onClick={() => set("sentenceGoal", n)}
-                style={{ flex: "1 1 auto", minWidth: 44, background: (profile.sentenceGoal || 5) === n ? "rgba(255,140,66,0.18)" : "var(--bg)", border: `1px solid ${(profile.sentenceGoal || 5) === n ? "rgba(255,140,66,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "10px 8px", cursor: "pointer", fontSize: 13, fontWeight: 600, color: (profile.sentenceGoal || 5) === n ? "#FF8C42" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
+                style={{ flex: "1 1 auto", minWidth: 44, background: (profile.sentenceGoal || 5) === n ? "rgba(255,140,66,0.18)" : "var(--bg)", border: `1px solid ${(profile.sentenceGoal || 5) === n ? "rgba(255,140,66,0.5)" : "var(--border)"}`, borderRadius: 12, padding: "10px 8px", minHeight: 44, cursor: "pointer", fontSize: 13, fontWeight: 600, color: (profile.sentenceGoal || 5) === n ? "#FF8C42" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
                 {n}
               </button>
             ))}
@@ -820,8 +825,8 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
 
         <div style={{ marginBottom: 14, display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg)", borderRadius: 12, padding: "12px 14px" }}>
           <div>
-            <div style={{ fontSize: 13, color: "var(--text)", fontWeight: 500 }}>Automatisk uttale</div>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", marginTop: 2 }}>Spiller av ord automatisk i øvelser</div>
+            <div style={{ fontSize: 14, color: "var(--text)", fontWeight: 500 }}>Automatisk uttale</div>
+            <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 2 }}>Spiller av ord automatisk i øvelser</div>
           </div>
           <button className="switch-hit" role="switch" aria-checked={!!profile.autoPlay} aria-label="Automatisk uttale" onClick={() => set("autoPlay", !profile.autoPlay)}
             style={{ width: 44, height: 26, borderRadius: 13, background: profile.autoPlay ? "rgba(230,211,168,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", transition: "background 0.2s", flexShrink: 0 }}>
@@ -831,8 +836,8 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
 
         <div style={{ marginBottom: 14, display: "flex", justifyContent: "space-between", alignItems: "center", background: "var(--bg)", borderRadius: 12, padding: "12px 14px" }}>
           <div>
-            <div style={{ fontSize: 13, color: "var(--text)", fontWeight: 500 }}>Dysleksi-tilpasning</div>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", marginTop: 2 }}>Kortere tekster, alltid fonetikk</div>
+            <div style={{ fontSize: 14, color: "var(--text)", fontWeight: 500 }}>Dysleksi-tilpasning</div>
+            <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 2 }}>Kortere tekster, alltid fonetikk</div>
           </div>
           <button className="switch-hit" role="switch" aria-checked={!!profile.dysleksi} aria-label="Dysleksi-tilpasning" onClick={() => set("dysleksi", !profile.dysleksi)}
             style={{ width: 44, height: 26, borderRadius: 13, background: profile.dysleksi ? "rgba(230,211,168,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", transition: "background 0.2s", flexShrink: 0 }}>
@@ -1285,7 +1290,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
               </div>
               <div style={{ flex: 1, paddingTop: 8 }}>
                 <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 17, lineHeight: 1.3, color: "var(--text)", marginBottom: 4 }}>
-                  Bonsoir, igjen.
+                  {frenchGreeting()}, igjen.
                 </div>
                 <div style={{ fontSize: "var(--font-size-base)", color: "var(--text-subtle)", lineHeight: 1.5 }}>
                   Det er {absenceDays} dager siden sist. Vi tar en mild start.
