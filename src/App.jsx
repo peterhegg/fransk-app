@@ -246,6 +246,8 @@ export default function App() {
   }, [screen, bankScreen]);
   useEffect(() => { screenRef.current = screen; }, [screen]);
   useEffect(() => { bankScreenRef.current = bankScreen; }, [bankScreen]);
+  // The no-words message stays until it is closed or the user moves on.
+  useEffect(() => { setNoWordsMsg(""); }, [screen, bankScreen]);
   useEffect(() => {
     if (sessionSaveFirstRender.current) { sessionSaveFirstRender.current = false; return; }
     try { sessionStorage.setItem(SESSION_SCREEN_KEY, JSON.stringify({ screen, modeId: mode?.id || null, bankScreen })); }
@@ -456,11 +458,9 @@ export default function App() {
         launchExercise(newEx);
       } else {
         setNoWordsMsg("Alle ord er mestret! Kom tilbake i morgen.");
-        setTimeout(() => setNoWordsMsg(""), 3000);
       }
     } else {
       setNoWordsMsg("Alle ord er mestret! Kom tilbake i morgen.");
-      setTimeout(() => setNoWordsMsg(""), 3000);
     }
 
   };
@@ -491,7 +491,7 @@ export default function App() {
   };
 
   const startGlose = () => {
-    if (!words.length) { setNoWordsMsg("Ingen ord i ordbanken ennå."); setTimeout(() => setNoWordsMsg(""), 3000); return; }
+    if (!words.length) { setNoWordsMsg("Ingen ord i ordbanken ennå."); return; }
     gloseChoiceCountRef.current = 0;
     const pool = gloseGroup ? words.filter(w => (w.goal || "core") === gloseGroup) : words;
     const q = selectExerciseWords(pool.length ? pool : words).map(w => Math.random() < 0.5 ? { ...w, reverse: true } : w);
@@ -516,7 +516,7 @@ export default function App() {
   const startGloseTier = (tiers) => {
     const pool = gloseGroup ? words.filter(w => (w.goal || "core") === gloseGroup) : words;
     const filtered = pool.filter(w => tiers.includes(getWordTier(w.points || 0)));
-    if (!filtered.length) { setNoWordsMsg("Ingen ord på dette nivået ennå."); setTimeout(() => setNoWordsMsg(""), 3000); return; }
+    if (!filtered.length) { setNoWordsMsg("Ingen ord på dette nivået ennå."); return; }
     gloseChoiceCountRef.current = 0;
     const q = selectExerciseWords(filtered).map(w => Math.random() < 0.5 ? { ...w, reverse: true } : w);
     setGloseQueue(q); setGloseCard(q[0]);
@@ -1192,7 +1192,7 @@ export default function App() {
   if (screen === "ovelser") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <OvelserScreen onStart={(id) => { launchSrcRef.current = "ovelser"; startMode(id); }} okt={langId === "fr" ? okt : null} words={words} grammarWords={grammarWords} gloseGroup={gloseGroup} onGloseGroupChange={saveGloseGroup} gramGroup={gramGroup} onGramGroupChange={saveGramGroup} noWordsMsg={noWordsMsg} {...navProps} />
+      <OvelserScreen onStart={(id) => { launchSrcRef.current = "ovelser"; startMode(id); }} okt={langId === "fr" ? okt : null} words={words} grammarWords={grammarWords} gloseGroup={gloseGroup} onGloseGroupChange={saveGloseGroup} gramGroup={gramGroup} onGramGroupChange={saveGramGroup} noWordsMsg={noWordsMsg} onCloseNoWords={() => setNoWordsMsg("")} {...navProps} />
     </>
   );
 
@@ -1207,7 +1207,7 @@ export default function App() {
     <>
       {streakLost > 0 && <StreakTaptModal lostStreak={streakLost} onClose={() => setStreakLost(0)} />}
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <HomeScreen okt={langId === "fr" ? okt : null} words={words} setWords={setWords} grammarWords={grammarWords} streak={streak} sessionMsgs={sessionMsgs} onStart={(id) => { launchSrcRef.current = "home"; startMode(id); }} noWordsMsg={noWordsMsg} dagensLoading={dagensLoading} isOnline={isOnline} offlineBanner={offlineBanner} onShowWords={() => setBankScreen("bank")} onProfileSave={p => { setExerciseRounds(p.exerciseRounds || 5); setAutoPlay(p.autoPlay ?? false); }} tutorPrefs={tutorPrefs} onTutorPrefsChange={updateTutorPrefs} langId={langId} onLangChange={setLang} {...navProps} />
+      <HomeScreen okt={langId === "fr" ? okt : null} words={words} setWords={setWords} grammarWords={grammarWords} streak={streak} sessionMsgs={sessionMsgs} onStart={(id) => { launchSrcRef.current = "home"; startMode(id); }} noWordsMsg={noWordsMsg} onCloseNoWords={() => setNoWordsMsg("")} dagensLoading={dagensLoading} isOnline={isOnline} offlineBanner={offlineBanner} onShowWords={() => setBankScreen("bank")} onProfileSave={p => { setExerciseRounds(p.exerciseRounds || 5); setAutoPlay(p.autoPlay ?? false); }} tutorPrefs={tutorPrefs} onTutorPrefsChange={updateTutorPrefs} langId={langId} onLangChange={setLang} {...navProps} />
     </>
   );
 }
