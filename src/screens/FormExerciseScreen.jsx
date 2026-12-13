@@ -1,11 +1,15 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import { touchStreak, shuffle, checkQuizAnswer, updateWordPoints, logWordAnswer, logDailyAnswer, loadAnswerCount, saveWords, loadUserProfile } from "../utils.jsx";
 import { langCode, formLabels } from "../content.js";
-import BottomNav from "../components/BottomNav.jsx";
-import { AutoPlayToggle, SpeakButton } from "../components/AudioControls.jsx";
+import { AutoPlayToggle } from "../components/AudioControls.jsx";
 import AiFeedback from "../components/AiFeedback.jsx";
-import { revealOnMount } from "../reveal.js";
+import {
+  ExerciseFrame, Instruction, PromptCard, PromptText, Phonetic, EmptyState, AnswerInput,
+  FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, useRetryOnce,
+  instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
+} from "../components/frame/index.js";
+import { useFocusPrimary } from "./useFocusPrimary.js";
 import { ARTICLE_SETS, extractArticle, hideArticleSound, hideGenderHint } from "./articleCards.js";
 import { personLabel } from "./verbPerson.js";
 
@@ -73,132 +77,88 @@ function buildConjugationQueue(words, grammarWords = []) {
   return shuffle(cards).slice(0, 15);
 }
 
+const resultStats = (total, missed) => [
+  { label: RESULT_TEXT.correct, value: total - missed, tone: "success" },
+  { label: RESULT_TEXT.wrong, value: missed, tone: "error" },
+];
+
+const muted = { fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" };
+
 export function ArticleExerciseScreen({ words, grammarWords = [], onBack, speak, autoPlay, onToggleAutoPlay, screen, showWords, onNav }) {
   const [queue, setQueue] = useState(() => buildArticleQueue(words, grammarWords));
   const [card, setCard] = useState(() => queue[0] || null);
-  const [checked, setChecked] = useState(false);
   const [chosen, setChosen] = useState(null);
-  const [result, setResult] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [total] = useState(() => queue.length);
   const [missed, setMissed] = useState(0);
   const [done, setDone] = useState(false);
+  const checked = chosen !== null;
+  const result = checked ? (chosen === card.answer ? "correct" : "wrong") : "";
 
   useAutoSpeak(speak, card?.noun, autoPlay && !checked);
+  useFocusPrimary(checked && !done, attempt);
 
   const submit = (pick) => {
     if (checked || !card) return;
     setChosen(pick);
-    const res = pick === card.answer ? "correct" : "wrong";
-    setChecked(true); setResult(res);
-    if (res === "wrong" && !card.missed) setMissed(m => m + 1);
+    if (pick !== card.answer && !card.missed) setMissed(m => m + 1);
     logDailyAnswer("grammar");
     if (autoPlay) speak(card.full);
   };
 
   const next = () => {
     const remaining = queue.slice(1);
+    let upcoming = remaining;
     if (result === "wrong") {
       const at = Math.min(3, remaining.length);
-      const recycled = [...remaining.slice(0, at), { ...card, missed: true }, ...remaining.slice(at)];
-      setQueue(recycled); setCard(recycled[0]);
-      setChecked(false); setChosen(null); setResult("");
-      return;
+      upcoming = [...remaining.slice(0, at), { ...card, missed: true }, ...remaining.slice(at)];
     }
-    if (!remaining.length) { touchStreak(); setDone(true); return; }
-    setQueue(remaining); setCard(remaining[0]);
-    setChecked(false); setChosen(null); setResult("");
+    if (!upcoming.length) { touchStreak(); setDone(true); return; }
+    setQueue(upcoming); setCard(upcoming[0]);
+    setChosen(null); setAttempt(a => a + 1);
   };
 
-  const navBar = (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)" }}>
-      <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-      <span style={{ color: "var(--text)", fontSize: 15 }}>⬡ Artikkeltest</span>
-      <AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />
-    </div>
-  );
-
-  if (!card || done) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", color: "var(--text)" }}>
-      {navBar}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, textAlign: "center", gap: 16 }}>
-        {done ? (
-          <>
-            <div style={{ fontSize: 36 }}>✓</div>
-            <div style={{ fontSize: 20, color: "var(--cream)", fontFamily: "var(--font-display)" }}>Ferdig! {total - missed}/{total} riktige</div>
-            <button onClick={onBack} style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "13px 28px", cursor: "pointer", marginTop: 8 }}>Tilbake</button>
-          </>
-        ) : (
-          <>
-            <div style={{ fontSize: 20, color: "var(--text-subtle)" }}>Ingen ord med artikkelformer ennå.</div>
-            <div style={{ fontSize: 14, color: "var(--text-subtle)", opacity: 0.7 }}>Lær substantiver i Dagens øvelse.</div>
-            <button onClick={onBack} style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "13px 28px", cursor: "pointer", marginTop: 8 }}>Tilbake</button>
-          </>
-        )}
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
-  );
-
-  const pct = Math.round((total - queue.length) / (total || 1) * 100);
-
-  const shownPhonetic = checked && card.fromPhrase ? card.word.phonetic : hideArticleSound(card.word.phonetic, card);
+  const finished = !card || done;
+  const answered = total - queue.length + (done || result === "correct" ? 1 : 0);
+  const shownPhonetic = !finished && (checked && card.fromPhrase ? card.word.phonetic : hideArticleSound(card.word.phonetic, card));
   const options = (ARTICLE_SETS[langCode] || ARTICLE_SETS.fr).options;
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", color: "var(--text)" }}>
-      {navBar}
-      <div style={{ height: 3, background: "var(--bg)" }}>
-        <div style={{ height: "100%", width: `${pct}%`, background: "var(--cream)", borderRadius: 99, transition: "width 0.4s" }} />
-      </div>
-
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 20px", gap: 24 }}>
-        <div style={{ fontSize: 13, color: "var(--text-subtle)" }}>{total - queue.length + 1} / {total}</div>
-
-        <div style={{ background: "var(--surface)", borderRadius: 20, padding: "32px 28px", width: "100%", maxWidth: 380, textAlign: "center", boxShadow: "var(--shadow-md)" }}>
-          <div style={{ fontSize: 13, color: "var(--cream-deep)", opacity: 0.8, marginBottom: 10 }}>Sett inn riktig artikkel:</div>
-          <div style={{ fontSize: 36, fontStyle: "italic", fontFamily: "var(--font-display)", color: "var(--text)", marginBottom: 4 }}>
-            <span style={{ color: "var(--text-subtle)", opacity: 0.5 }}>___ </span>{card.noun}
-          </div>
-          {shownPhonetic && <div style={{ fontSize: 13, color: "var(--cream-deep)", opacity: 0.7, marginTop: 4 }}>({shownPhonetic})</div>}
-          <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 6 }}>{checked ? card.word.no : hideGenderHint(card.word.no)}</div>
-
-          {checked && (
-            <div style={{ marginTop: 16, fontSize: 15, fontWeight: 600, color: result === "correct" ? "var(--color-success)" : "var(--color-error)" }}>
-              {result === "correct" ? `✓ Riktig! ${card.full}` : `✗ Riktig: ${card.full}`}
-            </div>
-          )}
-          {checked && (
-            <div style={{ display: "flex", justifyContent: "center", marginTop: 10 }}>
-              <SpeakButton onClick={() => speak(card.full)} />
-            </div>
-          )}
-        </div>
-
-        {!checked ? (
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, width: "100%", maxWidth: 380 }}>
-            {options.map(opt => (
-              <button key={opt} onClick={() => submit(opt)} style={{ background: "var(--surface)", border: "2px solid var(--border)", borderRadius: 14, color: "var(--cream)", fontFamily: "var(--font-display)", fontSize: 20, fontStyle: "italic", padding: "18px 12px", cursor: "pointer", transition: "all 0.15s" }}>
-                {opt}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, width: "100%", maxWidth: 380, opacity: 0.4 }}>
+    <ExerciseFrame
+      title="Artikkeltest" icon="⬡" onBack={onBack}
+      right={<AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />}
+      progress={card ? { done: answered, total } : null}
+      answered={answered + missed} confirmExit={!finished}
+      instruction={finished ? null : instruction("chooseArticle")}
+      primary={finished ? undefined : checked ? { label: queue.length <= 1 && result === "correct" ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next } : null}>
+      {done && <ResultScreen stats={resultStats(total, missed)} primary={{ label: BUTTON_TEXT.finish, onClick: onBack }} />}
+      {!card && <EmptyState icon="⬡" message="Ingen ord med artikkelformer ennå. Lær substantiver i Dagens øvelse." />}
+      {!finished && (
+        <>
+          <PromptCard>
+            <SpeakableWord text={checked ? card.full : card.noun} speak={speak}>
+              <PromptText><span style={{ color: "var(--text-subtle)" }}>___ </span>{card.noun}</PromptText>
+            </SpeakableWord>
+            <Phonetic>{shownPhonetic}</Phonetic>
+            <div style={muted}>{checked ? card.word.no : hideGenderHint(card.word.no)}</div>
+          </PromptCard>
+          {!checked ? (
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, width: "100%" }}>
               {options.map(opt => (
-                <button key={opt} disabled style={{ background: chosen === opt ? (result === "correct" ? "rgba(100,200,100,0.2)" : "rgba(200,80,80,0.2)") : (opt === card.answer && result === "wrong" ? "rgba(100,200,100,0.2)" : "var(--surface)"), border: `2px solid ${chosen === opt ? (result === "correct" ? "var(--color-success)" : "var(--color-error)") : (opt === card.answer && result === "wrong" ? "var(--color-success)" : "var(--border)")}`, borderRadius: 14, color: "var(--cream)", fontFamily: "var(--font-display)", fontSize: 20, fontStyle: "italic", padding: "18px 12px", opacity: 1 }}>
-                  {opt}
-                </button>
+                <button key={opt} lang={langCode} className="ex-option press" onClick={() => submit(opt)}>{opt}</button>
               ))}
             </div>
-            <button ref={revealOnMount} onClick={next} style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "14px 40px", cursor: "pointer", width: "100%", maxWidth: 380 }}>
-              {queue.length <= 1 ? "Fullfør" : "Neste →"}
-            </button>
-          </>
-        )}
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+          ) : (
+            <FeedbackBox kind={result} effectKey={attempt}>
+              {result === "wrong" && <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{chosen}</AnswerLine>}
+              <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
+                <SpeakableWord text={card.full} speak={speak} />
+              </AnswerLine>
+            </FeedbackBox>
+          )}
+        </>
+      )}
+    </ExerciseFrame>
   );
 }
 
@@ -206,157 +166,142 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
   const [queue, setQueue] = useState(() => buildConjugationQueue(words, grammarWords));
   const [card, setCard] = useState(() => queue[0] || null);
   const [input, setInput] = useState("");
-  const [checked, setChecked] = useState(false);
+  const [secondInput, setSecondInput] = useState("");
   const [result, setResult] = useState("");
+  const [attempt, setAttempt] = useState(0);
   const [total] = useState(() => queue.length);
   const [missed, setMissed] = useState(0);
   const [done, setDone] = useState(false);
-  const inputRef = useRef(null);
+  const retry = useRetryOnce({ enabled: true, firstResult: result || null, resetKey: attempt });
+  const answering = retry.stage === "answer";
 
-  useEffect(() => { if (!checked && inputRef.current) inputRef.current.focus(); }, [card, checked]);
+  useAutoSpeak(speak, card?.word?.fr, autoPlay && answering);
+  useFocusPrimary(retry.stage === "done" && !done, attempt);
 
-  useAutoSpeak(speak, card?.word?.fr, autoPlay && !checked);
+  const check = (value) => checkQuizAnswer(value, { fr: card.form, no: card.form }, true, { strictParticles: true });
+
+  const scoreAnswer = (res) => {
+    logDailyAnswer("grammar");
+    if (res === "close" || !setWords) return;
+    const gc = loadAnswerCount();
+    setWords(prev => {
+      const updated = prev.map(w => {
+        if (w.fr !== card.word.fr) return w;
+        const u = updateWordPoints(w, res, gc);
+        logWordAnswer(w.fr, w.no, w.phonetic || "", w.points || 0, u.points || 0, res);
+        return u;
+      });
+      saveWords(updated);
+      return updated;
+    });
+  };
 
   const submit = () => {
-    if (!input.trim() || !card || checked) return;
-    const fakeCard = { fr: card.form, no: card.form };
-    const res = checkQuizAnswer(input, fakeCard, true, { strictParticles: true });
-    setChecked(true); setResult(res);
-    if (res === "wrong" && !card.missed) setMissed(m => m + 1);
-    logDailyAnswer("grammar");
+    if (!input.trim() || !card || !answering) return;
+    const res = check(input);
+    setResult(res);
+    if (res === "wrong") { if (!card.missed) setMissed(m => m + 1); }
+    else if (autoPlay) speak(card.form);
+    scoreAnswer(res);
+  };
+
+  const submitSecond = () => {
+    if (!secondInput.trim() || retry.stage !== "retry") return;
+    const res = check(secondInput);
+    retry.submitSecond(res, secondInput);
     if (autoPlay) speak(card.form);
-    if (res !== "close" && setWords) {
-      const gc = loadAnswerCount();
-      setWords(prev => {
-        const updated = prev.map(w => {
-          if (w.fr !== card.word.fr) return w;
-          const u = updateWordPoints(w, res, gc);
-          logWordAnswer(w.fr, w.no, w.phonetic || "", w.points || 0, u.points || 0, res);
-          return u;
-        });
-        saveWords(updated);
-        return updated;
-      });
-    }
+    scoreAnswer(res);
   };
 
   const next = () => {
     const remaining = queue.slice(1);
+    let upcoming = remaining;
     if (result === "wrong") {
       const at = Math.min(3, remaining.length);
-      const recycled = [...remaining.slice(0, at), { ...card, missed: true }, ...remaining.slice(at)];
-      setQueue(recycled); setCard(recycled[0]);
-      setInput(""); setChecked(false); setResult("");
-      return;
+      upcoming = [...remaining.slice(0, at), { ...card, missed: true }, ...remaining.slice(at)];
     }
-    if (!remaining.length) { touchStreak(); setDone(true); return; }
-    setQueue(remaining); setCard(remaining[0]);
-    setInput(""); setChecked(false); setResult("");
+    if (!upcoming.length) { touchStreak(); setDone(true); return; }
+    setQueue(upcoming); setCard(upcoming[0]);
+    setInput(""); setSecondInput(""); setResult(""); setAttempt(a => a + 1);
   };
 
-  const navBar = (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)" }}>
-      <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-      <span style={{ color: "var(--text)", fontSize: 15 }}>⬡ Bøyingstest</span>
-      <AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />
-    </div>
-  );
+  const finished = !card || done;
+  const answered = total - queue.length + (done || (result && result !== "wrong") ? 1 : 0);
+  const tense = card ? FORM_TYPE_LABELS[card.formType] || card.formType : "";
+  const shownInput = retry.usedRetry ? retry.secondInput : input;
+  const effectKey = `${attempt}|${retry.stage}`;
+  const placeholder = `Skriv ${tense.toLowerCase() || "bøyingsform"}…`;
 
-  if (!card || done) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", color: "var(--text)" }}>
-      {navBar}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, textAlign: "center", gap: 16 }}>
-        {done ? (
-          <>
-            <div style={{ fontSize: 36 }}>✓</div>
-            <div style={{ fontSize: 20, color: "var(--cream)", fontFamily: "var(--font-display)" }}>Ferdig! {total - missed}/{total} riktige</div>
-            <button onClick={onBack} style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "13px 28px", cursor: "pointer", marginTop: 8 }}>Tilbake</button>
-          </>
-        ) : (
-          <>
-            <div style={{ fontSize: 20, color: "var(--text-subtle)" }}>Ingen verb med bøyingsformer ennå.</div>
-            <div style={{ fontSize: 14, color: "var(--text-subtle)", opacity: 0.7 }}>Lær verb i Dagens øvelse.</div>
-            <button onClick={onBack} style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "13px 28px", cursor: "pointer", marginTop: 8 }}>Tilbake</button>
-          </>
-        )}
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
-  );
-
-  const pct = Math.round((total - queue.length) / (total || 1) * 100);
+  const primary = retry.stage === "answer" ? { label: BUTTON_TEXT.check, onClick: submit, disabled: !input.trim() }
+    : retry.stage === "retry" ? { label: BUTTON_TEXT.check, onClick: submitSecond, disabled: !secondInput.trim() }
+    : { label: queue.length <= 1 && result !== "wrong" ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", color: "var(--text)" }}>
-      {navBar}
-      <div style={{ height: 3, background: "var(--bg)" }}>
-        <div style={{ height: "100%", width: `${pct}%`, background: "var(--cream)", borderRadius: 99, transition: "width 0.4s" }} />
-      </div>
-
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 20px", gap: 20 }}>
-        <div style={{ fontSize: 13, color: "var(--text-subtle)" }}>{total - queue.length + 1} / {total}</div>
-
-        <div style={{ background: "var(--surface)", borderRadius: 20, padding: "28px 24px", width: "100%", maxWidth: 380, textAlign: "center", boxShadow: "var(--shadow-md)" }}>
-          <div style={{ fontSize: 12, color: "var(--cream-deep)", opacity: 0.8, textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>
-            {FORM_TYPE_LABELS[card.formType] || card.formType}
-            {card.isGrammarPair && <span style={{ opacity: 0.6 }}> · {card.word.fr}</span>}
-          </div>
-          {card.person && <div style={{ fontSize: 24, color: "var(--text)", fontFamily: "var(--font-display)", marginBottom: 8 }}>{card.person} ___</div>}
-          {card.isGrammarPair ? (
-            <>
-              <div style={{ fontSize: 13, color: "var(--cream-deep)", opacity: 0.7, marginBottom: 6 }}>Skriv på fransk:</div>
-              <div style={{ fontSize: 28, color: "var(--text)", fontFamily: "var(--font-display)", marginBottom: 4 }}>{card.word.no}</div>
-            </>
-          ) : (
-            <>
-              <div style={{ fontSize: 32, fontStyle: "italic", fontFamily: "var(--font-display)", color: "var(--text)", marginBottom: 4 }}>{card.word.fr}</div>
-              {card.word.phonetic && <div style={{ fontSize: 13, color: "var(--cream-deep)", opacity: 0.7 }}>({card.word.phonetic})</div>}
-              <div style={{ fontSize: 14, color: "var(--text-subtle)", marginTop: 4 }}>{card.word.no}</div>
-            </>
-          )}
-
-          {checked && (
-            <div style={{ marginTop: 14, padding: "10px 16px", borderRadius: 10, background: result === "wrong" ? "rgba(200,80,80,0.1)" : "rgba(100,200,100,0.1)", fontSize: 15 }}>
-              <span style={{ color: result === "correct" ? "var(--color-success)" : result === "close" ? "var(--amber)" : "var(--color-error)", fontWeight: 600 }}>{result === "correct" ? "✓ Riktig!" : result === "close" ? "~ Nesten! Riktig svar:" : "✗ Riktig svar:"}</span>
-              {result !== "correct" && <span style={{ color: "var(--text)", fontStyle: "italic", marginLeft: 8 }}>{card.form}</span>}
-            </div>
-          )}
-        </div>
-
-        {!checked ? (
-          <div style={{ width: "100%", maxWidth: 380, display: "flex", flexDirection: "column", gap: 10 }}>
-            <input
-              ref={inputRef}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => e.key === "Enter" && submit()}
-              placeholder={`Skriv ${FORM_TYPE_LABELS[card.formType]?.toLowerCase() || "bøyingsform"}…`}
-              lang={langCode}
-              style={{ background: "var(--surface)", border: "2px solid var(--border)", borderRadius: 14, color: "var(--text)", fontFamily: "var(--font-display)", fontSize: 18, fontStyle: "italic", padding: "16px 18px", outline: "none", width: "100%", boxSizing: "border-box", textAlign: "center" }}
-            />
-            <button onClick={submit} disabled={!input.trim()} style={{ background: input.trim() ? "var(--cream)" : "var(--bg)", border: "none", borderRadius: 14, color: input.trim() ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "14px", cursor: input.trim() ? "pointer" : "default", transition: "all 0.2s" }}>
-              Sjekk
-            </button>
-          </div>
-        ) : (
-          <div style={{ width: "100%", maxWidth: 380, display: "flex", flexDirection: "column", gap: 12, alignItems: "center" }}>
-            {(result === "wrong" || result === "close") && (
-              <AiFeedback
-                isOnline={isOnline}
-                resetKey={`${card.word.fr}-${card.form}`}
-                buildPrompt={() => {
-                  const lvl = loadUserProfile().level || "A1/A2";
-                  return `Norsk ${lvl}-elev svarte galt på en bøyingstest (${FORM_TYPE_LABELS[card.formType] || card.formType}).\nVerb: ${card.word.fr} (${card.word.no})\nRiktig bøyingsform: "${card.form}"\nEleven svarte: "${input}"\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt med bøyingen — for akkurat dette verbet og denne tiden. Gi én huskeregel knyttet direkte til denne formen.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`;
-                }}
-              />
+    <ExerciseFrame
+      primary={finished ? undefined : primary}
+      title="Bøyingstest" icon="⬡" onBack={onBack}
+      right={<AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />}
+      progress={card ? { done: answered, total } : null}
+      answered={answered + missed} confirmExit={!finished}>
+      {done && <ResultScreen stats={resultStats(total, missed)} primary={{ label: BUTTON_TEXT.finish, onClick: onBack }} />}
+      {!card && <EmptyState icon="⬡" message="Ingen verb med bøyingsformer ennå. Lær verb i Dagens øvelse." />}
+      {!finished && (
+        <>
+          <Instruction>{instruction(card.isGrammarPair ? "translateToTarget" : "conjugate")}</Instruction>
+          <PromptCard>
+            <div style={muted}>{tense}{card.isGrammarPair && ` · ${card.word.fr}`}</div>
+            {card.person && <PromptText>{card.person} ___</PromptText>}
+            {card.isGrammarPair ? (
+              <PromptText>{card.word.no}</PromptText>
+            ) : (
+              <>
+                <SpeakableWord text={card.word.fr} speak={speak}><PromptText>{card.word.fr}</PromptText></SpeakableWord>
+                <Phonetic>{card.word.phonetic}</Phonetic>
+                <div style={muted}>{card.word.no}</div>
+              </>
             )}
-            <button ref={revealOnMount} autoFocus onClick={next} style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, padding: "14px", cursor: "pointer", width: "100%" }}>
-              {queue.length <= 1 ? "Fullfør" : "Neste →"}
-            </button>
-          </div>
-        )}
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+          </PromptCard>
+
+          {answering && (
+            <>
+              <AnswerInput key={attempt} value={input} onChange={setInput} onSubmit={submit} placeholder={placeholder} lang={langCode} />
+            </>
+          )}
+          {retry.stage === "retry" && (
+            <>
+              <FeedbackBox kind="retry" effectKey={effectKey}>
+                <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{input}</AnswerLine>
+              </FeedbackBox>
+              <AnswerInput value={secondInput} onChange={setSecondInput} onSubmit={submitSecond} placeholder={placeholder} lang={langCode} />
+            </>
+          )}
+          {retry.stage === "done" && (
+            <>
+              <FeedbackBox kind={retry.result} effectKey={effectKey}
+                title={retry.usedRetry && retry.result === "correct" ? FEEDBACK_TEXT.correctOnRetry : undefined}>
+                {retry.result !== "correct" && (
+                  <>
+                    <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{shownInput}</AnswerLine>
+                    <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
+                      <SpeakableWord text={card.form} speak={speak} />
+                    </AnswerLine>
+                  </>
+                )}
+              </FeedbackBox>
+              {retry.result !== "correct" && (
+                <AiFeedback
+                  isOnline={isOnline}
+                  resetKey={`${card.word.fr}-${card.form}`}
+                  buildPrompt={() => {
+                    const lvl = loadUserProfile().level || "A1/A2";
+                    return `Norsk ${lvl}-elev svarte galt på en bøyingstest (${tense}).\nVerb: ${card.word.fr} (${card.word.no})\nRiktig bøyingsform: "${card.form}"\nEleven svarte: "${shownInput}"\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt med bøyingen — for akkurat dette verbet og denne tiden. Gi én huskeregel knyttet direkte til denne formen.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`;
+                  }}
+                />
+              )}
+            </>
+          )}
+        </>
+      )}
+    </ExerciseFrame>
   );
 }
