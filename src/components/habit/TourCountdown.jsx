@@ -41,7 +41,7 @@ export default function TourCountdown({ words }) {
           {editing && <input type="date" value={date} onChange={e => change(e.target.value)} aria-label="Startdato for Tour de France" style={{ minHeight: "var(--touch-min)", fontFamily: "var(--font-body)", fontSize: "var(--font-size-md)" }} />}
         </div>
         <div style={{ fontSize: "var(--font-size-sm)", color: "var(--text-subtle)", lineHeight: 1.5 }}>
-          Lytting {Math.round(parts.listening)} % · Tour de France-ord {Math.round(parts.vocab)} %
+          <span style={{ whiteSpace: "nowrap" }}>Lytting {Math.round(parts.listening)} %</span> · <span style={{ whiteSpace: "nowrap" }}>Tour de France-ord {Math.round(parts.vocab)} %</span>
         </div>
       </div>
     </div>

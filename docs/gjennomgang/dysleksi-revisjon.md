@@ -5,6 +5,42 @@ Ikke målt: AI-svar, mikrofonflyt, ekte telefon.
 
 Punkt: a = trykk for å høre · b = tekststørrelse/linjeavstand/store bokstaver · c = skriftbryteren · d = korte tekster · e = kontrast, ikke bare farge · f = bevegelse · g = enkle feilmeldinger.
 
+## 0. Status etter rettingen (2026-12-13)
+
+Skjermene i tabellen under viser tilstanden **før** rettingen.
+
+**Rettet på gren `claude/gj-dysleksi-f0da5b` (ikke pushet, ikke merget til main):**
+
+- R1: knapper og felt arver font og bokstavavstand. Større linjeavstand.
+- R2: større tekst (13/15/16 px, mer i lesemodus). Titler brytes i stedet for å kuttes. Øvingskort vokser med teksten.
+- R3: effektbryteren og «redusert bevegelse» stopper glimt, risting, konfetti og puls.
+- R4: gruppevalget viser navn og er lesbart.
+- R5: trykk for å høre fasit på målspråket. Aldri automatisk.
+- R6: svarvalg har ikon, ikke bare farge. Ingen STORE BOKSTAVER i spørsmålsmerket.
+- R7: tydelig feilmelding når AI ikke svarer.
+- R8: chattetekst i vanlig størrelse, farger med god kontrast.
+- R11: Hjem (tekst ≥ 15 px, ingen store bokstaver, trykk for lyd, melding når ord mangler).
+- Skjermfunn: oppstart, ordtelling, feilskjermer, ordforråds- og grammatikkøvelser, ordbank, ordkort, bøyningstabell, snakk, chat, intervju og 11 nyere skjermer.
+
+**Kontroll:** tester, lint (ingen feil) og bygg er grønne. Nettleser 375×812 med falske data og lesemodus: alle øvelser og faner i fransk (mørk) og de-CH (lys). Ingen sideveis rulling, ingen avkuttet tekst, ingen tekst under 15 px utenom bunnmenyen (14 px). Kontroll av nettleseren gjelder startskjermen i hver øvelse, ikke alle svar- og resultatskjermer.
+
+Skjermbilder: `skjermbilder/dysleksi-*.jpg`.
+
+**Gjenstår:**
+
+- R9 (teori på tysk): tatt av tysk-økta.
+- R10: trykk for lyd i AI-svar, forklaringer og huskeregler. Krever endring i AI-instruksen (ellers leses norsk med fransk stemme).
+- Historiediktat: Enter i første felt sjekker alt. Venter på svar.
+- Læringsmåte (se del 4): lyd på svarvalg før svar, autoavspilling i Bygg setningen, tiden i Memory.
+- Franske teoritekster er lange, har ikke lyd, og har feil («parlø», «grå/grand») i `src/fr_grammar_lessons.js` (låst med hash).
+- Huskeregler (`.ma-*`): størrelser ikke rettet.
+- «Ingen ord»-meldingen forsvinner fortsatt etter 3 sekunder (`App.jsx`).
+- Talegjenkjenning kan bli stående på «Lytter…» hvis oppstart feiler.
+- Lydknappen på egne chatmeldinger kan lese norsk med fransk stemme.
+- Spillfunn 9: krever AI-instruks eller spillskjerm.
+
+**Test selv på telefonen:** skjermtastatur (dekker det svarfeltet eller knappen?), tekststørrelsen i lesemodus, lyd ved trykk, vibrasjon, og at effektbryteren stopper bevegelse.
+
 ## 1. Skjerm × punkt (FEIL = minst ett funn)
 
 | Skjerm | a | b | c | d | e | f | g |
