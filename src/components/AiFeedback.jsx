@@ -45,7 +45,7 @@ export default function AiFeedback({ isOnline, resetKey, buildPrompt, label = "ð
     return (
       <button
         onClick={request}
-        style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 14px", fontSize: 12, color: "var(--text-subtle)", cursor: "pointer", fontFamily: "var(--font-body)", ...style }}
+        style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 14px", minHeight: 44, fontSize: 12, color: "var(--text-subtle)", cursor: "pointer", fontFamily: "var(--font-body)", ...style }}
       >
         {label}
       </button>
