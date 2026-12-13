@@ -129,7 +129,8 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
       setResults([]);
       setPhase("listen");
     } catch (e) {
-      if (e.name === "AbortError") return;
+      // proxyFetch's timeout also rejects with AbortError; only leaving aborts ours.
+      if (controller.signal.aborted) return;
       setErrorMsg(e.userText || SERVICE_UNREACHABLE_MSG);
       setError(true);
       setPhase("loading");

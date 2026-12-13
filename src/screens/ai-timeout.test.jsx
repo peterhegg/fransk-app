@@ -4,6 +4,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import LyttedetektivScreen from "./LyttedetektivScreen.jsx";
+import HistoriediktatScreen from "./HistoriediktatScreen.jsx";
 
 vi.mock("../tts.js", async original => ({ ...(await original()), speak: vi.fn(), stop: vi.fn(), isSpeakingText: () => false }));
 
@@ -51,6 +52,26 @@ describe("Lyttedetektiv timeout", () => {
     fetchMock.mockImplementation(answers(sentences));
     await click("Setning");
     expect(container.textContent).toContain("0/4");
+    await click("Tilbake");
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Historiediktat timeout", () => {
+  const story = { full: "Le chat dort.", segments: ["Le ", " dort."], answers: ["chat"] };
+
+  it("shows the error, can try again and can leave", async () => {
+    await render(<HistoriediktatScreen words={WORDS} onBack={onBack} speak={() => {}} isOnline onNav={() => {}} />);
+    await click("Enkel");
+    expect(container.textContent).toContain("Lager historien…");
+    await wait(TIMEOUT_MS);
+    expect(container.textContent).not.toContain("Lager historien…");
+    expect(container.textContent).toContain("Kunne ikke laste historien");
+    fetchMock.mockImplementation(answers(story));
+    await click("Prøv igjen");
+    expect(container.textContent).toContain("Hør historien.");
+    await click("Tilbake");
+    expect(container.textContent).toContain("Velg vanskelighetsgrad.");
     await click("Tilbake");
     expect(onBack).toHaveBeenCalledTimes(1);
   });
