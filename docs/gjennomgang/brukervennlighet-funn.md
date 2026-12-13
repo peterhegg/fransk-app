@@ -1,6 +1,6 @@
 # Brukervennlighet: funn (dra-sortere, 2026-12-13)
 
-Kort gjennomlesing av koden, rettet mot samme type problem som mål-rekkefølgen: mange trykk, små treffflater, skjulte handlinger. **Ingenting her er fikset.** Bare funnet i kode, ikke prøvd i nettleser. Sortert etter nytte.
+Kort gjennomlesing av koden, rettet mot samme type problem som mål-rekkefølgen: mange trykk, små treffflater, skjulte handlinger. Funnet i kode. **Fikset i runde 2:** nr. 2, 5, 6 og 8 (nr. 8 gjelder mål-rekkefølge og Ordmester, ikke profilarket). Nr. 7: InterviewScreen hadde allerede 44 px; SudokuScreen tas av Spill. Nr. 1, 3, 4 og 9 tas av Ordforråd. Sortert etter nytte.
 
 Mål-rekkefølgen var den eneste lista med pil opp/ned. Den har nå dra-håndtak (`src/components/SortableList.jsx`, kan gjenbrukes).
 

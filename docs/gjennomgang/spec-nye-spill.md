@@ -22,6 +22,13 @@ Bakgrunn: `spillforslag.md` (nr. 1, 2 og 3). Peter likte både lyttespill og gal
 - Ingen nye lagringsnøkler utenom rekorden via felles hook.
 - Test: vitest for ordutvalg, distraktorer/bokstavlogikk og poeng, på både `fr` og `de-CH`.
 
+**Fra brukervennlighetstesten (`brukervennlighet-spill.md`), P0 for alle nye spill:**
+- Svarknapper og spillets eget tastatur i nedre halvdel av skjermen (tommel). Ingen tekstfelt som havner under Android-tastaturet.
+- Ved feil: vent på «Neste», eller vis riktig svar minst 2,5 s før spillet går videre (60 s-moduser: 1 s, som Tidspress).
+- Lange norske tekster vises bare med første betydning (før «/»), minst 15 px.
+- Avbryt midt i runden gir spørsmål fra spillskallet med spilltekst («Runden blir ikke lagret.»). Det gjelder også Androids tilbake-knapp.
+- Tom eller liten bank gir felles melding med riktig minstekrav, aldri tomt brett med klokke som går.
+
 **Felles ikke-mål:**
 - Ingen ordpoeng eller endring av ordenes mestringsnivå (Peters beslutning).
 - Ingen mikrofon/uttalevurdering (det er Uttale-området).
