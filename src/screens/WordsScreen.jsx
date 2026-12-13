@@ -469,8 +469,8 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
                 const active = filterTier === i;
                 return (
                   <button key={i} onClick={() => setFilterTier(active ? null : i)} aria-pressed={active}
-                    style={{ background: active ? MASTERY_COLORS[i] + "22" : "none", border: `1px solid ${active ? MASTERY_COLORS[i] : "transparent"}`, borderRadius: 20, padding: "0 2px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 13, fontWeight: active ? 600 : 400, color: active ? "var(--text)" : "var(--text-subtle)" }}>
-                    <span style={{ color: MASTERY_COLORS[i] }}>{active ? "✓" : "●"}</span> {label} ({count})
+                    style={{ background: active ? MASTERY_COLORS[i] + "22" : "none", border: `1px solid ${active ? MASTERY_COLORS[i] : "transparent"}`, borderRadius: 20, padding: "4px 2px", minHeight: 44, whiteSpace: "nowrap", lineHeight: 1.3, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", fontWeight: active ? 600 : 400, color: active ? "var(--text)" : "var(--text-subtle)" }}>
+                    <span style={{ color: MASTERY_COLORS[i] }}>{active ? "✓" : "●"}</span> {label}<span style={{ display: "block" }}>({count})</span>
                   </button>
                 );
               })}
