@@ -17,7 +17,7 @@ const NAME_SETS = {
     m: [
       { key: "henri", label: "Henri", desc: "Litterær, tålmodig, røyker pipe." },
       { key: "antoine", label: "Antoine", desc: "Entusiastisk, grundig, detaljorientert." },
-      { key: "marcel", label: "Marcel", desc: "Filosofisk, rolig, eftertenksom." },
+      { key: "marcel", label: "Marcel", desc: "Filosofisk, rolig, ettertenksom." },
       { key: "jean-paul", label: "Jean-Paul", desc: "Ironisk, skarp, engasjert." },
     ],
   },
@@ -49,6 +49,29 @@ export default function OnboardingScreen({ onDone }) {
 
   const [selected, setSelected] = useState(NAMES_M[0]);
 
+  const nameButtons = (names, persona) => (
+    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginBottom: 16 }}>
+      {names.map(n => {
+        const isSel = selected.key === n.key;
+        return (
+          <button key={n.key} onClick={() => setSelected(n)} aria-pressed={isSel} style={{
+            display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, minHeight: 52, minWidth: 0,
+            padding: "6px", borderRadius: 14, textAlign: "left", cursor: "pointer",
+            background: isSel ? "var(--accent-bg)" : "var(--surface)",
+            border: `2px solid ${isSel ? "var(--cream)" : "var(--border)"}`,
+            color: "var(--text)",
+          }}>
+            <span style={{ color: isSel ? "var(--cream)" : "var(--text-subtle)", display: "flex" }}>
+              <Tutor persona={persona} emotion="idle" crop="face" size={32} title="" />
+            </span>
+            {isSel && <span aria-hidden="true" style={{ fontSize: "var(--ex-body-size)", fontWeight: 700, color: "var(--cream)" }}>✓</span>}
+            <span style={{ fontSize: "var(--ex-body-size)", fontWeight: isSel ? 700 : 400, lineHeight: 1.4 }}>{n.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   const handleConfirm = () => {
     const newPrefs = {
       tutorPersona: selected.persona,
@@ -69,76 +92,38 @@ export default function OnboardingScreen({ onDone }) {
         padding: "52px 20px 32px", overflowY: "auto", scrollbarWidth: "none",
       }}
     >
-      <div style={{ fontSize: 10, letterSpacing: 3, textTransform: "uppercase", color: "var(--text-subtle)", marginBottom: 6 }}>
-        {lang.brand} · LÆREREN DIN
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginBottom: 6, lineHeight: 1.4 }}>
+        {lang.brand} · Læreren din
       </div>
       <h1 style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontWeight: 400, fontSize: 26, margin: "6px 0 4px", color: "var(--text)" }}>
         Hvem skal lære deg {lang.label.toLowerCase()}?
       </h1>
-      <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 22, lineHeight: 1.5 }}>
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginBottom: 22, lineHeight: 1.5 }}>
         Du kan endre dette når som helst i innstillinger.
       </div>
 
       <div style={{
-        background: "linear-gradient(135deg, rgba(90,154,240,0.10), rgba(15,31,52,0.4))",
-        border: "1px solid rgba(255,255,255,0.10)", borderRadius: 20,
+        background: "var(--surface)",
+        border: "1px solid var(--border)", borderRadius: 20,
         padding: 18, display: "flex", alignItems: "center", gap: 16, marginBottom: 18,
       }}>
-        <div style={{ color: "var(--accent, #5a9af0)", flexShrink: 0 }}>
+        <div style={{ color: "var(--accent)", flexShrink: 0 }}>
           <TutorAnimated persona={selected.persona} emotion="dignified" accessory={selected.persona === "henri" ? "pipe" : "book"} crop="bust" size={84} title={selected.label} key={selected.key} />
         </div>
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 10, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>VALGT</div>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", lineHeight: 1.4 }}>Valgt</div>
           <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 22, margin: "4px 0", color: "var(--text)" }}>{selected.label}</div>
-          <div style={{ fontSize: 12, color: "var(--text-subtle)", lineHeight: 1.5 }}>{selected.desc}</div>
+          <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text-subtle)", lineHeight: 1.5 }}>{selected.desc}</div>
         </div>
       </div>
 
-      <div style={{ fontSize: 10, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>HUN</div>
-      <div style={{ display: "flex", gap: 8, marginBottom: 14 }}>
-        {NAMES_F.map(n => {
-          const isSel = selected.key === n.key;
-          return (
-            <button key={n.key} onClick={() => setSelected(n)} style={{
-              flex: 1, padding: "10px 0 12px", borderRadius: 14, textAlign: "center", cursor: "pointer",
-              background: isSel ? "rgba(90,154,240,0.18)" : "rgba(255,255,255,0.04)",
-              border: `1px solid ${isSel ? "rgba(90,154,240,0.55)" : "rgba(255,255,255,0.10)"}`,
-              color: isSel ? "var(--accent)" : "var(--text)",
-            }}>
-              <div style={{ color: isSel ? "var(--accent)" : "var(--text-subtle)", display: "flex", justifyContent: "center", marginBottom: 4 }}>
-                <Tutor persona={fPersona} emotion="idle" crop="face" size={36} title="" />
-              </div>
-              <div style={{ fontSize: 12 }}>{n.label}</div>
-            </button>
-          );
-        })}
-      </div>
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginBottom: 8, lineHeight: 1.4 }}>Hun</div>
+      {nameButtons(NAMES_F, fPersona)}
 
-      <div style={{ fontSize: 10, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>HAN</div>
-      <div style={{ display: "flex", gap: 8, marginBottom: 24 }}>
-        {NAMES_M.map(n => {
-          const isSel = selected.key === n.key;
-          return (
-            <button key={n.key} onClick={() => setSelected(n)} style={{
-              flex: 1, padding: "10px 0 12px", borderRadius: 14, textAlign: "center", cursor: "pointer",
-              background: isSel ? "rgba(90,154,240,0.18)" : "rgba(255,255,255,0.04)",
-              border: `1px solid ${isSel ? "rgba(90,154,240,0.55)" : "rgba(255,255,255,0.10)"}`,
-              color: isSel ? "var(--accent)" : "var(--text)",
-            }}>
-              <div style={{ color: isSel ? "var(--accent)" : "var(--text-subtle)", display: "flex", justifyContent: "center", marginBottom: 4 }}>
-                <Tutor persona={mPersona} emotion="idle" crop="face" size={36} title="" />
-              </div>
-              <div style={{ fontSize: 12 }}>{n.label}</div>
-            </button>
-          );
-        })}
-      </div>
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginBottom: 8, lineHeight: 1.4 }}>Han</div>
+      {nameButtons(NAMES_M, mPersona)}
 
-      <button onClick={handleConfirm} style={{
-        background: "#5a9af0", color: "#fff", border: 0, borderRadius: 14,
-        padding: "14px 20px", fontFamily: "var(--font-body)", fontSize: 15, fontWeight: 500,
-        boxShadow: "0 4px 16px rgba(46,107,230,0.30)", cursor: "pointer", marginTop: "auto",
-      }}>
+      <button onClick={handleConfirm} className="press home-primary" style={{ flexShrink: 0, marginTop: "auto" }}>
         Møt {selected.label}
       </button>
     </motion.div>
