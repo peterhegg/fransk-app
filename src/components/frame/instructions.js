@@ -20,6 +20,8 @@ export const INSTRUCTIONS = {
   // Build / spell
   buildSentence: "Sett ordene i riktig rekkefølge.",
   spellWord: "Sett bokstavene i riktig rekkefølge.",
+  buildSentenceIn: "Sett ordene i riktig rekkefølge på {lang}.",
+  spellWordIn: "Sett bokstavene i riktig rekkefølge på {lang}.",
   // Grammar
   chooseArticle: "Velg riktig artikkel.",
   conjugate: "Skriv riktig form av verbet.",

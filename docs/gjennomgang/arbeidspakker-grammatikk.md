@@ -137,3 +137,13 @@ Sett i nettleser (375×812): fransk mørkt og lyst (Bøyingstest, Rettelse, Tabe
 - Alle mine øvelser har «Sjekk svar»/«Neste» fast nederst. Bunnmenyen er skjult i Artikkeltest, Bøyingstest og Dagens rettelse, som i de andre øvelsene.
 - Til grunnmur: den faste knapperaden havner bak `BottomNav` på skjermer som ikke står i `EXERCISE_SCREENS` i `BottomNav.jsx`.
 - Gjenstår (G4): nivåinstruksen til AI i Generert flervalg er fransk også for tysk; like svaralternativer filtreres ikke.
+
+## Sluttkontroll (runde 4)
+G4 ferdig: AI-instruksen i Generert flervalg henter grammatikkord fra språkfilen (`quizPrompt`), like svaralternativer filtreres bort. Skjermbilder: `skjermbilder/grammatikk-*.jpg`.
+
+Funn som gjenstår:
+- `src/exercises.jsx`: undertittelen til Artikkeltest viser «le / la / les / l'» også på tysk (delt fil).
+- `src/components/AiFeedback.jsx`: «Få tilbakemelding» er 32 px høy (delt fil).
+- Grammatikkflervalg med 2 grammatikkord gir bare 2 valg (delt `MultipleChoiceOnlyScreen`).
+- Grammatikkbanken: åpent importpanel gir svært lav ordliste.
+- Dagens rettelse: AI-instruksen sier alltid «A1/A2», uansett nivå i profilen.

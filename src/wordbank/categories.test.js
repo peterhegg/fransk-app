@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { VOCAB_CAT_ORDER, VOCAB_CAT_MAP } from "../content.js";
 import { FALLBACK_CAT, getCatForWord, isValidCategoryName, listCategories, moveCategory, withCategory, withImportedCategory } from "./categories.js";
 
@@ -59,5 +59,35 @@ describe("word categories", () => {
   it("rejects brackets in category names, which would break the text export", () => {
     expect(isValidCategoryName("Mine ord")).toBe(true);
     expect(isValidCategoryName("Ord [ny]")).toBe(false);
+  });
+});
+
+// The category map and article pattern are read when the module loads.
+async function load(lang) {
+  localStorage.setItem("sprakappen-lang", lang);
+  vi.resetModules();
+  const categories = await import("./categories.js");
+  const { VOCAB_CAT_MAP: map } = await import("../content.js");
+  localStorage.removeItem("sprakappen-lang");
+  return { ...categories, map };
+}
+
+describe.each([
+  ["fr", ["le ", "la ", "un "]],
+  ["de-CH", ["der ", "die ", "das ", "ein "]],
+])("built-in category lookup (%s)", (lang, articles) => {
+  it("ignores case and article, but keeps the word's own category first", async () => {
+    const { getCatForWord, withImportedCategory, map } = await load(lang);
+    const [key, cat] = Object.entries(map).find(([k, c]) => c !== FALLBACK_CAT && !/ |'/.test(k)
+      && articles.every(a => !map[a + k]));
+    for (const a of articles) {
+      const fr = a + key.toUpperCase();
+      expect(getCatForWord({ fr })).toBe(cat);
+      expect(getCatForWord({ fr, cat: FALLBACK_CAT })).toBe(cat);
+      expect(getCatForWord({ fr, cat: "My own", catLocked: true })).toBe("My own");
+      expect(getCatForWord({ fr, cat: FALLBACK_CAT, catLocked: true })).toBe(FALLBACK_CAT);
+      expect(withImportedCategory({ fr }, cat).catLocked).toBeUndefined();
+    }
+    expect(getCatForWord({ fr: articles[0] + "zzz-not-mapped" })).toBe(FALLBACK_CAT);
   });
 });

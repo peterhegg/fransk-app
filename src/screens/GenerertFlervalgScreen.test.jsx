@@ -39,4 +39,59 @@ describe("GenerertFlervalgScreen", () => {
     click("Se resultat");
     expect(container.textContent).toContain("Runden er ferdig!");
   });
+
+  const words = Array.from({ length: 6 }, (_, i) => ({ fr: `mot ${i}`, no: `ord ${i}` }));
+  const start = async (items) => {
+    proxyFetch.mockResolvedValue({ json: async () => ({ content: [{ type: "text", text: JSON.stringify(items) }] }) });
+    await act(async () => {
+      root.render(<GenerertFlervalgScreen words={words} grammarWords={[]} isOnline onBack={() => {}} speak={() => {}} onNav={() => {}} />);
+    });
+  };
+  const options = () => [...container.querySelectorAll("button.ex-option")].map(b => b.textContent.trim()).sort();
+  const FRENCH_TERMS = /passé composé|avoir|être|imparfait|le\/lui|futur antérieur|subjonctif/i;
+  const GERMAN_TERMS = /Perfekt|haben\/sein|Präteritum|Futur II|Konjunktiv/;
+
+  describe.each([
+    ["fr", { A2: ["passé composé", "avoir/être"], B1: ["Imparfait", "le/lui/y/en"], B2: ["subjonctif"] }],
+    ["de-CH", { A2: ["Perfekt", "haben/sein"], B1: ["Präteritum", "ihn/mir"], B2: ["Konjunktiv"] }],
+  ])("AI prompt (%s)", (lang, levels) => {
+    it.each(["A1", "A1/A2", "A2", "A2/B1", "B1", "B1/B2", "B2", "C1"])("uses only its own grammar terms at %s", async (level) => {
+      localStorage.setItem("sprakappen-lang", lang);
+      // German keys are namespaced by the app; the plain test storage takes both.
+      const profile = JSON.stringify({ level });
+      localStorage.setItem("fransk-user-profile", profile);
+      localStorage.setItem("de-CH:fransk-user-profile", profile);
+      await start([question(1)]);
+      const body = proxyFetch.mock.calls.at(-1)[0];
+      const prompt = body.messages[0].content;
+      expect(prompt).toContain(`Nivå (${level})`);
+      for (const term of levels[level] || []) expect(prompt).toContain(term);
+      expect(prompt).not.toMatch(lang === "fr" ? GERMAN_TERMS : FRENCH_TERMS);
+      expect(prompt).toContain(lang === "fr" ? "je/tu/il" : "ich/du/er");
+      expect(body.system).toContain(lang === "fr" ? "French" : "never use ß");
+    });
+  });
+
+  describe.each(["fr", "de-CH"])("AI result (%s)", (lang) => {
+    beforeEach(() => localStorage.setItem("sprakappen-lang", lang));
+
+    it("drops distractors equal to the answer or to each other", async () => {
+      await start([{ prompt: "p", correct: "Ja", distractors: [" ja ", "nei", "Nei", "kanskje", ""], direction: "no-fr" }]);
+      expect(options()).toEqual(["Ja", "kanskje", "nei"]);
+    });
+
+    it("drops questions with fewer than two distractors left", async () => {
+      await start([
+        { prompt: "bort", correct: "a", distractors: ["A", "b", "b "], direction: "no-fr" },
+        { prompt: "igjen", correct: "c", distractors: ["d", "e"], direction: "no-fr" },
+      ]);
+      expect(container.textContent).not.toContain("bort");
+      expect(container.textContent).toContain("igjen");
+    });
+
+    it("shows the retry message when nothing is left", async () => {
+      await start([{ prompt: "p", correct: "a", distractors: ["a", "a"] }]);
+      expect(container.textContent).toContain("klarte ikke å generere");
+    });
+  });
 });

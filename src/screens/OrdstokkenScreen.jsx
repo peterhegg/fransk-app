@@ -1,8 +1,14 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { shuffle, logGameSession, logSentenceAnswer } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { Dock, PrimaryButton, GhostButton } from "../components/GameUI.jsx";
+import { NAV_H } from "../components/GameUI.jsx";
+import { langCode } from "../content.js";
+import {
+  ExerciseFrame, PromptCard, EmptyState, FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, GhostButton,
+  instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, GAME_TEXT,
+} from "../components/frame/index.js";
+import "../styles/skrive.css";
 import { capitalise, germanNouns, isGermanNoun } from "./german-nouns.js";
 
 const ROUNDS = 10;
@@ -66,12 +72,6 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
 
   const current = rounds ? rounds[idx] : null;
 
-  useEffect(() => {
-    setPlaced([]);
-    setChecked(false);
-    setIsCorrect(false);
-  }, [idx]);
-
   const handlePlace = (letter) => {
     if (checked) return;
     setPlaced(p => [...p, letter.id]);
@@ -104,6 +104,10 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
       setDone(true);
     } else {
       setIdx(i => i + 1);
+      // Reset in the same render, so feedback never shows the next word.
+      setPlaced([]);
+      setChecked(false);
+      setIsCorrect(false);
     }
   };
 
@@ -123,55 +127,53 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
     setDone(false);
   };
 
+  const nav = (
+    <>
+      <div aria-hidden="true" style={{ flexShrink: 0, height: `calc(${NAV_H}px + env(safe-area-inset-bottom, 0px))` }} />
+      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
+    </>
+  );
+  const frameProps = { title: "Ordstokken", icon: "🔤", onBack, bottomNav: nav };
+
   if (!rounds) {
     return (
-      <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, gap: 20 }}>
-        <div style={{ fontSize: 48 }}>🔤</div>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 22, color: "var(--text)", textAlign: "center" }}>Trenger flere gloser</div>
-        <div style={{ fontSize: 14, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center", lineHeight: 1.6 }}>
-          Øv mer gloser for å låse opp Ordstokken.
-        </div>
-        <button onClick={onBack} style={{ padding: "14px 28px", background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 14, fontSize: 15, cursor: "pointer", fontFamily: "var(--font-body)" }}>Tilbake</button>
-        <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-      </div>
+      <ExerciseFrame {...frameProps} primary={null}>
+        <EmptyState icon="🔤" message="Trenger flere gloser. Øv mer gloser for å låse opp Ordstokken." />
+        <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>
+      </ExerciseFrame>
     );
   }
 
   if (done) {
     const pct = Math.round((score / rounds.length) * 100);
     return (
-      <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px", gap: 24 }}>
-          <div style={{ fontSize: 56 }}>{pct >= 80 ? "🏆" : pct >= 50 ? "🔤" : "📝"}</div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 30, fontWeight: 500, color: "var(--text)", textAlign: "center", letterSpacing: "-0.4px" }}>
-            {pct >= 80 ? "Ordstokkmester!" : pct >= 50 ? "Bra stava!" : "Øv mer på stavemåten!"}
-          </div>
-          <div style={{ display: "flex", gap: 12 }}>
-            {[
-              { label: "Riktige", val: score, color: "var(--color-success)" },
-              { label: "Totalt", val: rounds.length, color: "var(--cream)" },
-              { label: "Prosent", val: `${pct}%`, color: "var(--text)" },
-            ].map(s => (
-              <div key={s.label} style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "16px 18px", textAlign: "center", minWidth: 80 }}>
-                <div style={{ fontSize: 24, fontWeight: 700, color: s.color, fontFamily: "var(--font-body)" }}>{s.val}</div>
-                <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.8, marginTop: 4 }}>{s.label}</div>
-              </div>
-            ))}
-          </div>
-          <div style={{ display: "flex", gap: 12 }}>
-            <button onClick={restart} style={{ padding: "14px 28px", background: "var(--cream)", color: "var(--on-accent)", border: "none", borderRadius: 14, fontSize: 15, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-body)" }}>Spill igjen</button>
-            <button onClick={onBack} style={{ padding: "14px 28px", background: "var(--surface)", color: "var(--text)", border: "1px solid var(--border)", borderRadius: 14, fontSize: 15, cursor: "pointer", fontFamily: "var(--font-body)" }}>Hjem</button>
-          </div>
-        </div>
-        <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-      </div>
+      <ExerciseFrame {...frameProps} confirmExit={false} progress={{ done: rounds.length, total: rounds.length }}>
+        <ResultScreen
+          icon={pct >= 80 ? "🏆" : pct >= 50 ? "🔤" : "📝"}
+          title={pct >= 80 ? "Ordstokkmester!" : pct >= 50 ? "Bra stava!" : "Øv mer på stavemåten!"}
+          stats={[
+            { label: RESULT_TEXT.correct, value: score, tone: "success" },
+            { label: "Totalt", value: rounds.length, tone: "accent" },
+            { label: GAME_TEXT.percent, value: `${pct}%`, tone: "neutral" },
+          ]}
+          primary={{ label: BUTTON_TEXT.playAgain, onClick: restart }}
+          secondary={{ label: GAME_TEXT.home, onClick: onBack }}
+        />
+      </ExerciseFrame>
     );
   }
 
   const placedLetters = placed.map(id => current.letters.find(l => l.id === id)).filter(Boolean);
+  const answered = idx + (checked ? 1 : 0);
+  const primary = checked
+    ? { label: idx + 1 >= rounds.length ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: handleNext }
+    : { label: BUTTON_TEXT.check, onClick: handleCheck, disabled: placed.length !== current.base.length };
+  const tone = isCorrect ? "correct" : "wrong";
 
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column", paddingBottom: 170 }}>
+    <ExerciseFrame {...frameProps} progress={{ done: answered, total: rounds.length }} answered={answered} primary={primary}
+      right={<span style={{ fontSize: 13, color: "var(--color-success)", fontFamily: "var(--font-body)", fontWeight: 600 }}>{score}/{rounds.length}</span>}
+      instruction={instruction("spellWordIn", lang.label.toLowerCase())}>
       <style>{`
         @keyframes shake {
           0%,100%{transform:translateX(0)}
@@ -182,26 +184,10 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
         }
       `}</style>
 
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "56px 20px 12px" }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
-          ← Avslutt
-        </button>
-        <span style={{ fontSize: 13, color: "var(--color-success)", fontFamily: "var(--font-body)", fontWeight: 600 }}>{score}/{rounds.length}</span>
-      </div>
-
-      {/* Progress */}
-      <div style={{ height: 3, background: "var(--border)", margin: "0 20px 20px" }}>
-        <div style={{ height: "100%", width: `${(idx / rounds.length) * 100}%`, background: "var(--cream)", borderRadius: 2, transition: "width 0.3s ease" }} />
-      </div>
-
-      {/* Clue card */}
-      <div style={{ padding: "0 20px 20px" }}>
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 22, padding: "24px 20px", textAlign: "center" }}>
-          <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 1.5, fontFamily: "var(--font-body)", marginBottom: 10 }}>
-            Stav ordet på {getActiveLang().label.toLowerCase()} for…
-          </div>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 26, fontWeight: 500, color: "var(--text)", letterSpacing: "-0.3px" }}>
+      <div className="skrive-fill">
+        {/* Clue card */}
+        <PromptCard>
+          <div style={{ fontFamily: "var(--font-display)", fontSize: "var(--font-size-2xl)", fontWeight: 500, color: "var(--text)" }}>
             {current?.word.no.split("/")[0].trim()}
           </div>
           {current?.word.p && (
@@ -209,100 +195,89 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
               Uttale: /{current.word.p}/
             </div>
           )}
-        </div>
-      </div>
+        </PromptCard>
 
-      {/* Answer zone, anchored low together with the letters for thumb reach */}
-      <div style={{ padding: "0 20px 16px", marginTop: "auto" }}>
-        <div style={{
-          minHeight: 60,
-          borderRadius: 16,
-          border: `2px solid ${checked ? (isCorrect ? "var(--color-success-border)" : "var(--color-error-border)") : "var(--border)"}`,
-          background: checked ? (isCorrect ? "var(--color-success-bg)" : "var(--color-error-bg)") : "rgba(230,211,168,0.04)",
-          padding: "10px 12px",
-          display: "flex",
-          flexWrap: "wrap",
-          gap: 6,
-          alignItems: "center",
-          transition: "border-color 0.2s, background 0.2s",
-          animation: shake ? "shake 0.4s ease" : "none",
-        }}>
-          {placedLetters.length === 0 && !checked && (
-            <span style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontStyle: "italic" }}>Trykk bokstaver nedenfor…</span>
-          )}
-          {placedLetters.map((letter, i) => (
-            <button
-              key={letter.id}
-              onClick={() => handleRemove(letter.id)}
-              style={{
-                width: 44, height: 48, borderRadius: 8, border: "none",
-                background: checked ? (isCorrect ? "var(--color-success-bg)" : "var(--color-error-bg)") : "var(--accent-bg)",
-                color: checked ? (isCorrect ? "var(--color-success)" : "var(--color-error)") : "var(--cream)",
-                fontSize: 18, fontFamily: "var(--font-body)", fontWeight: 700,
-                cursor: checked ? "default" : "pointer",
-              }}
-            >
-              {letter.ch}
-            </button>
-          ))}
-        </div>
-
-        {checked && (
-          <div style={{ marginTop: 10, padding: "10px 14px", background: isCorrect ? "var(--color-success-bg)" : "var(--color-error-bg)", borderRadius: 12 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: isCorrect ? "var(--color-success)" : "var(--color-error)", fontFamily: "var(--font-body)" }}>
-              {isCorrect ? `✓ Riktig! — ${current.word.fr}` : `✗ Riktig svar: ${current.word.fr}`}
-            </div>
+        {/* Answer zone, anchored low together with the letters for thumb reach */}
+        <div className="skrive-low">
+          <div lang={langCode} style={{
+            width: "100%",
+            minHeight: 60,
+            borderRadius: "var(--radius-card)",
+            border: `2px solid ${checked ? `var(--fb-${tone}-border)` : "var(--border)"}`,
+            background: checked ? `var(--fb-${tone}-bg)` : "var(--surface)",
+            padding: "10px 12px",
+            display: "flex",
+            flexWrap: "wrap",
+            gap: 6,
+            alignItems: "center",
+            transition: "border-color 0.2s, background 0.2s",
+            animation: shake ? "shake 0.4s ease" : "none",
+          }}>
+            {placedLetters.length === 0 && !checked && (
+              <span lang="no" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontStyle: "italic" }}>Trykk bokstaver nedenfor…</span>
+            )}
+            {placedLetters.map(letter => (
+              <button
+                key={letter.id}
+                onClick={() => handleRemove(letter.id)}
+                style={{
+                  width: 44, height: 48, borderRadius: 8, border: "none",
+                  background: checked ? `var(--fb-${tone}-bg)` : "var(--accent-bg)",
+                  color: checked ? `var(--fb-${tone})` : "var(--cream)",
+                  fontSize: "var(--font-size-xl)", fontFamily: "var(--font-body)", fontWeight: 700,
+                  cursor: checked ? "default" : "pointer",
+                }}
+              >
+                {letter.ch}
+              </button>
+            ))}
           </div>
-        )}
+
+          {checked && (
+            <FeedbackBox kind={tone} effectKey={idx}>
+              {isCorrect ? (
+                <SpeakableWord text={current.word.fr} speak={speak} />
+              ) : (
+                <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
+                  <SpeakableWord text={current.word.fr} speak={speak} />
+                </AnswerLine>
+              )}
+            </FeedbackBox>
+          )}
+
+          {/* Letter tiles */}
+          <div lang={langCode} style={{ display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
+            {current.letters.map(letter => (
+              <button
+                key={letter.id}
+                data-bank-letter
+                onClick={() => handlePlace(letter)}
+                disabled={placed.includes(letter.id)}
+                style={{
+                  // Used letters keep their slot so the others do not move.
+                  visibility: placed.includes(letter.id) ? "hidden" : "visible",
+                  width: 44, height: 48, borderRadius: 10,
+                  border: "2px solid var(--border)",
+                  background: "var(--surface)",
+                  color: "var(--text)",
+                  fontSize: "var(--font-size-xl)", fontFamily: "var(--font-body)", fontWeight: 700,
+                  cursor: "pointer",
+                  transition: "all 0.12s ease",
+                }}
+              >
+                {letter.ch}
+              </button>
+            ))}
+          </div>
+
+          {!checked && (
+            <div style={{ display: "flex", gap: 10, width: "100%" }}>
+              <GhostButton onClick={() => setPlaced([])}>Tøm</GhostButton>
+              <GhostButton onClick={handleSkip}>Gi opp</GhostButton>
+            </div>
+          )}
+        </div>
       </div>
-
-      {/* Letter tiles */}
-      <div style={{ padding: "0 20px", display: "flex", flexWrap: "wrap", gap: 8, justifyContent: "center" }}>
-        {current.letters.map(letter => (
-          <button
-            key={letter.id}
-            data-bank-letter
-            onClick={() => handlePlace(letter)}
-            disabled={placed.includes(letter.id)}
-            style={{
-              // Used letters keep their slot so the others do not move.
-              visibility: placed.includes(letter.id) ? "hidden" : "visible",
-              width: 44, height: 48, borderRadius: 10,
-              border: "2px solid var(--border)",
-              background: "var(--surface)",
-              color: "var(--text)",
-              fontSize: 20, fontFamily: "var(--font-body)", fontWeight: 700,
-              cursor: "pointer",
-              transition: "all 0.12s ease",
-            }}
-          >
-            {letter.ch}
-          </button>
-        ))}
-      </div>
-
-      {/* Action dock */}
-      <Dock>
-        {!checked ? (
-          <>
-            <GhostButton onClick={() => setPlaced([])} style={{ padding: "15px 18px" }}>
-              Tøm
-            </GhostButton>
-            <GhostButton onClick={handleSkip} style={{ padding: "15px 18px" }}>
-              Gi opp
-            </GhostButton>
-            <PrimaryButton onClick={handleCheck} disabled={placed.length !== current.base.length} style={{ flex: 1 }}>
-              Sjekk
-            </PrimaryButton>
-          </>
-        ) : (
-          <PrimaryButton onClick={handleNext} style={{ flex: 1 }}>
-            {idx + 1 >= rounds.length ? "Se resultat" : "Neste →"}
-          </PrimaryButton>
-        )}
-      </Dock>
-
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+    </ExerciseFrame>
   );
 }

@@ -4,7 +4,11 @@ import { useState, useRef, useEffect } from "react";
 import { shuffle, logDailyAnswer, logSentenceAnswer, loadUserProfile } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { revealOnMount } from "../reveal.js";
+import { langCode } from "../content.js";
+import {
+  ExerciseFrame, PromptCard, EmptyState, FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, GhostButton, useRetryOnce,
+  instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
+} from "../components/frame/index.js";
 import { checkAgainstKeys } from "./sentence-check.js";
 
 function levelInstructions(level) {
@@ -60,12 +64,13 @@ export default function SentenceTranslationScreen({
   const [aiHint, setAiHint] = useState(null);
   const [aiHintLoading, setAiHintLoading] = useState(false);
   const [stats, setStats] = useState({ correct: 0, wrong: 0 });
-  const [history, setHistory] = useState([]);
+  const [secondInput, setSecondInput] = useState("");
   const [done, setDone] = useState(false);
   const inputRef = useRef(null);
   const abortRef = useRef(null);
   const hintAbortRef = useRef(null);
   const lang = getActiveLang();
+  const retry = useRetryOnce({ enabled: true, firstResult: checked ? result : null, resetKey: idx });
 
   useEffect(() => {
     const allWords = [...(words || []), ...(grammarWords || [])];
@@ -137,205 +142,159 @@ export default function SentenceTranslationScreen({
     setAiHintLoading(false);
   };
 
-  const submit = () => {
-    if (!input.trim() || !current) return;
+  const checkInput = (value) => {
     const alternatives = Array.isArray(current.alt)
       ? current.alt.filter(a => typeof a === "string" && a.trim()).slice(0, 3)
       : [];
-    const { result: res, explanation: exp, key } = checkAgainstKeys(input, [current.fr, ...alternatives]);
+    return checkAgainstKeys(value, [current.fr, ...alternatives]);
+  };
+
+  // Daily count and sentence count for one graded attempt.
+  const scoreAnswer = (res) => {
+    logDailyAnswer("grammar");
+    if (res !== "wrong") logSentenceAnswer();
+  };
+
+  const submit = () => {
+    if (!input.trim() || !current) return;
+    const { result: res, explanation: exp, key } = checkInput(input);
     const passed = res !== "wrong";
     setChecked(true); setResult(res); setCorrectFr(key); setExplanation(exp);
     setStats(s => ({ correct: s.correct + (passed ? 1 : 0), wrong: s.wrong + (passed ? 0 : 1) }));
-    setHistory(h => [...h, passed ? "correct" : "wrong"]);
-    logDailyAnswer("grammar");
-    if (passed) logSentenceAnswer();
+    scoreAnswer(res);
+  };
+
+  const submitSecond = () => {
+    if (!secondInput.trim() || !current) return;
+    const { result: res, explanation: exp, key } = checkInput(secondInput);
+    if (!retry.submitSecond(res, secondInput)) return;
+    setCorrectFr(key); setExplanation(exp);
+    scoreAnswer(res);
   };
 
   const next = () => {
     if (idx + 1 >= sentences.length) { setDone(true); return; }
     setIdx(i => i + 1);
-    setInput(""); setChecked(false); setResult(""); setCorrectFr(""); setExplanation(""); setAiHint(null); setAiHintLoading(false);
+    setInput(""); setSecondInput(""); setChecked(false); setResult(""); setCorrectFr(""); setExplanation(""); setAiHint(null); setAiHintLoading(false);
     setTimeout(() => inputRef.current?.focus(), 100);
   };
 
+  const frameProps = { title: "Oversett setningen", icon: <SentenceIcon />, onBack, bottomNav: <BottomNav screen={screen} showWords={showWords} onNav={onNav} /> };
+
   if (loading) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      <Header onBack={onBack} />
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32, textAlign: "center" }}>
-        <div style={{ fontSize: 32, opacity: 0.4 }}>
-          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--cream)" strokeWidth="2">
-            <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="16" y2="12"/><line x1="3" y1="18" x2="19" y2="18"/>
-          </svg>
-        </div>
-        <div style={{ fontSize: 15, color: "var(--text-subtle)" }}>Genererer setninger fra ordbanken din…</div>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+    <ExerciseFrame {...frameProps} primary={null}>
+      <EmptyState icon={<SentenceIcon size={32} />} message="Genererer setninger fra ordbanken din…" />
+    </ExerciseFrame>
   );
 
   if (error) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      <Header onBack={onBack} />
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32, textAlign: "center" }}>
-        <div style={{ fontSize: 14, color: "var(--text-subtle)", lineHeight: 1.8 }}>
-          {error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør Dagens øvelse – glose for å lære dine første ord."
-            : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
-            : "Kunne ikke hente setninger. Prøv igjen."}
-        </div>
-        <button onClick={onBack} style={{ background: "rgba(230,211,168,0.1)", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 12, color: "var(--cream)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+    <ExerciseFrame {...frameProps} primary={null}>
+      <EmptyState message={error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør «Dagens fem gloser» for å lære dine første ord."
+        : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
+        : "Kunne ikke hente setninger. Prøv igjen."} />
+      <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>
+    </ExerciseFrame>
   );
 
+  const answered = stats.correct + stats.wrong;
+
   if (done) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      <Header onBack={onBack} />
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, textAlign: "center", gap: 20 }}>
-        <div style={{ fontSize: 48 }}>📝</div>
-        <div style={{ fontSize: 22, fontWeight: 600, color: "var(--text)" }}>Runden er ferdig!</div>
-        <div style={{ display: "flex", gap: 16 }}>
-          <div style={{ background: "rgba(0,184,148,0.10)", border: "1px solid rgba(0,184,148,0.35)", borderRadius: 16, padding: "18px 24px", textAlign: "center", minWidth: 90 }}>
-            <div style={{ fontSize: 26, fontWeight: 700, color: "var(--color-success)" }}>{stats.correct}</div>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1, marginTop: 4 }}>Riktige</div>
-          </div>
-          <div style={{ background: "rgba(225,112,85,0.08)", border: "1px solid rgba(225,112,85,0.3)", borderRadius: 16, padding: "18px 24px", textAlign: "center", minWidth: 90 }}>
-            <div style={{ fontSize: 26, fontWeight: 700, color: "var(--color-error)" }}>{stats.wrong}</div>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1, marginTop: 4 }}>Feil</div>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-          {history.map((h, i) => (
-            <div key={i} style={{ width: 10, height: 10, borderRadius: "50%", background: h === "correct" ? "var(--color-success)" : "var(--color-error)" }} />
-          ))}
-        </div>
-        <button onClick={onBack} className="btn-shine"
-          style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 40px", cursor: "pointer", marginTop: 8 }}>
-          Tilbake til hjem
-        </button>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+    <ExerciseFrame {...frameProps} confirmExit={false} progress={{ done: answered, total: answered }}>
+      <ResultScreen icon="📝"
+        stats={[{ label: RESULT_TEXT.correct, value: stats.correct, tone: "success" }, { label: RESULT_TEXT.wrong, value: stats.wrong, tone: "error" }]}
+        primary={{ label: BUTTON_TEXT.finish, onClick: onBack }} />
+    </ExerciseFrame>
+  );
+
+  const shownInput = retry.usedRetry ? retry.secondInput : input;
+  const effectKey = `${idx}|${retry.stage}`;
+  const primary = retry.stage === "answer" ? { label: BUTTON_TEXT.check, onClick: submit, disabled: !input.trim() }
+    : retry.stage === "retry" ? { label: BUTTON_TEXT.check, onClick: submitSecond, disabled: !secondInput.trim() }
+    : { label: idx >= sentences.length - 1 ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next };
+
+  const answerField = (value, onChange, onSubmit, second) => (
+    <textarea
+      key={second ? "second" : "first"}
+      ref={inputRef}
+      rows={2}
+      value={value}
+      onChange={e => onChange(e.target.value)}
+      onKeyDown={e => {
+        if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+        e.preventDefault();
+        onSubmit();
+      }}
+      onFocus={handleFocus}
+      autoFocus={second}
+      lang={langCode}
+      autoCapitalize="off"
+      autoCorrect="off"
+      autoComplete="off"
+      spellCheck={false}
+      placeholder={`Skriv setningen på ${lang.label.toLowerCase()}...`}
+      aria-label={`Skriv setningen på ${lang.label.toLowerCase()}`}
+      className="ex-input"
+      style={{ lineHeight: "var(--ex-line)", resize: "none", fieldSizing: "content", flexShrink: 0 }}
+    />
   );
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)", boxShadow: "var(--shadow-sm)" }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: "var(--text)" }}>
-          <SentenceIcon /> Oversett setningen
-        </div>
-        <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1 }}>{idx + 1}/{sentences.length}</div>
-      </div>
+    <ExerciseFrame {...frameProps} progress={{ done: answered, total: sentences.length }} answered={answered} primary={primary}
+      instruction={instruction("translateToTarget")}>
+      <PromptCard>
+        <div style={{ fontSize: "var(--font-size-2xl)", color: "var(--text)", fontFamily: "var(--font-display)", lineHeight: 1.4 }}>{current?.no}</div>
+      </PromptCard>
 
-      <div style={{ height: 3, background: "var(--border)" }}>
-        <div style={{ height: "100%", background: "var(--cream)", width: `${((idx + 1) / sentences.length) * 100}%`, transition: "width 0.3s" }} />
-      </div>
+      {retry.stage === "answer" && answerField(input, setInput, submit, false)}
 
-      <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 16px", gap: 20 }}>
-        <div style={{ fontSize: 10, color: "var(--text-muted)", letterSpacing: 2 }}>
-          Oversett til {lang.label.toLowerCase()}
-        </div>
+      {retry.stage === "retry" && (
+        <>
+          <FeedbackBox kind="retry" effectKey={effectKey}>
+            <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{input}</AnswerLine>
+          </FeedbackBox>
+          {answerField(secondInput, setSecondInput, submitSecond, true)}
+        </>
+      )}
 
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "28px 32px", textAlign: "center", width: "100%", maxWidth: 360, boxShadow: "var(--shadow-md)" }}>
-          <div style={{ fontSize: 24, color: "var(--text)", fontFamily: "var(--font-display)", lineHeight: 1.4 }}>{current?.no}</div>
-        </div>
+      {retry.stage === "done" && retry.result === "correct" && (
+        <FeedbackBox kind="correct" title={retry.usedRetry ? FEEDBACK_TEXT.correctOnRetry : undefined} effectKey={effectKey} />
+      )}
 
-        {!checked ? (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", maxWidth: 360 }}>
-            <textarea
-              ref={inputRef}
-              rows={2}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => {
-                if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
-                e.preventDefault();
-                submit();
-              }}
-              onFocus={handleFocus}
-              lang={lang.id}
-              autoCapitalize="off"
-              autoCorrect="off"
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={`Skriv setningen på ${lang.label.toLowerCase()}...`}
-              className="input-glow"
-              style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "14px 16px", outline: "none", textAlign: "center", width: "100%", boxSizing: "border-box", lineHeight: 1.5, resize: "none", fieldSizing: "content" }}
-            />
-            <button onClick={submit} disabled={!input.trim()} className="btn-shine"
-              style={{ background: "var(--cream)", opacity: input.trim() ? 1 : 0.4, border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px", cursor: input.trim() ? "pointer" : "default" }}>
-              Sjekk svar
-            </button>
+      {retry.stage === "done" && (retry.result === "close" || retry.result === "wrong") && (
+        <FeedbackBox kind={retry.result} effectKey={effectKey}>
+          {explanation && <div style={{ fontSize: "var(--ex-small-size)", fontWeight: 500 }}>{explanation}</div>}
+          <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{shownInput}</AnswerLine>
+          <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
+            <SpeakableWord text={correctFr} speak={speak}>{correctFr}</SpeakableWord>
+          </AnswerLine>
+          <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
+            <SpeakButton onClick={() => speak(correctFr)} />
+            <SpeakButton onClick={() => speak(correctFr, 0.4)} slow />
           </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 360, alignItems: "center" }}>
-            {result === "correct" && (
-              <div style={{ background: "rgba(0,184,148,0.10)", border: "1px solid rgba(0,184,148,0.35)", borderRadius: 12, padding: "14px 20px", textAlign: "center", width: "100%" }}>
-                <div style={{ fontSize: 15, color: "var(--color-success)", fontWeight: "bold" }}>✓ Riktig!</div>
-              </div>
-            )}
-            {result === "close" && (
-              <div style={{ background: "rgba(230,211,168,0.06)", border: "1px solid rgba(230,211,168,0.18)", borderRadius: 12, padding: "14px 20px", textAlign: "center", width: "100%" }}>
-                <div style={{ fontSize: 15, color: "var(--amber)", fontWeight: "bold", marginBottom: 6 }}>~ Nesten riktig!</div>
-                {explanation ? <div style={{ fontSize: 13, color: "var(--cream-deep)", marginBottom: 6, fontWeight: 500 }}>{explanation}</div> : null}
-                <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 4 }}>Du svarte: <em>{input}</em></div>
-                <div style={{ fontSize: 14, color: "var(--text)" }}>Fasit: <strong>{correctFr}</strong></div>
-                <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 8, marginBottom: 8 }}>
-                  <SpeakButton onClick={() => speak(correctFr)} />
-                  <SpeakButton onClick={() => speak(correctFr, 0.4)} slow />
-                </div>
-                {!aiHint && !aiHintLoading && <button onClick={() => fetchAiHint(current?.no, correctFr, input, explanation)} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 14px", minHeight: 44, fontSize: 12, color: "var(--text-subtle)", cursor: "pointer", fontFamily: "var(--font-body)", marginBottom: 8 }}>💡 Få tilbakemelding</button>}
-                <AiHintBlock loading={aiHintLoading} hint={aiHint} />
-              </div>
-            )}
-            {result === "wrong" && (
-              <div style={{ background: "rgba(225,112,85,0.08)", border: "1px solid rgba(225,112,85,0.3)", borderRadius: 12, padding: "14px 20px", textAlign: "center", width: "100%" }}>
-                <div style={{ fontSize: 15, color: "var(--color-error)", fontWeight: "bold", marginBottom: 6 }}>Feil svar</div>
-                {explanation ? <div style={{ fontSize: 13, color: "var(--color-error)", marginBottom: 6, fontWeight: 500 }}>{explanation}</div> : null}
-                <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 4 }}>Du svarte: <em>{input}</em></div>
-                <div style={{ fontSize: 14, color: "var(--text)", marginBottom: 4 }}>Fasit: <strong>{correctFr}</strong></div>
-                <div style={{ display: "flex", gap: 10, justifyContent: "center", marginBottom: 8 }}>
-                  <SpeakButton onClick={() => speak(correctFr)} />
-                  <SpeakButton onClick={() => speak(correctFr, 0.4)} slow />
-                </div>
-                {!aiHint && !aiHintLoading && <button onClick={() => fetchAiHint(current?.no, correctFr, input, explanation)} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 14px", minHeight: 44, fontSize: 12, color: "var(--text-subtle)", cursor: "pointer", fontFamily: "var(--font-body)", marginBottom: 8 }}>💡 Få tilbakemelding</button>}
-                <AiHintBlock loading={aiHintLoading} hint={aiHint} />
-              </div>
-            )}
-            <button ref={revealOnMount} onClick={next} className="btn-shine"
-              style={{ background: "var(--cream)", border: "none", borderRadius: 14, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 40px", cursor: "pointer" }}>
-              {idx >= sentences.length - 1 ? "Se resultat" : "Neste setning →"}
-            </button>
-          </div>
-        )}
-
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-          {history.map((h, i) => (
-            <div key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: h === "correct" ? "var(--color-success)" : "var(--color-error)" }} />
-          ))}
-        </div>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+          {!aiHint && !aiHintLoading && <button onClick={() => fetchAiHint(current?.no, correctFr, shownInput, explanation)} className="ex-btn press" style={{ background: "none", border: "1px solid var(--border)", borderRadius: "var(--radius-control)", padding: "7px 14px", minHeight: 44, fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", cursor: "pointer", fontFamily: "var(--font-body)" }}>💡 Få tilbakemelding</button>}
+          <AiHintBlock loading={aiHintLoading} hint={aiHint} />
+        </FeedbackBox>
+      )}
+    </ExerciseFrame>
   );
 }
 
 function AiHintBlock({ loading, hint }) {
   if (!loading && !hint) return null;
+  const text = { fontSize: "var(--ex-small-size)", color: "var(--text)", lineHeight: "var(--ex-line)" };
   return (
     <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid var(--border)", textAlign: "left" }}>
       {loading ? (
-        <div style={{ fontSize: 12, color: "var(--text-subtle)", opacity: 0.7, textAlign: "center" }}>🤔 Analyserer feilen…</div>
+        <div style={{ ...text, color: "var(--text-subtle)", textAlign: "center" }}>🤔 Analyserer feilen…</div>
       ) : hint ? (
         <>
           {hint.forklaring && (
-            <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.65, marginBottom: 8 }}>{hint.forklaring}</div>
+            <div style={{ ...text, marginBottom: 8 }}>{hint.forklaring}</div>
           )}
           {hint.huskeregel && (
             <>
-              <div style={{ fontSize: 10, color: "var(--cream-deep)", letterSpacing: 2, marginBottom: 4 }}>Huskeregel</div>
-              <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.65, fontStyle: "italic" }}>{hint.huskeregel}</div>
+              <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", letterSpacing: 1, marginBottom: 4 }}>Huskeregel</div>
+              <div style={{ ...text, fontStyle: "italic" }}>{hint.huskeregel}</div>
             </>
           )}
         </>
@@ -344,19 +303,9 @@ function AiHintBlock({ loading, hint }) {
   );
 }
 
-function Header({ onBack }) {
+function SentenceIcon({ size = 18 }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)" }}>
-      <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: "var(--text)" }}><SentenceIcon /> Oversett setningen</div>
-      <div style={{ width: 60 }} />
-    </div>
-  );
-}
-
-function SentenceIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--cream)" strokeWidth="2.2" strokeLinecap="round">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="var(--cream)" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
       <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="16" y2="12"/><line x1="3" y1="18" x2="19" y2="18"/>
     </svg>
   );

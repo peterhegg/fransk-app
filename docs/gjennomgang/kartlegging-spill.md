@@ -160,3 +160,4 @@ Ingen endrer læringsmåte uten Peters ja (merket **LM**).
 - Tysk: alltid «ss», aldri «ß». Ingen ß-støtte i Kryssord.
 - Rekord inntil Peter sier noe annet: Memory = tid, Kryssord = tid, Sudoku = tid per vanskelighetsgrad, Tidspress = poeng som i dag.
 - Spec for Lyttejakt og Galgespill (+ kort om Hør tallet): `spec-nye-spill.md`. Læringsmåte-spørsmålene og valg av nye spill tar hovedøkt til Peter.
+- Peter (nr. 19–21): ingen mini-sudoku. Kategorisortering: rekord = prosent riktige, venter på «Neste» ved feil (pakke A). Behold trykk, ikke dra.
