@@ -3,6 +3,7 @@ import BottomNav from "../components/BottomNav.jsx";
 import { logDailyAnswer, logGrammarSession } from "../utils.jsx";
 import { formLabels } from "../content.js";
 import { revealOnMount } from "../reveal.js";
+import { personLabel } from "./verbPerson.js";
 
 // French defaults; the active language may override (e.g. German tenses + komp/sup).
 const FORM_TYPE_LABELS = formLabels || {
@@ -23,15 +24,19 @@ const FORM_TYPE_LABELS = formLabels || {
 // komp/sup are German adjective forms; harmless extras for French (no such forms).
 const TYPE_ORDER = ["n", "np", "adj-f", "adj-mp", "adj-fp", "komp", "sup", "pr", "pc", "imp", "f", "c", "impv", "pp"];
 
+const VERB_TYPES = ["pr", "pc", "imp", "f", "c", "impv"];
+
 function groupForms(forms) {
   const byType = {};
-  for (const [form, type] of (forms || [])) {
-    if (!byType[type]) byType[type] = [];
+  const persons = {};
+  for (const [form, type, translation] of (forms || [])) {
+    if (!byType[type]) { byType[type] = []; persons[type] = []; }
     byType[type].push(form);
+    persons[type].push(VERB_TYPES.includes(type) ? personLabel(type, translation) : "");
   }
   return TYPE_ORDER
     .filter(t => byType[t])
-    .map(t => ({ type: t, label: FORM_TYPE_LABELS[t] || t, forms: byType[t] }));
+    .map(t => ({ type: t, label: FORM_TYPE_LABELS[t] || t, forms: byType[t], persons: persons[t] }));
 }
 
 function normalize(s) {
@@ -114,7 +119,7 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
       return;
     }
     if (results[cellKey(type, idx)] === "correct") return;
-    setActiveCell({ type, idx, expected: form });
+    setActiveCell({ type, idx, expected: form, person: groups.find(g => g.type === type).persons[idx] });
     setInput("");
     setChecked(false);
     setCheckResult("");
@@ -132,7 +137,7 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
   const handleNext = () => {
     const allCells = [];
     for (const g of groups) {
-      g.forms.forEach((form, i) => allCells.push({ type: g.type, idx: i, expected: form }));
+      g.forms.forEach((form, i) => allCells.push({ type: g.type, idx: i, expected: form, person: g.persons[i] }));
     }
     const updatedResults = { ...results, [cellKey(activeCell.type, activeCell.idx)]: checkResult };
     const remaining = allCells.filter(c => updatedResults[cellKey(c.type, c.idx)] !== "correct");
@@ -201,7 +206,10 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
             <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 1 }}>
               {word.no}{word.phonetic ? <> · <em>{word.phonetic}</em></> : ""}
             </div>
-            <div style={{ fontSize: 10, color: "var(--text-muted)", marginTop: 2 }}>{selectedIdx + 1} / {allWords.length}</div>
+            <select aria-label="Velg ord" value={selectedIdx} onChange={e => setSelectedIdx(Number(e.target.value))}
+              style={{ marginTop: 4, minHeight: 44, maxWidth: "100%", background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 14, padding: "0 10px" }}>
+              {allWords.map((w, i) => <option key={i} value={i}>{i + 1} / {allWords.length}: {w.fr}</option>)}
+            </select>
           </div>
 
           <button onClick={() => setSelectedIdx(i => Math.min(allWords.length - 1, i + 1))} disabled={selectedIdx === allWords.length - 1}
@@ -270,7 +278,7 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
                   <button key={idx} onClick={() => handleCellTap(group.type, idx, form)} disabled={isCorrect}
                     style={{ background: bg, border: `1px solid ${border}`, borderRadius: 10, padding: "11px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", cursor: isCorrect ? "default" : "pointer", fontFamily: "var(--font-body)", textAlign: "left", width: "100%", transition: "all 0.15s" }}>
                     <span style={{ fontSize: 15, fontStyle: "italic", fontFamily: "var(--font-display)", color: textColor, letterSpacing: "-0.1px" }}>
-                      {showForm ? form : "· · ·"}
+                      {showForm ? form : group.persons[idx] ? `${group.persons[idx]} ___` : "· · ·"}
                     </span>
                     <span style={{ fontSize: 14, flexShrink: 0, marginLeft: 8 }}>
                       {mode === "learn"
@@ -304,7 +312,7 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
       {mode === "test" && activeCell && !checked && (
         <div style={{ flexShrink: 0, padding: "12px 16px 20px", background: "var(--surface)", borderTop: "1px solid var(--border)" }}>
           <div style={{ fontSize: 12, color: "var(--text-subtle)", marginBottom: 6 }}>
-            {FORM_TYPE_LABELS[activeCell.type]} — skriv formen:
+            {FORM_TYPE_LABELS[activeCell.type]}{activeCell.person ? ` · ${activeCell.person} ___` : ""} — skriv formen:
           </div>
           <div style={{ display: "flex", gap: 8 }}>
             <input
