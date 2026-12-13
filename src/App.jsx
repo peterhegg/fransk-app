@@ -65,6 +65,8 @@ const HistoriediktatScreen = lazy(() => import("./screens/HistoriediktatScreen.j
 const SudokuScreen = lazy(() => import("./screens/SudokuScreen.jsx"));
 const ArticleExerciseScreen = lazy(() => import("./screens/FormExerciseScreen.jsx").then(m => ({ default: m.ArticleExerciseScreen })));
 const TenseListenScreen = lazy(() => import("./screens/TenseListenScreen.jsx"));
+const NounNumberScreen = lazy(() => import("./screens/NounNumberScreen.jsx"));
+const NegationScreen = lazy(() => import("./screens/NegationScreen.jsx"));
 const ConjugationExerciseScreen = lazy(() => import("./screens/FormExerciseScreen.jsx").then(m => ({ default: m.ConjugationExerciseScreen })));
 
 function TranslateIcon() {
@@ -334,6 +336,8 @@ export default function App() {
       else if (rs === "bøying-ovelse") setScreen("bøying-ovelse");
       else if (rs === "boyningstabell") setScreen("boyningstabell");
       else if (rs === "for-naa-senere") setScreen("for-naa-senere");
+      else if (rs === "en-eller-flere") setScreen("en-eller-flere");
+      else if (rs === "skjedde-det") setScreen("skjedde-det");
       else if (rs === "grammatikk-teori") setScreen("grammatikk-teori");
       else if (rs === "chat" && s.modeId) startMode(s.modeId);
     } catch {}
@@ -568,6 +572,8 @@ export default function App() {
     else if (id === "bøying-ovelse") setScreen("bøying-ovelse");
     else if (id === "boyningstabell") setScreen("boyningstabell");
     else if (id === "for-naa-senere") setScreen("for-naa-senere");
+    else if (id === "en-eller-flere") setScreen("en-eller-flere");
+    else if (id === "skjedde-det") setScreen("skjedde-det");
     else if (id === "grammatikk-teori") setScreen("grammatikk-teori");
     else if (id === "memory-match") setScreen("memory-match");
     else if (id === "tidspress") setScreen("tidspress");
@@ -1067,6 +1073,20 @@ export default function App() {
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
       <TenseListenScreen words={gloseWords} grammarWords={gramWords} onBack={backToHub} speak={speak} />
+    </>
+  );
+
+  if (screen === "en-eller-flere") return (
+    <>
+      {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
+      <NounNumberScreen words={gloseWords} grammarWords={gramWords} onBack={backToHub} speak={speak} />
+    </>
+  );
+
+  if (screen === "skjedde-det") return (
+    <>
+      {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
+      <NegationScreen words={gloseWords} grammarWords={gramWords} onBack={backToHub} speak={speak} />
     </>
   );
 

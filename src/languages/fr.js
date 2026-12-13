@@ -180,6 +180,7 @@ const fr = {
   articlePattern: /^(le |la |les |l'|un |une )/i,
   accentsOptional: true,    // profile switch «Aksenter må stemme (é ≠ e)» is offered
   tenseListening: true,     // «Før, nå eller senere?» has the forms it needs
+  negationListening: true,  // «Skjedde det eller ikke?» has its negation rules
   wordLetterPattern: /^[a-záàâäéèêëíìîïóòôöúùûüç]+$/,
   flag: "🇫🇷",
   brand: "L'Atelier",

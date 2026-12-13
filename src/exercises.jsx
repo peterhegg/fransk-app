@@ -27,6 +27,8 @@ export const SENTENCE_GRAMMAR_EXERCISES = [
   { id: "artikkel-ovelse",       label: "Artikkeltest",          sub: "Velg riktig artikkel",              Icon: IcoPen },
   { id: "bøying-ovelse",         label: "Bøyingstest",           sub: "Skriv riktig bøyingsform",           Icon: IcoPen },
   { id: "for-naa-senere",        label: "Før, nå eller senere?",  sub: "Hør verbet og si når det skjer",     Icon: IcoMicSvg, langs: Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tenseListening) },
+  { id: "en-eller-flere",        label: "Én eller flere?",       sub: "Hør ordet: én eller flere",          Icon: IcoMicSvg },
+  { id: "skjedde-det",           label: "Skjedde det eller ikke?", sub: "Hør ja eller nei, bygg med ne og pas", Icon: IcoMicSvg, langs: Object.keys(LANGUAGES).filter(id => LANGUAGES[id].negationListening) },
   { id: "boyningstabell",        label: "Bøyningstabellen",      sub: "Lær og test hele paradigmet",        Icon: IcoList },
   { id: "oversett-grammatikken", label: "Oversett grammatikken", sub: "Skriv oversettelse av grammatikk",   Icon: IcoSwap },
   { id: "grammatikk-flervalg",   label: "Grammatikkflervalg",    sub: "Flervalg på grammatikk",             Icon: IcoList },
@@ -76,6 +78,8 @@ const IMG = {
   "lydbiter": "1478720568477-152d9b164e26",
   "egen-setning": "1455390582262-044cdead277a",
   "for-naa-senere": "1517649763962-0c623066013b",
+  "en-eller-flere": "1571068316344-75bc76f77890",
+  "skjedde-det": "1517649763962-0c623066013b",
 };
 export const exerciseImage = (id) => (IMG[id] ? photo(IMG[id]) : null);
 
@@ -90,7 +94,7 @@ export const SKILL_ROWS = [
   { id: "vocab",   title: "Ordforråd",         groupKey: "vocab",   items: pick("glose-tier-0", "glose-tier-1-2", "glose-tier-3-4", "glose", "flervalg", "tom-hodet") },
   { id: "speak",   title: "Uttale og lytting", groupKey: null,      items: pick("si-ordet", "si-setningen", "lyttedetektiv", "historiediktat", "tour-kommentar") },
   { id: "write",   title: "Skrive",            groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "kommentator", "lydbiter", "egen-setning", "ordstokken", "oversett-grammatikken") },
-  { id: "grammar", title: "Grammatikk",        groupKey: "grammar", items: pick("grammatikk-ovelse", "artikkel-ovelse", "bøying-ovelse", "for-naa-senere", "boyningstabell", "grammatikk-flervalg", "generert-flervalg", "grammatikk-teori") },
+  { id: "grammar", title: "Grammatikk",        groupKey: "grammar", items: pick("grammatikk-ovelse", "artikkel-ovelse", "bøying-ovelse", "for-naa-senere", "en-eller-flere", "skjedde-det", "boyningstabell", "grammatikk-flervalg", "generert-flervalg", "grammatikk-teori") },
   { id: "games",   title: "Spill",             groupKey: null,      items: pick("memory-match", "tidspress", "kategorisortering", "lyttejakt", "galgespill", "kryssord", "sudoku") },
 ];
 
