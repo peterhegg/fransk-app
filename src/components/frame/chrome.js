@@ -18,3 +18,18 @@ export function useActionBarMounted() {
 export function useActionBarShown() {
   return useSyncExternalStore(subscribe, snapshot, snapshot);
 }
+
+// Open exit dialogs. Game clocks stand still while one is up.
+let exitDialogs = 0;
+const dialogSnapshot = () => exitDialogs > 0;
+
+export function useExitDialogMounted() {
+  useEffect(() => {
+    exitDialogs++; emit();
+    return () => { exitDialogs--; emit(); };
+  }, []);
+}
+
+export function useExitDialogOpen() {
+  return useSyncExternalStore(subscribe, dialogSnapshot, dialogSnapshot);
+}

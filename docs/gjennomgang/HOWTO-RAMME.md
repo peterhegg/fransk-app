@@ -122,6 +122,14 @@ if (!pick.enough) return <GameShell {...shell} confirmExit={false}><NotEnoughWor
 ```
 Aldri start en tom runde med klokke som går. Minstekravet i meldingen skal være det spillet faktisk bruker.
 
+### Klokke i spill
+Bruk rammens klokke, ikke egen `setInterval`. Den står stille mens «Vil du avslutte spillet?» er åpen og fortsetter ved «Fortsett».
+```jsx
+useGameClock(() => setTimeLeft(t => Math.max(0, t - 1)));   // Tidspress: nedtelling
+useGameClock(() => setSeconds(s => s + 1), !done);          // Memory: tid brukt; false = stoppet
+```
+Kall den i spillkomponenten som viser `GameShell`. Trenger du bare å vite om dialogen er åpen: `useExitDialogOpen()`.
+
 ### Start, rekord og resultat
 Hvert spill har egen rekord per spill, per modus og per språk. Ingen ordpoeng.
 ```jsx
