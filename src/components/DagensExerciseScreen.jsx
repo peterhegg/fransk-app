@@ -75,6 +75,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
   return (
     <ExerciseFrame title={title} icon={icon} onBack={onBack} right={<AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />}
       progress={{ done: answered, total: allCards.length }} answered={answered} instruction={instruction("copyWord")}
+      primary={checked ? { label: isLast ? "Start testing" : BUTTON_TEXT.next, onClick: next } : { label: BUTTON_TEXT.check, onClick: submit, disabled: !noInput.trim() || !frInput.trim() }}
       bottomNav={<BottomNav screen={screen} showWords={showWords} onNav={onNav} />}>
       <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>
         Ord {idx % words.length + 1} av {words.length}{exerciseRounds > 1 && ` · runde ${round} av ${exerciseRounds}`}
@@ -107,7 +108,6 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
               )}
             </FeedbackBox>
           ))}
-          <PrimaryButton reveal onClick={next}>{isLast ? "Start testing" : BUTTON_TEXT.next}</PrimaryButton>
         </>
       ) : (
         <>
@@ -117,7 +117,6 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
             <AnswerInput inputRef={frRef} value={frInput} onChange={setFrInput} lang={langCode} placeholder={`Skriv på ${langNameNo}…`} autoFocus={false}
               onSubmit={() => noInput.trim() ? submit() : inputRef.current?.focus()} />
           </div>
-          <PrimaryButton onClick={submit} disabled={!noInput.trim() || !frInput.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
           <GhostButton onClick={skip}>Hopp over — kan dette allerede</GhostButton>
         </>
       )}
@@ -180,7 +179,8 @@ export default function DagensExerciseScreen({
   );
 
   if (phase === 0 && topic) return (
-    <ExerciseFrame title={title} icon={icon} onBack={onBack} right={autoPlayToggle} bottomNav={bottomNav}>
+    <ExerciseFrame title={title} icon={icon} onBack={onBack} right={autoPlayToggle} bottomNav={bottomNav}
+      primary={{ label: "Lær ordene", onClick: () => setTopicIntroDone(true) }}>
       <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Dagens tema</div>
       <PromptCard>
         <PromptText>{topic.title}</PromptText>
@@ -196,7 +196,6 @@ export default function DagensExerciseScreen({
         ))}
         {topic.pairs.length > 3 && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>+ {topic.pairs.length - 3} til</div>}
       </PromptCard>
-      <PrimaryButton onClick={() => setTopicIntroDone(true)}>Lær ordene</PrimaryButton>
     </ExerciseFrame>
   );
 
@@ -237,7 +236,9 @@ export default function DagensExerciseScreen({
     <>
     <ExerciseFrame title={title} icon={icon} onBack={onBack} right={autoPlayToggle} bottomNav={bottomNav}
       progress={{ done, total: done + queue.length - (checked ? 1 : 0) }} answered={done || 1}
-      instruction={instruction(isReverse ? "translateToTarget" : "translateToNorwegian")}>
+      instruction={instruction(isReverse ? "translateToTarget" : "translateToNorwegian")}
+      primary={!checked ? { label: BUTTON_TEXT.check, onClick: onSubmit, disabled: !input.trim() }
+        : { label: queue.length <= 1 && phase === 2 ? "Fullfør!" : queue.length <= 1 ? "Del 2" : result === "wrong" ? BUTTON_TEXT.tryAgain : BUTTON_TEXT.next, onClick: onNext }}>
       <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>{phaseLabel}</div>
 
       <PromptCard>
@@ -254,7 +255,6 @@ export default function DagensExerciseScreen({
         <>
           <AnswerInput value={input} onChange={setInput} onSubmit={onSubmit} lang={answerLang}
             placeholder={isReverse ? `Skriv på ${langNameNo}…` : "Skriv på norsk…"} />
-          <PrimaryButton onClick={onSubmit} disabled={!input.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
         </>
       ) : (
         <>
@@ -312,9 +312,6 @@ export default function DagensExerciseScreen({
               )}
             </>
           )}
-          <PrimaryButton reveal onClick={onNext}>
-            {queue.length <= 1 && phase === 2 ? "Fullfør!" : queue.length <= 1 ? "Del 2" : result === "wrong" ? BUTTON_TEXT.tryAgain : BUTTON_TEXT.next}
-          </PrimaryButton>
         </>
       )}
     </ExerciseFrame>
