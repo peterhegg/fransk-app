@@ -3,9 +3,9 @@ import { loadWords, loadGrammarWords } from "./utils.jsx";
 import { WORDS_KEY, GRAMMAR_WORDS_KEY, STATIC_VOCAB, GRAMMAR_TOPICS } from "./constants.js";
 import { INTERVIEW_VOCAB } from "./interview/vocab.js";
 import { DE_STATIC_VOCAB } from "./de_static_vocab.js";
-import { WORD_FIXES, GRAMMAR_FIXES, DE_FORM_FIXES } from "./word-fixes-data.js";
+import { WORD_FIXES, GRAMMAR_FIXES, DE_NO_FIXES, DE_FORM_FIXES } from "./word-fixes-data.js";
 import {
-  applyWordFixes, applyGrammarFixes, applyGermanFormFixes, runPhoneticMigration,
+  applyWordFixes, applyGrammarFixes, applyGermanFixes, runPhoneticMigration,
   PHONETIC_MIGRATION_KEY, PHONETIC_MIGRATION_VERSION, GRAMMAR_FIX_KEY, DE_FORM_FIX_KEY,
 } from "./phonetic-migration.js";
 
@@ -156,11 +156,18 @@ describe("Swiss German stored words", () => {
 
   it("fixes a known wrong gloss, keeps edits and progress", () => {
     const before = stored();
-    const after = applyGermanFormFixes(before);
+    const after = applyGermanFixes(before);
     expect(after[0].forms).toEqual([["ich habe verstanden", "pc", "jeg har forstått"], ["ich verstand", "imp", "min egen tekst"]]);
     expectKept(after[0], before[0]);
     expect(after[0].phonetic).toBe(before[0].phonetic);
     expect(after[1]).toBe(before[1]);
+  });
+
+  it("fixes a known wrong translation and keeps an edited one", () => {
+    const before = [word(1, "müssen", { no: "å måtte / å skylde" }), word(2, "fahren", { no: "å kjøre bil" }), word(3, "fahren", { no: "å gå / å reise" })];
+    const after = applyGermanFixes(before);
+    expect(after.map((w) => w.no)).toEqual(["å måtte", "å kjøre bil", "å kjøre / å reise"]);
+    after.forEach((w, i) => expectKept(w, before[i]));
   });
 
   it("runs once and leaves the French migration key alone", () => {
@@ -168,15 +175,16 @@ describe("Swiss German stored words", () => {
     const words = stored();
     const out = runPhoneticMigration(words, { langId: "de-CH", save: (w) => saved.push(w) });
     expect(out).not.toBe(words);
-    expect(localStorage.getItem(DE_FORM_FIX_KEY)).toBe("1");
+    expect(localStorage.getItem(DE_FORM_FIX_KEY)).toBe("2");
     expect(localStorage.getItem(PHONETIC_MIGRATION_KEY)).toBe(null);
     expect(runPhoneticMigration(words, { langId: "de-CH", save: (w) => saved.push(w) })).toBe(words);
     expect(saved).toHaveLength(1);
   });
 
   it("changes nothing in current list words and lists no current value as wrong", () => {
-    const words = Object.values(DE_STATIC_VOCAB).flat().map((e, i) => word(i + 1, e.fr, { forms: e.forms }));
-    expect(applyGermanFormFixes(words)).toBe(words);
+    const words = Object.values(DE_STATIC_VOCAB).flat().map((e, i) => word(i + 1, e.fr, { no: e.no, forms: e.forms }));
+    expect(applyGermanFixes(words)).toBe(words);
+    expect(Object.keys(DE_NO_FIXES).length).toBe(28);
     expect(Object.keys(DE_FORM_FIXES).length).toBeGreaterThan(50);
   });
 });

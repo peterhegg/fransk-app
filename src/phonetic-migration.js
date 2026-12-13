@@ -6,14 +6,14 @@
 // (word-fixes-data.js), so anything the user edited stays.
 import { STATIC_VOCAB } from "./static_vocab.js";
 import { INTERVIEW_VOCAB } from "./interview/vocab.js";
-import { WORD_FIXES, GRAMMAR_FIXES, DE_FORM_FIXES } from "./word-fixes-data.js";
+import { WORD_FIXES, GRAMMAR_FIXES, DE_NO_FIXES, DE_FORM_FIXES } from "./word-fixes-data.js";
 
 export const PHONETIC_MIGRATION_KEY = "fransk-phonetic-migration";
 export const PHONETIC_MIGRATION_VERSION = 3;
 export const GRAMMAR_FIX_KEY = "fransk-grammar-fix-migration";
 export const GRAMMAR_FIX_VERSION = 1;
 export const DE_FORM_FIX_KEY = "fransk-de-form-fix-migration";
-export const DE_FORM_FIX_VERSION = 1;
+export const DE_FORM_FIX_VERSION = 2;
 
 // fr -> old (typo/wrong) gloss that was fixed in static_vocab.js. A stored gloss
 // is only replaced if it still equals the old one, so edited glosses survive.
@@ -166,22 +166,26 @@ export function applyGrammarFixes(words) {
   return changed ? out : words;
 }
 
-// Swiss German words: only the Norwegian gloss of inflected forms.
-export function applyGermanFormFixes(words) {
+// Swiss German words: only Norwegian text (translation and form glosses).
+export function applyGermanFixes(words) {
   if (!Array.isArray(words)) return words;
   let changed = false;
   const out = words.map((w) => {
-    if (!w || typeof w !== "object" || !has(DE_FORM_FIXES, w.fr) || !Array.isArray(w.forms)) return w;
-    let touched = false;
-    const forms = w.forms.map((f) => {
-      const key = Array.isArray(f) ? `${f[1]}|${f[2]}` : null;
-      if (!has(DE_FORM_FIXES[w.fr], key)) return f;
-      touched = true;
-      return [f[0], f[1], DE_FORM_FIXES[w.fr][key], ...f.slice(3)];
-    });
-    if (!touched) return w;
-    changed = true;
-    return { ...w, forms };
+    if (!w || typeof w !== "object") return w;
+    let next = w;
+    if (has(DE_NO_FIXES, w.fr) && has(DE_NO_FIXES[w.fr], w.no)) next = { ...next, no: DE_NO_FIXES[w.fr][w.no] };
+    if (has(DE_FORM_FIXES, w.fr) && Array.isArray(w.forms)) {
+      let touched = false;
+      const forms = w.forms.map((f) => {
+        const key = Array.isArray(f) ? `${f[1]}|${f[2]}` : null;
+        if (!has(DE_FORM_FIXES[w.fr], key)) return f;
+        touched = true;
+        return [f[0], f[1], DE_FORM_FIXES[w.fr][key], ...f.slice(3)];
+      });
+      if (touched) next = { ...next, forms };
+    }
+    if (next !== w) changed = true;
+    return next;
   });
   return changed ? out : words;
 }
@@ -190,7 +194,7 @@ function runGermanFormFixMigration(words, { storage, save }) {
   try {
     const done = parseInt(storage.getItem(DE_FORM_FIX_KEY) || "0", 10) || 0;
     if (done >= DE_FORM_FIX_VERSION) return words;
-    const migrated = applyGermanFormFixes(words);
+    const migrated = applyGermanFixes(words);
     if (migrated !== words && save) save(migrated);
     storage.setItem(DE_FORM_FIX_KEY, String(DE_FORM_FIX_VERSION));
     return migrated;
@@ -200,7 +204,7 @@ function runGermanFormFixMigration(words, { storage, save }) {
 }
 
 // Runs once per version. Never throws; storage problems just skip the migration.
-// The phonetic versions apply to French only; German has its own form fix.
+// The phonetic versions apply to French only; German has its own text fix.
 export function runPhoneticMigration(words, { storage = globalThis.localStorage, save, langId = "fr" } = {}) {
   if (!Array.isArray(words)) return words;
   if (langId === "de-CH") return runGermanFormFixMigration(words, { storage, save });
