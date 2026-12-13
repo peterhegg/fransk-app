@@ -30,7 +30,7 @@ export const INSTRUCTIONS = {
   sortCategory: "Velg riktig kategori for ordet.",
   matchPairs: "Finn ordene som hører sammen.",
   timedChoose: "Velg riktig ord på {lang} før tiden går ut.",
-  crossword: "Fyll inn ordene i kryssordet.",
+  crossword: "Trykk et hint og skriv ordet.",
   sudokuNumbers: "Fyll inn tallene på {lang}.",
 };
 
