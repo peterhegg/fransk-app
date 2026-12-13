@@ -61,6 +61,7 @@ const KryssordScreen = lazy(() => import("./screens/KryssordScreen.jsx"));
 const HistoriediktatScreen = lazy(() => import("./screens/HistoriediktatScreen.jsx"));
 const SudokuScreen = lazy(() => import("./screens/SudokuScreen.jsx"));
 const ArticleExerciseScreen = lazy(() => import("./screens/FormExerciseScreen.jsx").then(m => ({ default: m.ArticleExerciseScreen })));
+const TenseListenScreen = lazy(() => import("./screens/TenseListenScreen.jsx"));
 const ConjugationExerciseScreen = lazy(() => import("./screens/FormExerciseScreen.jsx").then(m => ({ default: m.ConjugationExerciseScreen })));
 
 function TranslateIcon() {
@@ -329,6 +330,7 @@ export default function App() {
       else if (rs === "artikkel-ovelse") setScreen("artikkel-ovelse");
       else if (rs === "bøying-ovelse") setScreen("bøying-ovelse");
       else if (rs === "boyningstabell") setScreen("boyningstabell");
+      else if (rs === "for-naa-senere") setScreen("for-naa-senere");
       else if (rs === "grammatikk-teori") setScreen("grammatikk-teori");
       else if (rs === "chat" && s.modeId) startMode(s.modeId);
     } catch {}
@@ -562,6 +564,7 @@ export default function App() {
     else if (id === "artikkel-ovelse") setScreen("artikkel-ovelse");
     else if (id === "bøying-ovelse") setScreen("bøying-ovelse");
     else if (id === "boyningstabell") setScreen("boyningstabell");
+    else if (id === "for-naa-senere") setScreen("for-naa-senere");
     else if (id === "grammatikk-teori") setScreen("grammatikk-teori");
     else if (id === "memory-match") setScreen("memory-match");
     else if (id === "tidspress") setScreen("tidspress");
@@ -1051,6 +1054,13 @@ export default function App() {
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
       <ConjugationExerciseScreen words={gloseWords} grammarWords={gramWords} setWords={setWords} onBack={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} isOnline={isOnline} {...navProps} />
+    </>
+  );
+
+  if (screen === "for-naa-senere") return (
+    <>
+      {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
+      <TenseListenScreen words={gloseWords} grammarWords={gramWords} onBack={backToHub} speak={speak} />
     </>
   );
 
