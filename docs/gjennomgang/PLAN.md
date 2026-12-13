@@ -141,3 +141,13 @@ Endrer læringsmåten, så ikke bygget uten Peters ja:
 - Historiediktat: Enter retter alt fra første felt (svarsjekk).
 - AI-svar kan trykkes for lyd (krever endret AI-instruks).
 - Lyd på svarvalg før svar.
+
+## Små spørsmål til Peter: «Du er kommentatoren» (fransk)
+
+Ingenting er endret før Peter svarer. Fra språkgranskingen av de 21 malene:
+1. f10 «L'échappée a deux minutes d'avance.»: norsk sier «foran feltet», men «sur le peloton» står ikke på fransk. Legge til på fransk, eller endre norsk?
+2. f17: norsk gjentar «foran» («er foran» + «foran feltet»). Bruke «er i tet» i hva-feltet?
+3. f15: norsk «gir opp». Sykkelspråk er «bryter».
+4. f07: også godta «Lentement, les coureurs montent le col.»?
+5. f09: også godta «Vers l'arrivée, le Suisse descend très vite.»?
+6. f20: «dans la montagne». TV sier oftere «en montagne».

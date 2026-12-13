@@ -81,7 +81,7 @@ const C = (id, key, pos, facts, answer, gap, wrong, wrongWord, alt = [], avoid =
 const COMMENTATOR_TEMPLATES = [
   C("f01", "attaquer", "verb", ["dansken", "angriper", "5 km før mål"], "Le Danois attaque à cinq kilomètres de l'arrivée.", "attaque", ["quinze"], "attend", ["À cinq kilomètres de l'arrivée, le Danois attaque."]),
   C("f02", "gagner", "verb", ["belgieren", "vinner etappen", "i Paris"], "Le Belge gagne l'étape à Paris.", "gagne", ["Danois"], "perd", ["À Paris, le Belge gagne l'étape."]),
-  C("f03", "rouler", "verb", ["feltet", "sykler veldig fort", "nå"], "Le peloton roule très vite maintenant.", "roule", ["lentement"], "monte", ["Maintenant, le peloton roule très vite."]),
+  C("f03", "rouler", "verb", ["feltet", "sykler veldig fort", "nå"], "Le peloton roule très vite maintenant.", "roule", ["lentement"], "monte", ["Maintenant, le peloton roule très vite.", "Le peloton roule maintenant très vite."]),
   C("f04", "crever", "verb", ["franskmannen", "har punktert", "10 km før mål"], "Le Français a crevé à dix kilomètres de l'arrivée.", "crevé", ["deux"], "chuté", ["À dix kilomètres de l'arrivée, le Français a crevé."]),
   C("f05", "chuter", "verb", ["colombianeren", "velter", "i utforkjøringen"], "Le Colombien chute dans la descente.", "chute", ["montée"], "grimpe", ["Dans la descente, le Colombien chute."]),
   C("f06", "chute", "noun", ["feltet", "det er en velt", "i feltet"], "Il y a une chute dans le peloton.", "chute", ["un"], "crevaison", ["Dans le peloton, il y a une chute."]),
@@ -89,7 +89,7 @@ const COMMENTATOR_TEMPLATES = [
   C("f08", "sommet", "noun", ["nordmannen", "er alene", "på toppen av passet"], "Le Norvégien est seul au sommet du col.", "sommet", ["Danois"], "pied", ["Au sommet du col, le Norvégien est seul."]),
   C("f09", "descendre", "verb", ["sveitseren", "kjører veldig fort ned", "mot mål"], "Le Suisse descend très vite vers l'arrivée.", "descend", ["lentement"], "monte", [], ["rouler"]),
   C("f10", "échappée", "noun", ["bruddet", "har 2 minutter forsprang", "foran feltet"], "L'échappée a deux minutes d'avance.", "l'échappée", ["douze"], "l'arrivée"),
-  C("f11", "rattraper", "verb", ["feltet", "tar igjen bruddet", "nå"], "Le peloton rattrape l'échappée maintenant.", "rattrape", ["maillot"], "attend", ["Maintenant, le peloton rattrape l'échappée."]),
+  C("f11", "rattraper", "verb", ["feltet", "tar igjen bruddet", "nå"], "Le peloton rattrape l'échappée maintenant.", "rattrape", ["maillot"], "attend", ["Maintenant, le peloton rattrape l'échappée.", "Le peloton rattrape maintenant l'échappée."]),
   C("f12", "peloton", "noun", ["den gule trøya", "er med", "i feltet"], "Le maillot jaune est dans le peloton.", "peloton", ["vert"], "sprint"),
   C("f13", "maillot", "noun", ["franskmannen", "har på seg", "den grønne trøya"], "Le Français porte le maillot vert.", "maillot", ["jaune"], "casque"),
   C("f14", "attendre", "verb", ["lagkameraten hans", "venter", "på den gule trøya"], "Son équipier attend le maillot jaune.", "attend", ["vert"], "attaque"),
@@ -101,6 +101,54 @@ const COMMENTATOR_TEMPLATES = [
   C("f20", "grimpeur", "noun", ["den colombianske klatreren", "leder", "i fjellet"], "Le grimpeur colombien est en tête dans la montagne.", "grimpeur", ["derrière"], "sprinteur", ["Dans la montagne, le grimpeur colombien est en tête."]),
   C("f21", "vélo", "noun", ["franskmannen", "bytter sykkel", "i bakken"], "Le Français change de vélo dans la montée.", "vélo", ["Danois"], "maillot", ["Dans la montée, le Français change de vélo."]),
 ];
+
+// "Lydbiter": how a French word is cut into sound chunks (graphemes). The longest
+// chunk that fits wins; see screens/soundChunkLogic.js.
+const SOUND_CHUNKS = {
+  units: [
+    "eau", "oeu", "tion", "ill",
+    "au", "ou", "où", "oi", "oî", "ai", "aî", "ei", "eu", "eû", "œu", "ui",
+    "ch", "ph", "th", "gn", "qu",
+    "bb", "cc", "dd", "ff", "gg", "ll", "mm", "nn", "pp", "rr", "ss", "tt",
+  ],
+  // Only as the last letters of the word.
+  endings: ["er", "ez", "et", "ée", "ail", "eil"],
+  // Nasal vowels: not a chunk when the next letter is a vowel, n or m ("banane", "pomme").
+  nasals: ["an", "am", "en", "em", "in", "im", "on", "om", "un", "um", "yn", "ym", "ain", "aim", "ein", "oin", "ien"],
+  nasalBlocker: /^[aàâeéèêëiîïoôuùûüynm]/,
+  // Chunks that only count before certain letters ("pigeon", "guerre").
+  onlyBefore: { ge: /^[aâoô]/, gu: /^[eéèêiîy]/ },
+  // "i" belongs to "ill" here: "paille" is p-a-ill-e.
+  notBeforeLl: ["ai", "ei", "ui"],
+  // Wrong tiles come from these sound-alikes. Vowel sounds come first.
+  soundAlikes: [
+    ["eau", "au", "o", "ô"],
+    ["an", "en", "am", "em"],
+    ["in", "ain", "ein", "im", "un"],
+    ["on", "om", "an"],
+    ["é", "er", "ez", "et", "ée"],
+    ["è", "ê", "ai", "ei", "e"],
+    ["ou", "u", "où"],
+    ["oi", "oî", "oin"],
+    ["eu", "œu", "e"],
+    ["ui", "oui", "u"],
+    ["ill", "il", "y", "ail", "eil"],
+    ["gn", "ni"],
+    ["ch", "j"],
+    ["s", "ss", "c", "ç"],
+    ["qu", "k", "c"],
+    ["f", "ff", "ph"],
+    ["j", "g", "ge"],
+    ["t", "tt", "th"],
+    ["l", "ll"],
+    ["n", "nn"],
+    ["m", "mm"],
+    ["r", "rr"],
+    ["p", "pp"],
+  ],
+  // Used when the word has too few sound-alikes.
+  fillers: ["au", "ou", "oi", "on", "an", "é", "ai", "eu"],
+};
 
 const fr = {
   id: "fr",
@@ -131,6 +179,7 @@ const fr = {
   capitalizeNouns: false,   // nouns keep a capital letter in word and letter tiles
   articlePattern: /^(le |la |les |l'|un |une )/i,
   accentsOptional: true,    // profile switch «Aksenter må stemme (é ≠ e)» is offered
+  tenseListening: true,     // «Før, nå eller senere?» has the forms it needs
   wordLetterPattern: /^[a-záàâäéèêëíìîïóòôöúùûüç]+$/,
   flag: "🇫🇷",
   brand: "L'Atelier",
@@ -179,6 +228,7 @@ const fr = {
   staticVocab: { ...STATIC_VOCAB, [INTERVIEW_GOAL_ID]: INTERVIEW_VOCAB },
   grammarTopics: GRAMMAR_TOPICS,
   commentatorTemplates: COMMENTATOR_TEMPLATES,
+  soundChunks: SOUND_CHUNKS,
 
   // Number words for Tallsudoku (and later Hør tallet): 9 words per range, value = base + i * (step || 1).
   numberRanges: [

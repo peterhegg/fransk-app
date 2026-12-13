@@ -26,6 +26,7 @@ export const SENTENCE_GRAMMAR_EXERCISES = [
   { id: "grammatikk-ovelse",     label: "Grammatikkøvelse",      sub: "Repeter lærte regler",               Icon: IcoPen },
   { id: "artikkel-ovelse",       label: "Artikkeltest",          sub: "Velg riktig artikkel",              Icon: IcoPen },
   { id: "bøying-ovelse",         label: "Bøyingstest",           sub: "Skriv riktig bøyingsform",           Icon: IcoPen },
+  { id: "for-naa-senere",        label: "Før, nå eller senere?",  sub: "Hør verbet og si når det skjer",     Icon: IcoMicSvg, langs: Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tenseListening) },
   { id: "boyningstabell",        label: "Bøyningstabellen",      sub: "Lær og test hele paradigmet",        Icon: IcoList },
   { id: "oversett-grammatikken", label: "Oversett grammatikken", sub: "Skriv oversettelse av grammatikk",   Icon: IcoSwap },
   { id: "grammatikk-flervalg",   label: "Grammatikkflervalg",    sub: "Flervalg på grammatikk",             Icon: IcoList },
@@ -34,6 +35,7 @@ export const SENTENCE_GRAMMAR_EXERCISES = [
   { id: "si-setningen",          label: "Si setningen!",         sub: "Hør og si hele setningen høyt",      Icon: IcoMicSvg },
   { id: "bygg-setningen",        label: "Bygg setningen",        sub: "Sett ordene i riktig rekkefølge",    Icon: IcoPen },
   { id: "kommentator",           label: "Du er kommentatoren",   sub: "Lag TV-meldingen selv",              Icon: IcoPen, langs: ["fr"] },
+  { id: "lydbiter",              label: "Lydbiter",              sub: "Hør ordet, bygg det med lyder",      Icon: IcoPen, langs: ["fr"] },
   { id: "historiediktat",        label: "Historiediktat",        sub: "Hør historien, fyll inn ordene",     Icon: IcoMicSvg },
   { id: "tour-kommentar",        label: "Tour-kommentar",        sub: "Hør sykkelkommentar, svar på norsk", Icon: IcoMicSvg, langs: Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tourCommentary.lines.length) },
 ];
@@ -68,6 +70,8 @@ const IMG = {
   "intervju": "1476514525535-07fb3b4ae5f1", "tour-kommentar": "1571068316344-75bc76f77890",
   "kommentator": "1571068316344-75bc76f77890",
   "tom-hodet": "1506126613408-eca07ce68773",
+  "lydbiter": "1478720568477-152d9b164e26",
+  "for-naa-senere": "1517649763962-0c623066013b",
 };
 export const exerciseImage = (id) => (IMG[id] ? photo(IMG[id]) : null);
 
@@ -81,8 +85,8 @@ const pick = (...ids) => ids.map(id => byId[id]);
 export const SKILL_ROWS = [
   { id: "vocab",   title: "Ordforråd",         groupKey: "vocab",   items: pick("glose-tier-0", "glose-tier-1-2", "glose-tier-3-4", "glose", "flervalg", "tom-hodet") },
   { id: "speak",   title: "Uttale og lytting", groupKey: null,      items: pick("si-ordet", "si-setningen", "lyttedetektiv", "historiediktat", "tour-kommentar") },
-  { id: "write",   title: "Skrive",            groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "kommentator", "ordstokken", "oversett-grammatikken") },
-  { id: "grammar", title: "Grammatikk",        groupKey: "grammar", items: pick("grammatikk-ovelse", "artikkel-ovelse", "bøying-ovelse", "boyningstabell", "grammatikk-flervalg", "generert-flervalg", "grammatikk-teori") },
+  { id: "write",   title: "Skrive",            groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "kommentator", "lydbiter", "ordstokken", "oversett-grammatikken") },
+  { id: "grammar", title: "Grammatikk",        groupKey: "grammar", items: pick("grammatikk-ovelse", "artikkel-ovelse", "bøying-ovelse", "for-naa-senere", "boyningstabell", "grammatikk-flervalg", "generert-flervalg", "grammatikk-teori") },
   { id: "games",   title: "Spill",             groupKey: null,      items: pick("memory-match", "tidspress", "kategorisortering", "kryssord", "sudoku") },
 ];
 
