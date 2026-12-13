@@ -22,6 +22,7 @@ export const INSTRUCTIONS = {
   spellWord: "Sett bokstavene i riktig rekkefølge.",
   buildSentenceIn: "Sett ordene i riktig rekkefølge på {lang}.",
   spellWordIn: "Sett bokstavene i riktig rekkefølge på {lang}.",
+  soundChunks: "Sett lydbitene i riktig rekkefølge.",
   // Commentator
   chooseLevel: "Velg nivå.",
   commentate: "Lag meldingen på {lang}.",
@@ -71,6 +72,7 @@ export const EMPTY_TEXT = {
   needWords: "Du trenger minst {need} ord for å spille. Nå har du {have}.",
   none: "Du har ingen ord her ennå.",
   needFitting: "Du trenger minst {need} ord som passer i meldingene. Nå har du {have}.",
+  needChunkable: "Du trenger minst {need} ord som kan deles i lydbiter. Nå har du {have}.",
   howTo: "Lær nye ord i Dagens gloser, så kommer de hit.",
 };
 

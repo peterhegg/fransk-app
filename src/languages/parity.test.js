@@ -120,6 +120,11 @@ describe("øvelsesregisteret", () => {
       for (const l of declared || []) expect(Object.keys(LANGUAGES), `«${e.id}»: ukjent språk ${l}`).toContain(l);
     }
   });
+  it("viser ikke «Lydbiter» på tysk", () => {
+    const listed = SKILL_ROWS.flatMap(r => r.items).filter(i => !i.langs || i.langs.includes("de-CH")).map(i => i.id);
+    expect(listed).not.toContain("lydbiter");
+    expect(listed).toContain("ordstokken");
+  });
   it("viser alle øvelser i Øv-fanen på alle språk", () => {
     const shown = new Set(SKILL_ROWS.flatMap(r => r.items.map(i => i.id)));
     for (const e of [...VOCAB_EXERCISES, ...SENTENCE_GRAMMAR_EXERCISES, ...GAME_EXERCISES]) {
