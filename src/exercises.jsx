@@ -22,7 +22,7 @@ export const VOCAB_EXERCISES = [
 export const SENTENCE_GRAMMAR_EXERCISES = [
   { id: "grammatikk-teori",      label: "Grammatikkteori",       sub: "Lær teorien bak reglene",            Icon: IcoArrow },
   { id: "grammatikk-ovelse",     label: "Grammatikkøvelse",      sub: "Repeter lærte regler",               Icon: IcoPen },
-  { id: "artikkel-ovelse",       label: "Artikkeltest",          sub: "Øv på le / la / les / l'",           Icon: IcoPen },
+  { id: "artikkel-ovelse",       label: "Artikkeltest",          sub: "Velg riktig artikkel",              Icon: IcoPen },
   { id: "bøying-ovelse",         label: "Bøyingstest",           sub: "Skriv riktig bøyingsform",           Icon: IcoPen },
   { id: "boyningstabell",        label: "Bøyningstabellen",      sub: "Lær og test hele paradigmet",        Icon: IcoList },
   { id: "oversett-grammatikken", label: "Oversett grammatikken", sub: "Skriv oversettelse av grammatikk",   Icon: IcoSwap },

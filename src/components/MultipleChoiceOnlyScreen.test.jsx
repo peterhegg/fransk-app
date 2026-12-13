@@ -67,3 +67,26 @@ describe("MultipleChoiceOnlyScreen", () => {
     expect(seen.size).toBe(2);
   });
 });
+
+describe("MultipleChoiceOnlyScreen with a minimum word count", () => {
+  const show = count => act(() => {
+    root.render(<MultipleChoiceOnlyScreen key={count} words={bank.slice(0, count)} setWords={() => {}} title="Grammatikkflervalg"
+      minWords={3} tooFewMsg="Too few words" emptyMsg="No words" onBack={() => {}} speak={speak} onNav={() => {}} />);
+  });
+
+  it("shows the message instead of a question below the minimum", () => {
+    show(2);
+    expect(options()).toHaveLength(0);
+    expect(container.textContent).toContain("Too few words");
+  });
+
+  it("keeps the empty message for an empty bank", () => {
+    show(0);
+    expect(container.textContent).toContain("No words");
+  });
+
+  it("asks questions at the minimum", () => {
+    show(3);
+    expect(options()).toHaveLength(3);
+  });
+});

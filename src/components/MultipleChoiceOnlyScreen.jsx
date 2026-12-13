@@ -38,9 +38,10 @@ export default function MultipleChoiceOnlyScreen({
   onBack, speak,
   screen, showWords, onNav,
   onFinish, autoPlay, onToggleAutoPlay, requeueWrong = false,
+  minWords = 1, tooFewMsg,
 }) {
   const [queue, setQueue] = useState(() => {
-    if (!words.length) return [];
+    if (words.length < minWords) return [];
     const due = getDue(words, loadAnswerCount());
     const notDue = words.filter(w => !due.some(d => d.id === w.id));
     const pool = shuffle([...due, ...notDue]);
@@ -129,7 +130,7 @@ export default function MultipleChoiceOnlyScreen({
 
   if (!card && !done) return (
     <ExerciseFrame {...frameProps}>
-      <EmptyState icon={icon} message={emptyMsg || "Ingen ord tilgjengelig."} />
+      <EmptyState icon={icon} message={(words.length > 0 && tooFewMsg) || emptyMsg || "Ingen ord tilgjengelig."} />
     </ExerciseFrame>
   );
 
