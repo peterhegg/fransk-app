@@ -61,6 +61,8 @@ Overordnet svarer GO / VENT / ENDRE. Ikke gå videre uten svar på delte filer e
 - Ikke legg til docstrings/kommentarer i kode du ikke endret. Hold differ små og fokuserte.
 - Fransk-spesifikke ting skal ikke lekke inn i tysk (og omvendt). Tekst som nevner språket hentes fra språkfilen, aldri hardkodet.
 
+- **Språk i chat:** svar og rapporter til Peter og til hovedøkten alltid på norsk (korte, enkle ord). Kode, kommentarer og kodestrenger er på engelsk. (Peter, 2026-12-13)
+
 ## 7. Kvalitetssjekkliste per funksjon
 Svar på dette i SLUTT-rapporten, kort:
 1. Lett å bruke? (første trykk, tydelig hva man skal gjøre, store trykkflater)
@@ -73,6 +75,7 @@ Svar på dette i SLUTT-rapporten, kort:
 8. Trykk-for-lyd på fremmedord, dysleksi-tilpasning.
 9. Tester, lint og build grønne. Ingen datatap.
 10. Forslag til forbedringer/nye øvelser (kun forslag).
+11. **Brukervennlighet i bruk** (Peter, 2026-12-13): tenk på hvordan det føles å bruke funksjonen med tommelen på mobil (375×812). Færre trykk, større treffflater (minst 44 px), gester der de er raskere (f.eks. dra for å flytte et element i en liste i stedet for å trykke pil opp/ned mange ganger), ingen skjulte handlinger, rask tilbakemelding. Test funksjonen faktisk i bruk i nettleseren (spill: spill gjennom en runde), ikke bare les koden. Skriv funn som «Brukervennlighet» i rapporten.
 
 ## 8. Verktøy og plugins
 Bruk verktøyene i tabellen «Verktøy og plugins per oppgave» i `PLAN.md`. Trenger du noe annet: send MIDT til overordnet med hva og hvorfor. Ikke installer plugins selv. Ikke send kode eller data til eksterne tjenester uten at hovedøkt har sagt ja.
