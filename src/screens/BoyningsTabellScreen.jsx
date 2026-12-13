@@ -219,11 +219,11 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
         {/* Mode toggle */}
         <div style={{ display: "flex", margin: "0 16px 12px", borderRadius: 10, overflow: "hidden", border: "1px solid var(--border)" }}>
           <button onClick={() => { setMode("learn"); setActiveCell(null); setInput(""); setChecked(false); }}
-            style={{ flex: 1, background: mode === "learn" ? "var(--cream)" : "none", border: "none", color: mode === "learn" ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 13, padding: "9px", cursor: "pointer", fontWeight: mode === "learn" ? 600 : 400 }}>
+            style={{ flex: 1, background: mode === "learn" ? "var(--cream)" : "none", border: "none", color: mode === "learn" ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 13, padding: "9px", minHeight: 44, cursor: "pointer", fontWeight: mode === "learn" ? 600 : 400 }}>
             📖 Lær
           </button>
           <button onClick={startTest}
-            style={{ flex: 1, background: mode === "test" ? "var(--cream)" : "none", border: "none", color: mode === "test" ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 13, padding: "9px", cursor: "pointer", fontWeight: mode === "test" ? 600 : 400 }}>
+            style={{ flex: 1, background: mode === "test" ? "var(--cream)" : "none", border: "none", color: mode === "test" ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 13, padding: "9px", minHeight: 44, cursor: "pointer", fontWeight: mode === "test" ? 600 : 400 }}>
             ✏️ Test
           </button>
         </div>
@@ -333,7 +333,7 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
             </button>
           </div>
           <button onClick={() => setActiveCell(null)}
-            style={{ marginTop: 8, background: "none", border: "none", color: "var(--text-muted)", fontSize: 12, cursor: "pointer", fontFamily: "var(--font-body)", padding: 0 }}>
+            style={{ marginTop: 8, background: "none", border: "none", color: "var(--text-muted)", fontSize: 12, cursor: "pointer", fontFamily: "var(--font-body)", padding: "0 8px 0 0", minHeight: 44 }}>
             Avbryt
           </button>
         </div>

@@ -90,3 +90,32 @@ Gjenstår:
 - Tom-teksten viser til Daglig grammatikk.
 - «pts» → «poeng». Importeksempel fra språkfilen.
 - Rettelse: ingen «fransk»/«franskkort» hardkodet. Grammatikkord får poeng (krever endring i `App.jsx`: via hovedøkt). Død poengfeiring enten virker eller fjernes.
+
+## G9 Innhold: gale norske oversettelser i bøyingsformer (ikke rettet)
+Filer: `src/static_vocab.js`, `src/de_static_vocab.js` (tredje felt i `forms`).
+Årsak: oversettelsene er satt sammen av infinitiven uten bøying.
+Synlighet: feltet vises ikke for Peter i dag (bare første ord brukes til å finne personen). Haster derfor ikke.
+
+| Type | Galt | Skal være | Fransk (antall / totalt) | Tysk (antall / totalt) |
+|---|---|---|---|---|
+| pc | «jeg har forstå» | «jeg har forstått» | 184 / 236 | 75 / 113 |
+| imp | «jeg forstå (fortid)» | «jeg forsto» | 98 / 233 | 49 / 111 |
+| pp | «forstå (partisipp)» | «forstått» | 95 / 227 | 47 / 111 |
+| impv | «tenke! (imperativ)» | «tenk!» | 84 / 225 | 42 / 112 |
+| pr | «jeg spørrer», «jeg måtter» | «jeg spør», «jeg må» | 3 / 714 | 6 / 339 |
+
+Antallene er funnet med mønstersøk og er minstetall (185 franske og 74 tyske verb berørt). `f` og `c` ser riktige ut.
+Akseptkriterier: alle verbformer har bøyd norsk; første ord (personen) uendret, siden `personLabel` bruker det; test som avviser «har <infinitiv>» og «<infinitiv> (fortid)».
+
+## Brukervennlighet i mobilvisning (375×812, fransk, mørkt tema)
+Rettet:
+- Bøyningstabellen: «Lær»/«Test» var 35 px høye, «Avbryt» 16 px. Nå 44 px.
+- Bøyingstest: Enter gikk ikke videre etter svar. «Neste» får nå fokus.
+
+Funn som gjenstår:
+- Artikkeltest og Bøyingstest: «Tilbake» avslutter midt i økta uten spørsmål (felles ramme gir bekreftelse).
+- Bøyningstabellen: fasiten vises i feltet man tester (uavklart, venter på Peter).
+- Ingen sveipebevegelser i mine skjermer.
+
+Målt uten funn (ingen knapper under 44 px): Artikkeltest, Bøyingstest (før svar), Grammatikkteori, Banken (forsiden).
+Ikke målt: Dagens rettelse (krever feilhistorikk), åpnet grammatikkbank, tysk, lyst tema.
