@@ -131,3 +131,13 @@ Kan endres underveis (se «Endre underveis» under). Skills startes med Skill-ve
 - Peters importfil: IKKE importer `ordbank-rettet.txt` (poeng settes tilbake). Valgfritt: `kategorier-rettet.txt` (9 kategorier) eller «Velg flere» + «Flytt til».
 - Merk: flere norske svar er nå bestemt form («året»). «år» gir «nesten» (som «leilighet» for «leiligheten» i dag).
 - Usikre ord til Peter: (1) rouleur = «rulleren» → «flatkjøreren»? (2) Luz Ardiden «lyz ardidæ» eller «lyz ardidæn»? (3) n'importe = «uansett»: beholde? (4) «restauranten (flertall)» → «restaurantene» i hele appen? (5) sprinter = «spurteren / å spurte» i ett kort: beholde?
+
+## Spørsmål til Peter om spill (fra dysleksi-revisjonen)
+
+Endrer læringsmåten, så ikke bygget uten Peters ja:
+- Memory: feil par vises 2 sekunder i stedet for 0,9.
+- Tidspress: resultatskjerm med liste over bommede ord og lyd.
+- Tre mindre forslag under «Kan vurderes» i `dysleksi-funn-spill.md` (notatmappen).
+- Historiediktat: Enter retter alt fra første felt (svarsjekk).
+- AI-svar kan trykkes for lyd (krever endret AI-instruks).
+- Lyd på svarvalg før svar.
