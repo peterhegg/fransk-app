@@ -89,6 +89,7 @@ import useDagensOkt from "./hooks/useDagensOkt.js";
 import { sessionDoneToday } from "./habit/dagensOkt.js";
 import { goalDate } from "./habit/readiness.js";
 import { streakGoalMet } from "./habit/streak.js";
+import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 
 export default function App() {
@@ -601,7 +602,7 @@ export default function App() {
       logWordAnswer(dagensCard.fr, dagensCard.no, dagensCard.phonetic, 0, gained, result);
       setDagensPointsInfo({ pts: gained, ptsBefore: 0, tierBefore: 0, tierAfter: getWordTier(gained), justMastered: false });
       const currentGoalId = getActiveGoal(words, loadGoalOrder()).id;
-      const nw = { id: Date.now() + Math.random(), fr: dagensCard.fr, no: dagensCard.no, phonetic: dagensCard.p || dagensCard.phonetic || "", forms: dagensCard.forms || [], level: 1, nextReview: Date.now() + SR_INTERVALS[1] * 86400000, added: Date.now(), points: gained, goal: currentGoalId };
+      const nw = { id: nextWordId(), fr: dagensCard.fr, no: dagensCard.no, phonetic: dagensCard.p || dagensCard.phonetic || "", forms: dagensCard.forms || [], level: 1, nextReview: Date.now() + SR_INTERVALS[1] * 86400000, added: Date.now(), points: gained, goal: currentGoalId };
       setWords(prev => prev.some(w => w.fr === nw.fr) ? prev : [...prev, nw]);
     }
   };
@@ -736,7 +737,7 @@ export default function App() {
         setGrammarStats({ correct: 0, wrong: 0 }); setGrammarMastered(new Set()); setGrammarHistory([]); return;
       }
       // Phase 2 done — save grammar words
-      const newGW = grammarTopic.pairs.map(p => ({ id: Date.now() + Math.random(), fr: p.fr, no: p.no, phonetic: p.phonetic, level: 1, nextReview: Date.now() + SR_INTERVALS[1] * 86400000, added: Date.now(), topicId: grammarTopic.id }));
+      const newGW = grammarTopic.pairs.map(p => ({ id: nextWordId(), fr: p.fr, no: p.no, phonetic: p.phonetic, level: 1, nextReview: Date.now() + SR_INTERVALS[1] * 86400000, added: Date.now(), topicId: grammarTopic.id }));
       setGrammarWords(prev => [...prev, ...newGW.filter(nw => !prev.some(ow => ow.fr === nw.fr && ow.topicId === nw.topicId))]);
       const progress = [...loadGrammarProgress(), grammarTopic.id];
       saveGrammarProgress(progress);
