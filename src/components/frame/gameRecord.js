@@ -11,18 +11,40 @@ export function isBetter(score, previous, better = "higher") {
   return better === "higher" ? score > previous : score < previous;
 }
 
+// Records from before the shell. Read once and copied to the new key; the old
+// key stays untouched so nothing is lost.
+export const LEGACY_RECORD_KEYS = {
+  tidspress: "fransk-tidspress-highscore",
+};
+
+function readLegacy(gameId, mode) {
+  const key = !mode && LEGACY_RECORD_KEYS[gameId];
+  if (!key) return null;
+  try {
+    const n = parseFloat(localStorage.getItem(key) || "");
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch { return null; }
+}
+
 export function loadRecord(gameId, mode) {
   try {
     const raw = JSON.parse(localStorage.getItem(recordKey(gameId, mode)) || "null");
-    return raw && typeof raw.score === "number" ? raw : null;
-  } catch { return null; }
+    if (raw && typeof raw.score === "number") return raw;
+  } catch { /* broken value: fall through to legacy */ }
+  const legacy = readLegacy(gameId, mode);
+  if (legacy == null) return null;
+  const moved = { score: legacy, at: Date.now(), from: LEGACY_RECORD_KEYS[gameId] };
+  try { localStorage.setItem(recordKey(gameId, mode), JSON.stringify(moved)); } catch { /* read-only: still show it */ }
+  return moved;
 }
 
 function saveRecord(gameId, mode, score) {
   try { localStorage.setItem(recordKey(gameId, mode), JSON.stringify({ score, at: Date.now() })); } catch { /* storage full: keep playing */ }
 }
 
-// Saves the score when it beats the record. Returns what the result screen shows.
+// Saves the score when it beats the record (equal is not a record). The old
+// record is read BEFORE saving, so the result can say «… → …» correctly.
+// Returns what the result screen shows.
 export function submitScore(gameId, mode, score, better = "higher") {
   const previous = loadRecord(gameId, mode)?.score ?? null;
   const isRecord = isBetter(score, previous, better);
@@ -30,8 +52,10 @@ export function submitScore(gameId, mode, score, better = "higher") {
   return { score, previous, isRecord, record: isRecord ? score : previous };
 }
 
+// unit: "points" (Tidspress), "percent" (Kategorisortering), "seconds" (Memory, Kryssord, Sudoku).
 export function formatScore(score, unit = "points") {
   if (score == null) return "";
+  if (unit === "percent") return `${Math.round(score)} %`;
   if (unit !== "seconds") return String(score);
   const s = Math.max(0, Math.round(score));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;

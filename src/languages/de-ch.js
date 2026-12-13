@@ -194,11 +194,12 @@ const deCH = {
   label: "Sveitsertysk",
   nameEn: "Swiss German",
   promptName: "Swiss Standard German (Schweizer Hochdeutsch, never use ß)", // used in AI prompts so the model does not answer in a dialect
-  accentTolerant: false,    // umlauts always count; no accent-tolerant check, so the profile switch is hidden
   capitalizeNouns: true, // nouns keep a capital letter in word and letter tiles
   articlePattern: /^(der |die |das |ein |eine )/i,
   wordLetterPattern: /^[a-zäöüß]+$/,
-  nameNo: "tysk",          // Norwegian name, lower case, used in instructions ("Oversett til tysk.")
+  nameNo: "tysk",
+  accentsOptional: false, // ä/ö/ü change the word: always checked, no switch
+  articles: ["der", "die", "das", "ein", "eine"], // stripped when looking words up          // Norwegian name, lower case, used in instructions ("Oversett til tysk.")
   flag: "🇨🇭",
   brand: "Das Atelier",
 

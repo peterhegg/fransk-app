@@ -13,7 +13,7 @@ vi.mock("../../tts.js", () => ({
 }));
 
 const { retryStage, finalResult } = await import("./useRetryOnce.js");
-const { INSTRUCTIONS, instruction, fillLang, FEEDBACK_TEXT, APP_EXIT_PHRASES, ROUND_TEXT, GAME_TEXT } = await import("./instructions.js");
+const { INSTRUCTIONS, instruction, fillLang, FEEDBACK_TEXT, APP_EXIT_PHRASES, ROUND_TEXT, GAME_TEXT, EMPTY_TEXT } = await import("./instructions.js");
 const { playFeedback, vibrate, canVibrate, effectPrefs } = await import("./effects.js");
 const { DEFAULT_PROFILE, saveUserProfile } = await import("../../utils.jsx");
 const { default: ExerciseFrame } = await import("./ExerciseFrame.jsx");
@@ -25,6 +25,8 @@ const { submitScore, loadRecord, recordKey, isBetter, formatScore } = await impo
 const { default: GameStart } = await import("./GameStart.jsx");
 const { default: GameShell } = await import("./GameShell.jsx");
 const { handleBackPress } = await import("./backGuard.js");
+const { pickGameWords } = await import("./gameWords.js");
+const { default: NotEnoughWords } = await import("./NotEnoughWords.jsx");
 const { default: ResultScreen } = await import("./ResultScreen.jsx");
 const { requeueAtEnd, roundProgress, cardKeyOf, REQUEUE_WRONG, requeuesWrong } = await import("./roundQueue.js");
 
@@ -397,5 +399,40 @@ describe("fixed button row and phone back", () => {
   it("nothing registered → App handles back", () => {
     act(() => root.render(<p>home</p>));
     expect(handleBackPress()).toBe(false);
+  });
+});
+
+describe("game shell, part 2", () => {
+  it("moves the old Tidspress record and keeps the old key", () => {
+    localStorage.setItem("fransk-tidspress-highscore", "350");
+    expect(loadRecord("tidspress")).toMatchObject({ score: 350 });
+    expect(localStorage.getItem("fransk-tidspress-highscore")).toBe("350");
+    expect(JSON.parse(localStorage.getItem(recordKey("tidspress"))).score).toBe(350);
+    // equal is not a record; the old value is reported, not the new one
+    expect(submitScore("tidspress", null, 350)).toMatchObject({ isRecord: false, previous: 350 });
+    expect(submitScore("tidspress", null, 420)).toMatchObject({ isRecord: true, previous: 350, record: 420 });
+  });
+
+  it("formats percent and time", () => {
+    expect(formatScore(73.4, "percent")).toBe("73 %");
+    expect(formatScore(61, "seconds")).toBe("1:01");
+  });
+
+  it("picks weak words first and says when the bank is too small", () => {
+    const bank = Array.from({ length: 12 }, (_, i) => ({ id: i, fr: `mot${i}`, no: `ord${i}`, points: i < 3 ? 0 : 20, level: 1, nextReview: Date.now() + 1e9 }));
+    const pick = pickGameWords(bank, { count: 5, min: 4 });
+    expect(pick.enough).toBe(true);
+    expect(pick.words).toHaveLength(5);
+    expect(pick.words.filter(w => w.points === 0)).toHaveLength(3);
+    expect(pickGameWords(bank.slice(0, 3), { min: 4 })).toMatchObject({ enough: false, available: 3, words: [] });
+    expect(pickGameWords(bank, { count: 20, min: 4 }).repeats).toBe(true);
+    expect(pickGameWords(bank, { filter: w => w.id > 100 }).available).toBe(0);
+  });
+
+  it("shows one message for too few words", () => {
+    render(<NotEnoughWords have={3} need={8} onBack={() => {}} />);
+    expect(container.textContent).toContain("Du trenger minst 8 ord for å spille. Nå har du 3.");
+    render(<NotEnoughWords have={0} need={8} />);
+    expect(container.textContent).toContain(EMPTY_TEXT.none);
   });
 });
