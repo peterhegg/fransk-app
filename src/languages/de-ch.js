@@ -197,7 +197,9 @@ const deCH = {
   capitalizeNouns: true, // nouns keep a capital letter in word and letter tiles
   articlePattern: /^(der |die |das |ein |eine )/i,
   wordLetterPattern: /^[a-zäöüß]+$/,
-  nameNo: "tysk",          // Norwegian name, lower case, used in instructions ("Oversett til tysk.")
+  nameNo: "tysk",
+  accentsOptional: false, // ä/ö/ü change the word: always checked, no switch
+  articles: ["der", "die", "das", "ein", "eine"], // stripped when looking words up          // Norwegian name, lower case, used in instructions ("Oversett til tysk.")
   flag: "🇨🇭",
   brand: "Das Atelier",
 

@@ -72,7 +72,9 @@ const fr = {
   id: "fr",
   label: "Fransk",
   nameEn: "French",
-  nameNo: "fransk",          // Norwegian name, lower case, used in instructions ("Oversett til fransk.")
+  nameNo: "fransk",
+  accentsOptional: true, // profile switch «Aksenter må stemme» (é ≠ e) is offered
+  articles: ["le", "la", "les", "l'", "un", "une", "des"], // stripped when looking words up          // Norwegian name, lower case, used in instructions ("Oversett til fransk.")
   promptName: "French",     // language name used in AI prompts
   capitalizeNouns: false,   // nouns keep a capital letter in word and letter tiles
   articlePattern: /^(le |la |les |l'|un |une )/i,
@@ -82,7 +84,7 @@ const fr = {
 
   // Decorative card backgrounds on the home screen (Paris / French imagery).
   modeImages: {
-    // "dagens-glose": original photo removed upstream (404) - gradient fallback
+    "dagens-glose":      photo("1488459716781-31db52582fe9"),
     "glose":             photo("1481627834876-b7833e8f5570"),
     "dagens-grammatikk": photo("1499856871958-5b9627545d1a"),
     "grammatikk-ovelse": photo("1455390582262-044cdead277a"),

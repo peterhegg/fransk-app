@@ -702,6 +702,11 @@ body {
   --fb-close:          var(--text);
   --fb-close-bg:       rgba(28, 24, 22, 0.05);
   --fb-close-border:   rgba(28, 24, 22, 0.22);
+  /* Category colours (games). Not green/red: those mean right/wrong. */
+  --cat-1:             #a35208;
+  --cat-2:             #4338ca;
+  --cat-3:             #0369a1;
+  --cat-4:             #a21caf;
   --fb-glow:           rgba(23, 102, 63, 0.35);
 
   --ex-max-width:        380px;
@@ -723,6 +728,10 @@ body {
   --fb-wrong-border:   rgba(255, 148, 133, 0.55);
   --fb-close-bg:       rgba(255, 255, 255, 0.06);
   --fb-close-border:   rgba(255, 255, 255, 0.24);
+  --cat-1:             #fbbf24;
+  --cat-2:             #a5b4fc;
+  --cat-3:             #7dd3fc;
+  --cat-4:             #f0abfc;
   --fb-glow:           rgba(74, 222, 155, 0.40);
 }
 :root[data-reading="easy"] {

@@ -1,16 +1,25 @@
 import { useState, useRef } from "react";
 import { shuffle, logGameSession } from "../utils.jsx";
-import { VOCAB_CAT_MAP } from "../content.js";
+import { VOCAB_CAT_MAP, ARTICLES } from "../content.js";
+import { getCatForWord, FALLBACK_CAT } from "../wordbank/categories.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { GameShell, EmptyState, ResultScreen, FeedbackBox, SpeakableWord, GhostButton, Instruction, submitScore, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT } from "../components/frame/index.js";
+import { GameShell, ResultScreen, FeedbackBox, SpeakableWord, PrimaryButton, NotEnoughWords, Instruction, submitScore, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, GAME_TEXT } from "../components/frame/index.js";
 
 const MIN_WORDS_PER_CAT = 3;
 const WORDS_PER_CAT = 4;
 const MAX_CATS = 4;
 
-function getCategory(word) {
-  const raw = word.fr.replace(/^(le |la |les |l')/i, "").trim().toLowerCase();
-  return VOCAB_CAT_MAP[raw] || VOCAB_CAT_MAP[word.fr.toLowerCase()] || null;
+// Map keys differ in case between languages (German nouns are capitalised),
+// and the bank keeps articles ("der Mann") that the map leaves out ("Mann").
+const CAT_INDEX = new Map(Object.entries(VOCAB_CAT_MAP).map(([k, v]) => [k.toLowerCase(), v]));
+const ARTICLE_RE = new RegExp(`^(${ARTICLES.join("|")})(\\s+|(?<='))`, "i");
+
+export function getCategory(word) {
+  const own = getCatForWord(word);
+  if (own && own !== FALLBACK_CAT) return own;
+  const full = word.fr.trim().toLowerCase();
+  const bare = full.replace(ARTICLE_RE, "").trim();
+  return CAT_INDEX.get(full) || CAT_INDEX.get(bare) || null;
 }
 
 function buildGame(words) {
@@ -35,7 +44,8 @@ function buildGame(words) {
   return { categories, queue: shuffle(gameWords) };
 }
 
-const CAT_COLORS = ["#fbbf24", "#818cf8", "#34d399", "#f87171"];
+// Category colours are tokens (light/dark), not green/red: those mean right/wrong.
+const CAT_COLORS = ["var(--cat-1)", "var(--cat-2)", "var(--cat-3)", "var(--cat-4)"];
 
 export default function KategorisorteringScreen({ words, grammarWords, onBack, speak, screen, showWords, onNav }) {
   const allWords = [...words, ...(grammarWords || [])];
@@ -53,11 +63,9 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
 
   if (!game) {
     return (
-      <GameShell {...shell}>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 20 }}>
-          <EmptyState icon="📚" message={`Du trenger minst ${MIN_WORDS_PER_CAT * 2} ord fra to ulike kategorier. Øv mer gloser for å låse opp dette spillet.`} />
-          <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>
-        </div>
+      <GameShell {...shell} confirmExit={false}>
+        <NotEnoughWords have={allWords.length} need={MIN_WORDS_PER_CAT * 2}
+          message={`Du trenger minst ${MIN_WORDS_PER_CAT} ord i hver av to kategorier.`} onBack={onBack} />
       </GameShell>
     );
   }
@@ -66,6 +74,20 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
   const current = queue[idx] || null;
   const total = queue.length;
 
+  const advance = (scoreNow) => {
+    setFeedback(null);
+    lockedRef.current = false;
+    if (idx + 1 >= total) {
+      logGameSession(total);
+      setRecord(submitScore("kategorisortering", null, Math.round((scoreNow / total) * 100)));
+      setDone(true);
+    } else {
+      setIdx(i => i + 1);
+    }
+  };
+
+  // Correct: moves on by itself. Wrong: waits for «Neste» so the right
+  // category can be read (Peter: yes).
   const handleAnswer = (cat) => {
     if (lockedRef.current || feedback) return;
     lockedRef.current = true;
@@ -73,18 +95,7 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
     if (correct) setScore(s => s + 1);
     else setWrong(w => w + 1);
     setFeedback({ correct, correctCat: current.category, chosen: cat });
-
-    setTimeout(() => {
-      setFeedback(null);
-      lockedRef.current = false;
-      if (idx + 1 >= total) {
-        logGameSession(total);
-        setRecord(submitScore("kategorisortering", null, score + (correct ? 1 : 0)));
-        setDone(true);
-      } else {
-        setIdx(i => i + 1);
-      }
-    }, 900);
+    if (correct) setTimeout(() => advance(score + 1), 900);
   };
 
   const restart = () => {
@@ -109,11 +120,11 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
             stats={[
               { label: RESULT_TEXT.correct, value: score, tone: "success" },
               { label: RESULT_TEXT.wrong, value: wrong, tone: "error" },
-              { label: "Prosent", value: `${pct}%`, tone: "accent" },
+              { label: GAME_TEXT.percent, value: `${pct} %`, tone: "accent" },
             ]}
-            record={record}
+            record={record} unit="percent"
             primary={{ label: BUTTON_TEXT.playAgain, onClick: restart }}
-            secondary={{ label: "Hjem", onClick: onBack }} />
+            secondary={{ label: GAME_TEXT.home, onClick: () => onNav("home") }} />
         </div>
       </GameShell>
     );
@@ -141,7 +152,7 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
           {!feedback.correct && <div>{FEEDBACK_TEXT.correctAnswer} <strong>{feedback.correctCat}</strong></div>}
         </FeedbackBox>
       )}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 8 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
         {categories.map((cat, i) => {
           const color = CAT_COLORS[i % CAT_COLORS.length];
           const isCorrect = feedback && cat === feedback.correctCat;
@@ -162,6 +173,12 @@ export default function KategorisorteringScreen({ words, grammarWords, onBack, s
         })}
       </div>
 
+      {/* Fixed slot under the answers: «Neste» after a wrong answer, same place every time. */}
+      <div style={{ minHeight: "var(--ex-touch)", marginBottom: 8 }}>
+        {feedback && !feedback.correct && (
+          <PrimaryButton onClick={() => advance(score)}>{idx + 1 >= total ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next}</PrimaryButton>
+        )}
+      </div>
     </GameShell>
   );
 }
