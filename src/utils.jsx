@@ -1,6 +1,7 @@
 import { runPhoneticMigration, runGrammarFixMigration } from "./phonetic-migration.js";
 import { tutorName } from "./hooks/useTutorPrefs.js";
 import { nextWordId, repairDuplicateIds } from "./wordbank/ids.js";
+import { runParenRepair } from "./wordbank/paren-repair.js";
 import {
   SR_INTERVALS, WORDS_KEY, GRAMMAR_WORDS_KEY, GRAMMAR_PROGRESS_KEY,
   STREAK_KEY, BEST_STREAK_KEY, DAGENS_GLOSE_KEY,
@@ -355,7 +356,11 @@ export function loadWords() {
     if (s) {
       const arr = JSON.parse(s);
       const migrated = arr.map(migrateWord);
-      const phoneticDone = runPhoneticMigration(runWordBankMigrations(migrated), { save: saveWords, langId: getActiveLang().id });
+      const langId = getActiveLang().id;
+      const phoneticDone = runParenRepair(
+        runPhoneticMigration(runWordBankMigrations(migrated), { save: saveWords, langId }),
+        { langId, wordsKey: WORDS_KEY, raw: s },
+      );
       const cleaned = repairDuplicateIds(phoneticDone);
       if (cleaned !== phoneticDone) stashIdRepairBackup(WORDS_KEY, s);
       const dirty = cleaned !== migrated || migrated.some((w, i) => w !== arr[i]);

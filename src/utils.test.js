@@ -113,6 +113,22 @@ describe("word bank migrations", () => {
     const loaded = loadWords();
     expect(loaded.find(w => w.fr === "acheter").cat).toBe("Min egen");
   });
+  it("puts back a parenthesis an older load cut off, once, and saves it", () => {
+    localStorage.setItem("fransk-wb-migration", "6");
+    localStorage.setItem("fransk-phonetic-migration", "3");
+    const base = { level: 1, nextReview: 0, added: 0, points: 9, goal: "tdf", cat: "Min egen", catLocked: true };
+    const stored = [
+      { ...base, id: 1, fr: "connaître", no: "å kjenne", phonetic: "konætr" },
+      { ...base, id: 2, fr: "mon mot", no: "mitt ord", phonetic: "" },
+    ];
+    localStorage.setItem(WORDS_KEY, JSON.stringify(stored));
+    const loaded = loadWords();
+    expect(loaded[0]).toMatchObject({ ...stored[0], no: "å kjenne (noen/noe)" });
+    expect(loaded[1]).toMatchObject(stored[1]);
+    expect(JSON.parse(localStorage.getItem(WORDS_KEY))[0].no).toBe("å kjenne (noen/noe)");
+    expect(localStorage.getItem(WORDS_KEY + "-paren-repair-backup")).toBe(JSON.stringify(stored));
+  });
+
   it("keeps a trailing parenthesis in the translation on every load", () => {
     const base = { level: 0, nextReview: 0, added: 0, points: 3 };
     localStorage.setItem(WORDS_KEY, JSON.stringify([
