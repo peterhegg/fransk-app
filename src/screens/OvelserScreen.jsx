@@ -10,6 +10,7 @@ import { loadLog, weakSounds } from "../pronunciation/log.js";
 import { SOUNDS } from "../pronunciation/sounds.js";
 import { loadPracticeProgress, practiceStats } from "../interview/progress.js";
 import { QUESTIONS } from "../interview/questions.js";
+import NoticeBar from "../components/NoticeBar.jsx";
 
 const NEW_WORD_POINTS = 5; // below this a word is "ikke lært" (tier 0)
 
@@ -61,7 +62,7 @@ function Row({ id, title, action, children }) {
 
 // Øv tab: horizontally scrollable rows of picture cards, grouped by skill,
 // with a data-driven "Anbefalt for deg nå" row on top. One tap starts an exercise.
-export default function OvelserScreen({ onStart, okt = null, words = [], grammarWords = [], gloseGroup, onGloseGroupChange, gramGroup, onGramGroupChange, noWordsMsg, ...navProps }) {
+export default function OvelserScreen({ onStart, okt = null, words = [], grammarWords = [], gloseGroup, onGloseGroupChange, gramGroup, onGramGroupChange, noWordsMsg, onCloseNoWords, ...navProps }) {
   const isFrench = langCode === "fr";
   const gloseGroups = VOCAB_GOALS.filter(g => words.some(w => (w.goal || "core") === g.id));
   const gloseCounts = { total: words.length, ...Object.fromEntries(gloseGroups.map(g => [g.id, words.filter(w => (w.goal || "core") === g.id).length])) };
@@ -134,7 +135,7 @@ export default function OvelserScreen({ onStart, okt = null, words = [], grammar
         ))}
       </div>
 
-      {noWordsMsg && <div role="status" style={{ position: "fixed", left: 16, right: 16, bottom: "calc(88px + env(safe-area-inset-bottom, 0px))", background: "var(--surface-solid)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px 16px", textAlign: "center", fontSize: 15, color: "var(--text)", zIndex: 50 }}>{noWordsMsg}</div>}
+      <NoticeBar message={noWordsMsg} onClose={onCloseNoWords} />
 
       <BottomNav {...navProps} />
     </div>

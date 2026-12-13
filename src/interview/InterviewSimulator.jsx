@@ -139,9 +139,9 @@ export default function InterviewSimulator({ onBack, onComplete }) {
   const toggleMic = () => {
     if (listening) { stopListening(); return; }
     ttsStop();
-    startListening((text, meta) => {
+    // Mic errors are shown from the hook's own error state, next to the mic button.
+    startListening((text) => {
       if (text?.trim()) { setInput(text.trim()); setInputVia("voice"); }
-      else if (meta?.error && meta.error !== "no-speech") setError(micErrorText(meta.error));
     }, { timeoutMs: 20000, accumulateFinals: true, silenceMs: 1800 });
   };
 
