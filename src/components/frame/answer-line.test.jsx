@@ -1,6 +1,6 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 
 vi.mock("../../tts.js", () => ({
   speak: vi.fn(), stop: vi.fn(), isSpeakingText: () => false,
@@ -13,9 +13,16 @@ const { AnswerLine } = await import("./FeedbackBox.jsx");
 globalThis.React = React;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+// Roots are unmounted after each test so React never commits once the test
+// environment is gone (slow CI runs otherwise throw "window is not defined").
+const roots = [];
+afterEach(() => { act(() => roots.splice(0).forEach((r) => r.unmount())); });
+
 function render(node) {
   const container = document.createElement("div");
-  act(() => createRoot(container).render(node));
+  const root = createRoot(container);
+  roots.push(root);
+  act(() => root.render(node));
   return container;
 }
 

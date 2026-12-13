@@ -1,6 +1,6 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 
 vi.mock("../api.js", () => ({ proxyFetch: vi.fn(), apiErrorText: () => "Daglig grense er nådd." }));
 
@@ -10,10 +10,17 @@ const { default: AiFeedback } = await import("./AiFeedback.jsx");
 globalThis.React = React;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
+// Roots are unmounted after each test so React never commits once the test
+// environment is gone (slow CI runs otherwise throw "window is not defined").
+const roots = [];
+afterEach(() => { act(() => roots.splice(0).forEach((r) => r.unmount())); });
+
 async function ask(response) {
   proxyFetch.mockReturnValueOnce(response);
   const container = document.createElement("div");
-  act(() => createRoot(container).render(<AiFeedback isOnline resetKey="a" buildPrompt={() => "p"} />));
+  const root = createRoot(container);
+  roots.push(root);
+  act(() => root.render(<AiFeedback isOnline resetKey="a" buildPrompt={() => "p"} />));
   await act(async () => { container.querySelector("button").click(); });
   return container;
 }

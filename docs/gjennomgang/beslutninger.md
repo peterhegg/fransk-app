@@ -55,6 +55,6 @@ Rett/feil = grønn/rød + ikon. Telling = tynn fremdriftslinje. Effekter = anima
 
 ## Testdata
 Peters egen ordbank og grammatikkbank ligger som eksempel lokalt i `.claude/testdata/` (ikke i git, ikke del eller last opp noe sted):
-- `peters-ordbank-277.txt`: 277 lagrede ord med poeng (`pts`), mål (`goal`) og kategori (`cat`). 235 vanlige + 42 Tour de France. 67 ord på 0–4 poeng, 117 på 20+. 26 ord ligger i «Andre ord», flere av dem Tour de France-ord som `attaquer`, `bidon`, `casque`.
-- `peters-ordbank-eksempel.txt`: Grammatikkbank (53 ord) og appens statiske ordlister (CORE, EVERYDAY, TDF, SENSES, FOOD, BODY, FAMILY, TRAVEL, CORE2, GEO).
+- `peters-ordbank-2026-12-13.txt`: Peters lagrede ord (394) med poeng (`pts`), mål (`goal`) og kategori (`cat`), eksportert 2026-12-13. Erstatter den gamle filen med 277 ord.
+- `peters-grammatikkbank-2026-12-13.txt`: Grammatikkbanken (53 ord). `peters-app-vokabular-2026-12-13.txt`: appens egne ordlister. Alle tre er fransk; det finnes ingen tysk ordbank. Mappen `rettet/` har rettede kopier.
 Bruk dem til å teste med realistisk data (import via appens egen tekstimport, nivåer, tomme/halvfulle lister, kategorier, mange ord). Ikke commit dem.
