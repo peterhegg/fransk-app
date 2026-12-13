@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { motionAllowed } from "./frame/effects.js";
 import { ORDMESTER_GOALS } from "../content.js";
 import { loadOrdmesterGoals, loadMasteryLog, touchMasteryCount, todayStr, dateStr } from "../utils.jsx";
 
@@ -52,11 +53,11 @@ function MasteryGraph({ masteredCount }) {
   }));
 
   // SVG dimensions
-  const W = 280, H = 56, PAD = 8;
+  const W = 280, H = 84, PAD = 8, TOP = 22;
   const plotW = W - PAD * 2;
-  const plotH = H - 6; // leave 6px at top for labels
+  const plotH = H - TOP - 4; // room above the plot for the count labels
   const xOf = (i) => PAD + (i / 6) * plotW;
-  const yOf = (frac) => 2 + frac * plotH;
+  const yOf = (frac) => TOP + frac * plotH;
 
   const points = daysWithFrac.map((d, i) => d.yFrac !== null ? { x: xOf(i), y: yOf(d.yFrac) } : null);
 
@@ -116,22 +117,22 @@ function MasteryGraph({ masteredCount }) {
 
   return (
     <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--border)" }}>
-      <div style={{ fontSize: 10, color: "var(--text-subtle)", letterSpacing: 1, textTransform: "uppercase", marginBottom: 6 }}>
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", lineHeight: 1.4, marginBottom: 6 }}>
         Fremgang siste 7 dager
       </div>
       <div style={{ display: "flex", gap: 6, alignItems: "flex-start" }}>
         {/* Y-axis labels */}
-        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: H + 14, paddingBottom: 14, flexShrink: 0, width: 22 }}>
-          <div style={{ fontSize: 8, color: "var(--text-subtle)", textAlign: "right", lineHeight: 1 }}>{yMax}</div>
-          <div style={{ fontSize: 8, color: "rgba(230,211,168,0.7)", textAlign: "right", lineHeight: 1, fontWeight: 600 }}>{midpoint}</div>
-          <div style={{ fontSize: 8, color: "var(--text-subtle)", textAlign: "right", lineHeight: 1 }}>{yMin}</div>
+        <div style={{ display: "flex", flexDirection: "column", justifyContent: "space-between", height: 68, marginTop: 13, flexShrink: 0, minWidth: 36 }}>
+          <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", textAlign: "right", lineHeight: 1 }}>{yMax}</div>
+          <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", textAlign: "right", lineHeight: 1 }}>{midpoint}</div>
+          <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", textAlign: "right", lineHeight: 1 }}>{yMin}</div>
         </div>
         {/* SVG graph */}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <svg width="100%" viewBox={`0 0 ${W} ${H + 14}`} style={{ display: "block", overflow: "visible" }}>
+          <svg width="100%" viewBox={`0 0 ${W} ${H + 22}`} style={{ display: "block", overflow: "visible" }}>
             {/* Midpoint dashed line */}
             <line x1={PAD} y1={midY} x2={W - PAD} y2={midY}
-              stroke="rgba(230,211,168,0.2)" strokeWidth="1" strokeDasharray="3 3" />
+              stroke="var(--text-subtle)" strokeOpacity="0.5" strokeWidth="1" strokeDasharray="3 3" />
             {/* Area fill */}
             {areaD && (
               <path d={areaD} fill="url(#masteryGrad)" opacity="0.18" />
@@ -147,9 +148,9 @@ function MasteryGraph({ masteredCount }) {
                   fill={day.isToday ? "var(--cream)" : "var(--surface)"}
                   stroke="var(--cream)" strokeWidth={day.isToday ? 0 : 1.5} />
                 {/* Count label above dot */}
-                <text x={xOf(i)} y={yOf(day.yFrac) - 6}
-                  textAnchor="middle" fontSize="7"
-                  fill={day.isToday ? "var(--cream)" : "rgba(230,211,168,0.5)"}
+                <text x={xOf(i)} y={yOf(day.yFrac) - 7}
+                  textAnchor="middle" fontSize="17"
+                  fill={day.isToday ? "var(--cream)" : "var(--text-subtle)"}
                   fontWeight={day.isToday ? "700" : "400"}>
                   {day.count}
                 </text>
@@ -157,8 +158,8 @@ function MasteryGraph({ masteredCount }) {
             ))}
             {/* Day labels */}
             {daysWithFrac.map((day, i) => (
-              <text key={day.date + "l"} x={xOf(i)} y={H + 12}
-                textAnchor="middle" fontSize="7.5"
+              <text key={day.date + "l"} x={xOf(i)} y={H + 18}
+                textAnchor="middle" fontSize="17"
                 fill={day.isToday ? "var(--cream)" : "var(--text-subtle)"}
                 fontWeight={day.isToday ? "700" : "400"}>
                 {day.label}
@@ -194,7 +195,7 @@ export default function OrdmesterTeller({ masteredCount, onEdit }) {
   useEffect(() => {
     let frame;
     const target = masteredCount;
-    let current = 0;
+    let current = motionAllowed() ? 0 : target;
     const step = () => {
       current = Math.min(current + Math.max(1, Math.ceil((target - current) / 12)), target);
       setDisplayed(current);
@@ -214,12 +215,12 @@ export default function OrdmesterTeller({ masteredCount, onEdit }) {
   return (
     <div style={{ textAlign: "center", width: "100%" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
-        <div style={{ fontSize: 11, letterSpacing: 2, color: "var(--text-subtle)", textTransform: "uppercase", fontWeight: 500 }}>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontWeight: 500, lineHeight: 1.4, textAlign: "left" }}>
           Ordmestertelleren
         </div>
         {onEdit && (
           <button onClick={onEdit}
-            style={{ background: "transparent", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream)", fontSize: 11, fontWeight: 500, padding: "4px 12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
+            style={{ background: "transparent", border: "1px solid var(--cream)", borderRadius: 8, color: "var(--cream)", fontSize: "var(--ex-small-size)", fontWeight: 500, padding: "4px 12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
             Tilpass
           </button>
         )}
@@ -229,12 +230,12 @@ export default function OrdmesterTeller({ masteredCount, onEdit }) {
         <span style={{ fontSize: 32, fontWeight: 600, color: "var(--cream)", lineHeight: 1 }}>
           {displayed}
         </span>
-        <span style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1, textTransform: "uppercase" }}>
+        <span style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>
           mestrede
         </span>
       </div>
 
-      <div style={{ position: "relative", height: 6, background: "rgba(230,211,168,0.1)", borderRadius: 99, overflow: "hidden", marginBottom: 8 }}>
+      <div style={{ position: "relative", height: 6, background: "var(--track)", borderRadius: 99, overflow: "hidden", marginBottom: 8 }}>
         <div style={{
           position: "absolute", left: 0, top: 0, height: "100%",
           width: `${barWidth}%`,
@@ -246,13 +247,13 @@ export default function OrdmesterTeller({ masteredCount, onEdit }) {
       </div>
 
       {!allDone ? (
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--text-subtle)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "4px 12px", fontSize: "var(--ex-small-size)", lineHeight: 1.4, color: "var(--text-subtle)" }}>
           <span>{progressInSegment} / {segmentSize}</span>
-          <span style={{ color: "var(--cream-deep)", opacity: 0.8 }}>Mål: {goal.target} — {goal.reward}</span>
+          <span style={{ color: "var(--cream-deep)" }}>Mål: {goal.target} — {goal.reward}</span>
         </div>
       ) : (
-        <div style={{ fontSize: 12, color: "var(--cream)", letterSpacing: 2, textTransform: "uppercase" }}>
-          ✦ Alle mål nådd — Bon voyage! ✦
+        <div style={{ fontSize: "var(--ex-body-size)", color: "var(--cream)", lineHeight: 1.4 }}>
+          Alle mål er nådd!
         </div>
       )}
 
@@ -265,8 +266,8 @@ export default function OrdmesterTeller({ masteredCount, onEdit }) {
               style={{
                 width: active ? 8 : 6, height: active ? 8 : 6,
                 borderRadius: "50%",
-                background: done ? "var(--cream)" : active ? "rgba(230,211,168,0.35)" : "rgba(230,211,168,0.1)",
-                border: active ? "1px solid var(--cream)" : "none",
+                background: done ? "var(--cream)" : active ? "var(--track)" : "transparent",
+                border: done ? "none" : `1px solid ${active ? "var(--cream)" : "var(--text-subtle)"}`,
                 transition: "all 0.4s",
               }} />
           );

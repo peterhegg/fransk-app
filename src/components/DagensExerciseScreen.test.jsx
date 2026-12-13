@@ -56,7 +56,7 @@ describe("Dagens gloser, test phases", () => {
   it("says which part and direction, without language names hard coded", () => {
     render({ phase: 2, card: { ...words[0], reverse: true } });
     expect(container.textContent).toContain("Oversett til fransk.");
-    expect(container.textContent).toContain("Del 2 av 2 — til fransk");
+    expect(container.textContent).toContain("Del 2 av 2");
     expect(container.textContent).toContain("katten");
     expect(container.textContent).not.toContain("le chat");
   });

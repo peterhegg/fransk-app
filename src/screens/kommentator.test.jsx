@@ -77,6 +77,10 @@ describe("Du er kommentatoren", () => {
     expect(feedback()).toBe("wrong");
     expect(container.textContent).toContain(template.answer);
     expect(button("Neste")).toBeTruthy();
+    spoken = [];
+    for (const speaker of buttons("[data-feedback]")) await click(speaker);
+    expect(spoken).toHaveLength(2); // the learner's line and the correct line
+    expect(spoken[1]).toBe(template.answer);
   });
 
   it("level 2: a wrong typed word gets one more try", async () => {

@@ -30,7 +30,7 @@ export default function ThemeToggle() {
     <motion.button
       onClick={toggle}
       whileTap={{ scale: 0.9 }}
-      aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={theme === "dark" ? "Bytt til lys modus" : "Bytt til mørk modus"}
       style={{
         background: "var(--accent-bg)",
         border: "1px solid var(--border)",

@@ -1,16 +1,21 @@
 import { useState, useCallback, useRef } from "react";
 import { useVoiceRecognition } from "./useVoiceRecognition.jsx";
 import { useSpeechSynthesis } from "./useSpeechSynthesis.jsx";
-import { PROXY_URL, APP_TOKEN } from "../constants.js";
+import { proxyFetch, apiErrorText, SERVICE_UNREACHABLE_MSG } from "../api.js";
+import { micErrorText } from "./useVoiceRecognition.jsx";
+import { PROXY_URL } from "../constants.js";
 import { logVoiceSession } from "../utils.jsx";
 import { langCode } from "../content.js";
 
-const VOICE_URL = PROXY_URL ? `${PROXY_URL.replace(/\/$/, "")}/voice` : "/voice";
+// The proxy URL may or may not end with a slash.
+const VOICE_PATH = PROXY_URL?.endsWith("/") ? "voice" : "/voice";
+const NO_REPLY_MSG = "Fikk ikke svar. Prøv igjen.";
 
 export function useConversation() {
   const [history, setHistory] = useState([]);
   const [status, setStatus] = useState("idle"); // "idle" | "listening" | "thinking" | "speaking" | "error"
   const [currentCorrection, setCurrentCorrection] = useState(null);
+  const [errorMessage, setErrorMessage] = useState(""); // stays until the next try
   const [estimatedLevel] = useState("A2");
 
   const historyRef = useRef([]);
@@ -24,36 +29,27 @@ export function useConversation() {
     setHistory([...historyRef.current]);
   };
 
+  const fail = useCallback((message) => {
+    setErrorMessage(message);
+    setStatus("error");
+    setTimeout(() => setStatus(s => (s === "error" ? "idle" : s)), 3000);
+  }, []);
+
   const sendToApi = useCallback(async (userMessage) => {
     setStatus("thinking");
     setCurrentCorrection(null);
     pushMessage({ role: "user", content: userMessage });
 
     try {
-      const res = await fetch(VOICE_URL, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-App-Token": APP_TOKEN,
-        },
-        body: JSON.stringify({
-          history: historyRef.current.slice(-20),
-          userMessage,
-          language: langCode,
-        }),
-      });
+      const res = await proxyFetch({
+        history: historyRef.current.slice(-20),
+        userMessage,
+        language: langCode,
+      }, { path: VOICE_PATH });
 
-      if (!res.ok) {
-        setStatus("error");
-        setTimeout(() => setStatus("idle"), 3000);
-        return;
-      }
-      const data = await res.json();
-      if (!data.reply) {
-        setStatus("error");
-        setTimeout(() => setStatus("idle"), 3000);
-        return;
-      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { fail(apiErrorText(data, res.status)); return; }
+      if (!data.reply) { fail(NO_REPLY_MSG); return; }
 
       pushMessage({ role: "assistant", content: data.reply });
       pendingCorrectionRef.current = data.correction || null;
@@ -69,25 +65,28 @@ export function useConversation() {
         },
       });
     } catch {
-      setStatus("error");
-      setTimeout(() => setStatus("idle"), 3000);
+      fail(SERVICE_UNREACHABLE_MSG);
     }
-  }, [speak]);
+  }, [speak, fail]);
 
   const startListening = useCallback(() => {
     if (isSpeaking) stopSpeaking();
     setCurrentCorrection(null);
+    setErrorMessage("");
     setStatus("listening");
     startRec((transcript, meta) => {
       if (!transcript.trim()) {
         // Nothing usable heard — don't send an empty turn to the API.
-        setStatus(meta?.error && meta.error !== "no-speech" ? "error" : "idle");
-        if (meta?.error && meta.error !== "no-speech") setTimeout(() => setStatus("idle"), 3000);
+        if (meta?.error && meta.error !== "no-speech") fail(micErrorText(meta.error));
+        else {
+          setErrorMessage(micErrorText(meta?.error));
+          setStatus("idle");
+        }
         return;
       }
       sendToApi(transcript);
     });
-  }, [isSpeaking, stopSpeaking, startRec, sendToApi]);
+  }, [isSpeaking, stopSpeaking, startRec, sendToApi, fail]);
 
   const stopListening = useCallback(() => {
     stopRec();
@@ -114,6 +113,7 @@ export function useConversation() {
     setHistory([]);
     setStatus("idle");
     setCurrentCorrection(null);
+    setErrorMessage("");
     pendingCorrectionRef.current = null;
   }, [stopSpeaking]);
 
@@ -121,6 +121,7 @@ export function useConversation() {
     history,
     status,
     currentCorrection,
+    errorMessage,
     estimatedLevel,
     startListening,
     stopListening,

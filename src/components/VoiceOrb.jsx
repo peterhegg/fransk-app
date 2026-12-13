@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { motionAllowed } from "./frame/effects.js";
 
 const MicIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white"
@@ -10,7 +11,7 @@ const MicIcon = () => (
   </svg>
 );
 
-const WaveformBars = () => {
+const WaveformBars = ({ moving }) => {
   const bars = [
     { height: 12, delay: 0.00 },
     { height: 22, delay: 0.10 },
@@ -24,8 +25,8 @@ const WaveformBars = () => {
         <motion.div
           key={i}
           style={{ width: 3, height: b.height, borderRadius: 2, background: "white", originY: 0.5 }}
-          animate={{ scaleY: [0.3, 1, 0.3] }}
-          transition={{ repeat: Infinity, duration: 0.65, delay: b.delay, ease: "easeInOut" }}
+          animate={moving ? { scaleY: [0.3, 1, 0.3] } : { scaleY: 1 }}
+          transition={moving ? { repeat: Infinity, duration: 0.65, delay: b.delay, ease: "easeInOut" } : { duration: 0 }}
         />
       ))}
     </div>
@@ -33,9 +34,10 @@ const WaveformBars = () => {
 };
 
 const orbAnimations = {
+  // No pulse at rest: constant movement steals attention from the text.
   idle: {
-    animate: { scale: [1, 1.045, 1] },
-    transition: { repeat: Infinity, duration: 2.8, ease: "easeInOut" },
+    animate: { scale: 1 },
+    transition: { duration: 0.2 },
   },
   listening: {
     animate: { scale: 1.06 },
@@ -71,8 +73,9 @@ const labels = {
   error:     "Noe gikk galt — prøv igjen",
 };
 
-export default function VoiceOrb({ status, onClick, disabled }) {
-  const anim = orbAnimations[status] || orbAnimations.idle;
+export default function VoiceOrb({ status, onClick, disabled, errorText }) {
+  const moving = motionAllowed();
+  const anim = moving ? orbAnimations[status] || orbAnimations.idle : orbAnimations.idle;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
@@ -114,25 +117,28 @@ export default function VoiceOrb({ status, onClick, disabled }) {
             opacity: disabled ? 0.5 : 1,
           }}
         >
-          {status === "speaking" ? <WaveformBars /> : <MicIcon />}
+          {status === "speaking" ? <WaveformBars moving={moving} /> : <MicIcon />}
         </motion.button>
       </div>
 
       <motion.div
         key={status}
+        role={errorText ? "alert" : undefined}
         initial={{ opacity: 0, y: 4 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.18 }}
         style={{
-          fontSize: "var(--font-size-sm)",
-          color: "var(--text-subtle)",
+          fontSize: "var(--ex-small-size)",
+          color: errorText ? "var(--text)" : "var(--text-subtle)",
           fontFamily: "var(--font-body)",
-          minHeight: 18,
+          lineHeight: 1.45,
+          minHeight: 22,
+          maxWidth: 320,
+          padding: "0 16px",
           textAlign: "center",
-          letterSpacing: 0.2,
         }}
       >
-        {labels[status] || ""}
+        {errorText || labels[status] || ""}
       </motion.div>
     </div>
   );

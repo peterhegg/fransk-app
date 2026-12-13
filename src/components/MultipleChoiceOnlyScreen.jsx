@@ -14,16 +14,30 @@ import {
 
 
 // The options stay after answering: the right one green, a wrong pick red.
-function AnsweredChoices({ options, selected, correct, lang }) {
+// Target-language options can then be tapped to hear them.
+function AnsweredChoices({ options, selected, correct, lang, speak }) {
   return (
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, width: "100%" }}>
       {options.map((opt, i) => {
         const mark = opt === correct ? "correct" : opt === selected ? "wrong" : null;
-        return (
-          <button key={i} lang={lang} className="ex-option" data-mark={mark || undefined} disabled
-            style={{ cursor: "default", color: "var(--text)", ...(mark && { background: `var(--fb-${mark}-bg)`, borderColor: `var(--fb-${mark}-border)`, fontWeight: 600 }) }}>
+        const style = { cursor: "default", color: "var(--text)", ...(mark && { background: `var(--fb-${mark}-bg)`, borderColor: `var(--fb-${mark}-border)`, fontWeight: 600 }) };
+        const content = (
+          <>
             {mark && <span style={{ color: `var(--fb-${mark})`, marginRight: 6, display: "inline-flex", verticalAlign: "middle" }}><FeedbackIcon kind={mark} /></span>}
             {opt}
+          </>
+        );
+        if (lang === langCode) return (
+          <div key={i} className="ex-option" data-mark={mark || undefined} style={{ ...style, display: "flex", padding: 0 }}>
+            <SpeakableWord text={opt} speak={speak}
+              style={{ width: "100%", justifyContent: "center", textAlign: "center", padding: "14px 8px", overflowWrap: "anywhere" }}>
+              {content}
+            </SpeakableWord>
+          </div>
+        );
+        return (
+          <button key={i} lang={lang} className="ex-option" data-mark={mark || undefined} disabled style={style}>
+            {content}
           </button>
         );
       })}
@@ -173,7 +187,7 @@ export default function MultipleChoiceOnlyScreen({
         </>
       ) : (
         <>
-          <AnsweredChoices options={options} selected={selected} lang={isReverse ? langCode : "no"}
+          <AnsweredChoices options={options} selected={selected} lang={isReverse ? langCode : "no"} speak={speak}
             correct={(isReverse ? card.fr : card.no).split(/\s*\/\s*/)[0].trim()} />
           {result === "correct" ? (
             <FeedbackBox kind="correct" effectKey={effectKey}>
@@ -182,7 +196,7 @@ export default function MultipleChoiceOnlyScreen({
             </FeedbackBox>
           ) : (
             <FeedbackBox kind="wrong" effectKey={effectKey}>
-              <AnswerLine label={FEEDBACK_TEXT.yourAnswer}>{selected}</AnswerLine>
+              <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={isReverse ? langCode : "no"} speak>{selected}</AnswerLine>
               <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong lang={isReverse ? langCode : "no"}>{isReverse ? card.fr : card.no}</AnswerLine>
               <Phonetic>{card.phonetic}</Phonetic>
               {isReverse && speakButtons}

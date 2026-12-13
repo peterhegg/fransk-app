@@ -1,6 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from "react";
 import { GameHeader, PromptLabel, GhostButton, Card } from "../components/GameUI.jsx";
 import PronunciationFallback from "../components/PronunciationFallback.jsx";
+import SpeakableWord from "../components/frame/SpeakableWord.jsx";
 import { recordingSupported } from "../pronunciation/support.js";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
 import { QUESTIONS, QUESTION_GROUPS } from "./questions.js";
@@ -17,7 +18,7 @@ const chip = (ready, score) => ready
     ? { label: `${score}`, color: "var(--text)", bg: "var(--surface)", border: "var(--border)" }
     : { label: "Ny", color: "var(--text-subtle)", bg: "var(--surface)", border: "var(--border)" };
 
-const smallBtn = { minHeight: 48, padding: "0 16px", borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, cursor: "pointer" };
+const smallBtn = { minHeight: 48, padding: "0 16px", borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--bg)", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", cursor: "pointer" };
 
 export default function QuestionPractice({ onBack, onComplete, autoStart = false }) {
   const [progress, setProgress] = useState(loadPracticeProgress);
@@ -46,7 +47,7 @@ export default function QuestionPractice({ onBack, onComplete, autoStart = false
             <div aria-hidden="true" style={{ height: 8, borderRadius: 4, background: "var(--border)", margin: "12px 0 8px", overflow: "hidden" }}>
               <div style={{ width: `${stats.percent}%`, height: "100%", background: "var(--color-success)" }} />
             </div>
-            <div style={{ fontSize: 14, color: "var(--text-subtle)", lineHeight: 1.5 }}>Klar = {READY_STREAK} forsøk på {READY_SCORE} eller mer</div>
+            <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", lineHeight: 1.5 }}>Klar = {READY_STREAK} forsøk på {READY_SCORE} eller mer</div>
             {nextQuestionToPractice(QUESTIONS, progress) && (
               <button onClick={() => open(nextQuestionToPractice(QUESTIONS, progress).id)} className="press" style={{ ...smallBtn, marginTop: 12, minHeight: 56, width: "100%", background: "var(--cream)", color: "var(--bg)", border: "none", fontWeight: 700, fontSize: 17 }}>
                 {stats.practised ? "Neste spørsmål" : "Start"}
@@ -60,10 +61,13 @@ export default function QuestionPractice({ onBack, onComplete, autoStart = false
                 const e = progress[q.id];
                 const c = chip(isQuestionReady(e), e?.last);
                 return (
-                  <button key={q.id} onClick={() => open(q.id)} className="press" style={{ display: "flex", alignItems: "center", gap: 12, textAlign: "left", minHeight: 64, padding: "12px 14px", borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontFamily: "var(--font-body)", cursor: "pointer" }}>
+                  <div key={q.id} style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <button onClick={() => open(q.id)} className="press" style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 12, textAlign: "left", minHeight: 64, padding: "12px 14px", borderRadius: 14, border: "1.5px solid var(--border)", background: "var(--surface)", color: "var(--text)", fontFamily: "var(--font-body)", cursor: "pointer" }}>
                     <span lang="fr" style={{ flex: 1, fontSize: 17, lineHeight: 1.4 }}>{q.fr}</span>
-                    <span style={{ flexShrink: 0, minWidth: 56, textAlign: "center", fontSize: 14, fontWeight: 700, padding: "6px 8px", borderRadius: 10, background: c.bg, border: `1.5px solid ${c.border}`, color: c.color }}>{c.label}</span>
+                    <span style={{ flexShrink: 0, minWidth: 56, textAlign: "center", fontSize: "var(--ex-small-size)", fontWeight: 700, padding: "6px 8px", borderRadius: 10, background: c.bg, border: `1.5px solid ${c.border}`, color: c.color }}>{c.label}</span>
                   </button>
+                  <SpeakableWord text={q.fr} lang="fr" iconSize={22} style={{ justifyContent: "center", gap: 0, flexShrink: 0 }}>{""}</SpeakableWord>
+                  </div>
                 );
               })}
             </div>
@@ -99,7 +103,7 @@ export default function QuestionPractice({ onBack, onComplete, autoStart = false
         <PromptLabel>{QUESTION_GROUPS.find(g => g.id === q.group)?.label}</PromptLabel>
         <Card feature style={{ width: "100%", maxWidth: 360, boxSizing: "border-box", textAlign: "center" }}>
           <div lang="fr" style={{ fontFamily: "var(--font-display)", fontSize: 25, lineHeight: 1.35 }}>{q.fr}</div>
-          <div style={{ fontSize: 16, color: "var(--text-subtle)", marginTop: 10, fontStyle: "italic", lineHeight: 1.5 }}>{q.phon}</div>
+          <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text-subtle)", marginTop: 10, lineHeight: 1.5 }}>{q.phon}</div>
           {showNo && <div style={{ fontSize: 16, marginTop: 10, lineHeight: 1.5 }}>{q.no}</div>}
           <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 14, flexWrap: "wrap" }}>
             <button onClick={() => ttsSpeak(q.fr, { rate: 0.85 })} style={smallBtn}>🔊 Lytt</button>
@@ -108,7 +112,7 @@ export default function QuestionPractice({ onBack, onComplete, autoStart = false
           </div>
         </Card>
 
-        <div style={{ fontSize: 15, textAlign: "center", color: "var(--text-subtle)", lineHeight: 1.5 }} role="status">
+        <div style={{ fontSize: "var(--ex-body-size)", textAlign: "center", color: "var(--text-subtle)", lineHeight: 1.5 }} role="status">
           {isQuestionReady(entry)
             ? "✓ Klar. Du kan øve mer når du vil."
             : left === READY_STREAK ? `Klar etter ${READY_STREAK} forsøk på ${READY_SCORE} eller mer.` : `Ett forsøk til på ${READY_SCORE}+, så er den klar.`}
@@ -123,7 +127,7 @@ export default function QuestionPractice({ onBack, onComplete, autoStart = false
         ) : (
           <>
             <PronunciationFallback reason={coachDown} onRetry={() => setCoachDown(null)} />
-            <div style={{ fontSize: 14, color: "var(--text-subtle)", textAlign: "center", maxWidth: 320 }}>Uten uttalescore kan ikke spørsmålet markeres som klart.</div>
+            <div style={{ fontSize: "var(--ex-small-size)", lineHeight: 1.4, color: "var(--text-subtle)", textAlign: "center", maxWidth: 320 }}>Uten uttalescore kan ikke spørsmålet markeres som klart.</div>
           </>
         )}
         {outcome && (

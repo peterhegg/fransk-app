@@ -13,7 +13,7 @@ import {
 import { MIN_WORDS, eligibleTemplates, pickRound, buildTiles, matchOrder, checkTypedWord } from "./commentatorLogic.js";
 import "../styles/skrive.css";
 
-const TILE_SIZE = { minWidth: 44, minHeight: 44, fontSize: "var(--ex-body-size)" };
+const TILE_SIZE = { minWidth: 44, minHeight: 44, fontSize: "var(--ex-body-size)", lineHeight: 1.4 };
 const LEVELS = [
   { level: 1, title: "Nivå 1", sub: "Trykk ordbrikkene i riktig rekkefølge." },
   { level: 2, title: "Nivå 2", sub: "Skriv ett ord selv." },
@@ -154,6 +154,10 @@ export default function KommentatorScreen({ words, grammarWords, onBack, speak, 
   const primary = finished
     ? { label: idx + 1 >= total ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next, enter: true }
     : { label: BUTTON_TEXT.check, onClick: check, disabled: !ready };
+  // A line with a misspelled typed word stays silent.
+  const yours = (built) => (level === 1 || card.outcome.word === "correct"
+    ? <SpeakableWord text={built} speak={speak} rate={0.8}>{built}</SpeakableWord>
+    : built);
   const chipText = (tile) => (tile.gap
     ? textOf(tile) || <span lang="no" style={{ fontStyle: "italic" }}>✏️ ditt ord</span>
     : tile.word);
@@ -185,7 +189,7 @@ export default function KommentatorScreen({ words, grammarWords, onBack, speak, 
             borderRadius: "var(--radius-card)", padding: "8px 10px", display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center",
           }}>
             {placedTiles.length === 0 && !finished && (
-              <span lang="no" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontStyle: "italic" }}>Trykk ord nedenfor…</span>
+              <span lang="no" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Trykk ord nedenfor…</span>
             )}
             {placedTiles.map(tile => (
               <Chip key={tile.id} tone={zoneTone} style={TILE_SIZE}
@@ -205,7 +209,7 @@ export default function KommentatorScreen({ words, grammarWords, onBack, speak, 
             <FeedbackBox kind={result} title={result === "correct" && retry.usedRetry ? FEEDBACK_TEXT.correctOnRetry : undefined}
               effectKey={`${game.run}|${idx}|done`}>
               {result === "wrong" && card.outcome && (
-                <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{card.outcome.built}</AnswerLine>
+                <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{yours(card.outcome.built)}</AnswerLine>
               )}
               <AnswerLine label={result === "correct" ? "" : FEEDBACK_TEXT.correctAnswer} strong>
                 <SpeakableWord text={correctSentence} speak={speak} rate={0.8}>{correctSentence}</SpeakableWord>

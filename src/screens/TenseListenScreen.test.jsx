@@ -59,6 +59,8 @@ describe("Før, nå eller senere?", () => {
     expect(container.textContent).not.toContain("BAD");
     expect(log().grammar).toBe(1);
     expect(button("Før")).toBeFalsy();
+    const verb = words.find(w => container.querySelector(`[aria-label="Hør: ${w.fr}"]`));
+    expect(verb, "verb can be tapped").toBeTruthy();
   });
 
   it("brings a wrong card back once, with no word points or retry", () => {

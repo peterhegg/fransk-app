@@ -16,11 +16,11 @@ export default function PronunciationFallback({ reason, onRetry }) {
   return (
     <div role="status" style={{ background: "rgba(198,152,56,0.14)", border: "1.5px solid rgba(198,152,56,0.55)", borderRadius: 14, padding: "12px 16px", textAlign: "center", width: "100%", maxWidth: 360, boxSizing: "border-box" }}>
       <div style={{ fontSize: 16, fontWeight: 700, color: "var(--text)" }}>⚠ Ikke uttalescore</div>
-      <div style={{ fontSize: 14, color: "var(--text-subtle)", lineHeight: 1.5, marginTop: 4 }}>
-        {REASONS[reason] || "Uttalemåleren er ikke tilgjengelig."} Appen sjekker bare om nettleseren forstår ordene, ikke hvor god uttalen er.
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", lineHeight: 1.5, marginTop: 4 }}>
+        {REASONS[reason] || "Uttalemåleren er ikke tilgjengelig."} Appen sjekker bare om ordene blir forstått.
       </div>
       {reason !== "unsupported" && reason !== "mic-blocked" && (
-        <button onClick={onRetry} style={{ marginTop: 10, minHeight: 48, padding: "0 18px", borderRadius: 12, background: "var(--bg)", color: "var(--text)", border: "1.5px solid var(--border)", fontFamily: "var(--font-body)", fontSize: 15, cursor: "pointer" }}>
+        <button onClick={onRetry} style={{ marginTop: 10, minHeight: 48, padding: "0 18px", borderRadius: 12, background: "var(--bg)", color: "var(--text)", border: "1.5px solid var(--border)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", cursor: "pointer" }}>
           Prøv uttalescore igjen
         </button>
       )}

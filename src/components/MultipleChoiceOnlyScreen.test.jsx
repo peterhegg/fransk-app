@@ -27,7 +27,7 @@ beforeEach(() => {
 });
 afterEach(() => { act(() => root.unmount()); container.remove(); });
 
-const options = () => [...container.querySelectorAll("button.ex-option")];
+const options = () => [...container.querySelectorAll(".ex-option")];
 const prompt = () => bank.find(w => container.textContent.includes(w.fr) && !options().some(o => o.textContent === w.fr))
   ?? bank.find(w => container.textContent.includes(w.no));
 const answer = pick => {
@@ -54,6 +54,22 @@ describe("MultipleChoiceOnlyScreen", () => {
     const { right } = answer("right");
     expect(marked("correct")).toEqual([right]);
     expect(marked("wrong")).toEqual([]);
+  });
+
+  it("lets target-language options be heard only after answering", () => {
+    for (let i = 0; i < 8; i++) {
+      expect(container.querySelectorAll('.ex-option[aria-label^="Hør:"], .ex-option [aria-label^="Hør:"]')).toHaveLength(0);
+      const { reverse, chosen } = answer("wrong");
+      const heard = container.querySelectorAll('.ex-option [aria-label^="Hør:"]');
+      expect(heard).toHaveLength(reverse ? 4 : 0);
+      if (reverse) {
+        act(() => { container.querySelector(`.ex-option [aria-label="Hør: ${chosen}"]`).click(); });
+        expect(speak).toHaveBeenCalledWith(chosen, 0.85);
+        return;
+      }
+      act(() => { [...container.querySelectorAll("button")].find(b => b.textContent === "Neste").click(); });
+    }
+    throw new Error("no reverse card");
   });
 
   it("has a speak button after a wrong answer in both directions", () => {

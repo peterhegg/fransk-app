@@ -59,13 +59,13 @@ export default function WeakSoundsPanel({ onClose, screen, showWords, onNav }) {
                   </button>
                   {isOpen && (
                     <div style={{ paddingBottom: 6 }}>
-                      <div style={{ fontSize: 15, lineHeight: 1.6, margin: "4px 0 10px" }}>{info.tip}</div>
+                      <div style={{ fontSize: "var(--ex-body-size)", lineHeight: 1.6, margin: "4px 0 10px" }}>{info.tip}</div>
                       {info.drill.map(([fr, no]) => (
                         <div key={fr} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 56, borderTop: "1px solid var(--border)" }}>
                           <button onClick={() => ttsSpeak(fr, { rate: 0.7 })} aria-label={`Hør ${fr}`} style={{ width: 48, height: 48, borderRadius: 12, background: "var(--bg)", border: "1.5px solid var(--border)", cursor: "pointer", fontSize: 18 }}>🔊</button>
                           <div style={{ flex: 1 }}>
                             <div style={{ fontSize: 18 }}>{fr}</div>
-                            <div style={{ fontSize: 13, color: "var(--text-subtle)" }}>{no}</div>
+                            <div style={{ fontSize: "var(--ex-small-size)", lineHeight: 1.4, color: "var(--text-subtle)" }}>{no}</div>
                           </div>
                           {coachAvailable && (
                             <button onClick={() => setPractice(fr.replace(/\s*\/\s*/g, ", "))} style={{ minHeight: 48, padding: "0 16px", borderRadius: 12, background: "var(--cream)", color: "var(--bg)", border: "none", fontWeight: 600, fontSize: 15, cursor: "pointer", fontFamily: "var(--font-body)" }}>🎙 Øv</button>
@@ -82,7 +82,7 @@ export default function WeakSoundsPanel({ onClose, screen, showWords, onNav }) {
                 <div style={{ fontWeight: 600, marginBottom: 6 }}>Ord som sliter</div>
                 {words.map(w => (
                   <button key={w.word} onClick={() => ttsSpeak(w.word, { rate: 0.7 })} style={row}>
-                    <span>🔊</span><span style={{ flex: 1 }}>{w.word}</span><span style={{ color: LEVEL_UI[levelOf(w.avg)].color, fontWeight: 700 }}>{w.avg}</span>
+                    <span>🔊</span><span style={{ flex: 1 }}>{w.word}</span><span style={{ color: LEVEL_UI[levelOf(w.avg)].color, fontWeight: 700 }}><span role="img" aria-label={LEVEL_UI[levelOf(w.avg)].label}>{LEVEL_UI[levelOf(w.avg)].icon}</span> {w.avg}</span>
                   </button>
                 ))}
               </div>

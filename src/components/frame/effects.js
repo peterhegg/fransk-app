@@ -24,6 +24,18 @@ const TONES = {
   retry: [{ f: 300, t: 0 }, { f: 240, t: 0.12 }],
 };
 
+// Moving things (confetti, pulses, bounces) need both: the animation switch on
+// and no "reduce motion" setting on the phone.
+export function motionAllowed(profile) {
+  if (!effectPrefs(profile).animation) return false;
+  return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+}
+
+// Lets the stylesheet stop CSS animations when the switch is off.
+export function applyEffectsMode(profile) {
+  document.documentElement.setAttribute("data-fx", effectPrefs(profile).animation ? "on" : "off");
+}
+
 export function canVibrate() {
   return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
 }

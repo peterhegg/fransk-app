@@ -48,7 +48,7 @@ export default function ConversationBubble({ message, canReplay }) {
       }} lang={langCode}>
         {message.content}
       </div>
-      {!isUser && <ReplayButton text={message.content} label="Hør svaret igjen" disabled={!canReplay} />}
+      <ReplayButton text={message.content} label={isUser ? "Hør det du sa" : "Hør svaret igjen"} disabled={!canReplay} />
     </motion.div>
   );
 }

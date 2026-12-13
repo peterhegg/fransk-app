@@ -27,6 +27,13 @@ describe("checkSentenceAnswer word order", () => {
   });
 });
 
+describe("checkSentenceAnswer explanation", () => {
+  it("shows missing and extra words as written, with accents and apostrophes", () => {
+    expect(check("bonjour", "J'ai à l'école.").explanation).toBe("Mangler: «J'ai à l'école» · Ekstra ord: «bonjour»");
+    expect(check("Über Bär", "Ich bin hier.").explanation).toContain("Ekstra ord: «Über Bär»");
+  });
+});
+
 describe("checkAgainstKeys", () => {
   const keys = ["Heute gehe ich nach Hause.", "Ich gehe heute nach Hause."];
 

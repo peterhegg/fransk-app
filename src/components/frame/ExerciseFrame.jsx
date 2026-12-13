@@ -11,14 +11,14 @@ import { BUTTON_TEXT } from "./instructions.js";
 export function FrameTopBar({ title, icon, onBack, right, backLabel = BUTTON_TEXT.back }) {
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "10px 12px", paddingTop: "max(10px, env(safe-area-inset-top, 0px))", borderBottom: "1px solid var(--border)", background: "var(--surface)", flexShrink: 0 }}>
-      <button onClick={onBack} className="ex-btn" style={{ minWidth: 64, minHeight: 44, padding: "0 8px", background: "none", border: "none", color: "var(--text-subtle)", fontSize: "var(--ex-small-size)", fontFamily: "var(--font-body)", cursor: "pointer", textAlign: "left", whiteSpace: "nowrap" }}>
+      <button onClick={onBack} className="ex-btn" style={{ flexShrink: 0, minWidth: 64, minHeight: 44, padding: "0 4px", background: "none", border: "none", color: "var(--text-subtle)", fontSize: "var(--ex-small-size)", fontFamily: "var(--font-body)", cursor: "pointer", textAlign: "left", whiteSpace: "nowrap" }}>
         ← {backLabel}
       </button>
-      <h1 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8, minWidth: 0, fontSize: "var(--ex-instruction-size)", fontWeight: 600, color: "var(--text)", fontFamily: "var(--font-body)" }}>
+      <h1 style={{ margin: 0, flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, minWidth: 0, textAlign: "center", lineHeight: 1.4, fontSize: "var(--ex-instruction-size)", fontWeight: 600, color: "var(--text)", fontFamily: "var(--font-body)" }}>
         {icon && <span aria-hidden="true" style={{ color: "var(--cream)", display: "flex" }}>{icon}</span>}
-        <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{title}</span>
+        <span style={{ minWidth: 0, overflowWrap: "anywhere", hyphens: "auto" }} lang="no">{title}</span>
       </h1>
-      <div style={{ minWidth: 64, display: "flex", justifyContent: "flex-end", alignItems: "center" }}>{right}</div>
+      <div style={{ flexShrink: 0, minWidth: 44, display: "flex", justifyContent: "flex-end", alignItems: "center" }}>{right}</div>
     </div>
   );
 }

@@ -3,6 +3,8 @@ import FeedbackIcon from "./FeedbackIcon.jsx";
 import { FEEDBACK_TEXT } from "./instructions.js";
 import { effectPrefs } from "./effects.js";
 import { useFeedbackEffects } from "./useFeedbackEffects.js";
+import SpeakableWord from "./SpeakableWord.jsx";
+import { langCode } from "../../content.js";
 
 const TONE = {
   correct: { fg: "var(--fb-correct)", bg: "var(--fb-correct-bg)", bd: "var(--fb-correct-border)", anim: "fb-anim-correct" },
@@ -34,11 +36,17 @@ export default function FeedbackBox({ kind, title, children, effectKey, silent =
 }
 
 // "Du svarte: …" / "Riktig svar: …" lines used inside a FeedbackBox.
-export function AnswerLine({ label, children, strong = false, lang }) {
+// The target-language correct answer can be tapped to hear it (never played by
+// itself). `speak` turns it on for other lines holding a real word, such as a
+// chosen option; a misspelled typed answer stays silent.
+export function AnswerLine({ label, children, strong = false, lang, speak = strong }) {
+  const speakable = speak && lang === langCode && typeof children === "string" && /\p{L}/u.test(children);
   return (
     <div style={{ fontSize: "var(--ex-body-size)" }}>
       <span style={{ color: "var(--text-subtle)" }}>{label} </span>
-      <span lang={lang} style={{ fontWeight: strong ? 700 : 400 }}>{children}</span>
+      {speakable
+        ? <SpeakableWord text={children} lang={lang} style={{ fontWeight: strong ? 700 : 400 }} />
+        : <span lang={lang} style={{ fontWeight: strong ? 700 : 400 }}>{children}</span>}
     </div>
   );
 }

@@ -16,7 +16,7 @@ import {
 import { MIN_WORDS, eligibleWords, pickRound, buildTiles, isCorrect } from "./soundChunkLogic.js";
 import "../styles/skrive.css";
 
-const TILE_SIZE = { minWidth: 48, minHeight: 48, fontSize: "var(--ex-instruction-size)", fontWeight: 600 };
+const TILE_SIZE = { minWidth: 48, minHeight: 48, fontSize: "var(--ex-instruction-size)", fontWeight: 600, lineHeight: 1.4 };
 const EMPTY_CARD = { placed: [], result: null, gaveUp: false };
 
 const newRound = (eligible, rules, run) => ({
@@ -121,7 +121,7 @@ export default function LydbiterScreen({ words, grammarWords, onBack, speak, scr
       instruction={instruction("soundChunks")}>
       <div className="skrive-fill">
         <PromptCard style={{ padding: "16px 20px", gap: 12 }}>
-          <div data-meaning style={{ fontFamily: "var(--font-display)", fontSize: "var(--ex-prompt-size)", lineHeight: 1.2, overflowWrap: "anywhere" }}>
+          <div data-meaning style={{ fontFamily: "var(--font-display)", fontSize: "var(--ex-prompt-size)", lineHeight: 1.4, overflowWrap: "anywhere" }}>
             {item.meaning}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 8 }}>
@@ -136,7 +136,7 @@ export default function LydbiterScreen({ words, grammarWords, onBack, speak, scr
             borderRadius: "var(--radius-card)", padding: "8px 10px", display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 4, alignItems: "center",
           }}>
             {placedTiles.length === 0 && !finished && (
-              <span lang="no" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontStyle: "italic" }}>Trykk lydbitene nedenfor…</span>
+              <span lang="no" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Trykk lydbitene nedenfor…</span>
             )}
             {placedTiles.map(tile => (
               <Chip key={tile.id} tone={zoneTone} style={TILE_SIZE}

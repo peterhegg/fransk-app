@@ -1,0 +1,123 @@
+/* New games: Lyttejakt and Galgespill. Colours come from design tokens only.
+   Playing and selected = --color-info (never --cream: it is red in light French mode, and red means wrong).
+   Right = --fb-correct*, wrong = --fb-wrong*, always together with a check or cross icon. */
+
+/* ── Lyttejakt ── */
+.lj-stage { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.lj-controls { display: flex; align-items: center; justify-content: center; gap: 20px; }
+.lj-play {
+  width: 88px; height: 88px; flex: none; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  background-color: var(--surface-solid); color: var(--color-info); border: 3px solid var(--color-info);
+}
+.lj-play[data-playing="true"] { box-shadow: 0 0 0 7px var(--color-info-bg); }
+/* The pulse only runs when the animation switch (profile) is on: data-animate. */
+.lj-play[data-playing="true"][data-animate="true"] { animation: lj-pulse 1.1s ease-in-out infinite; }
+@keyframes lj-pulse { 0%, 100% { box-shadow: 0 0 0 4px var(--color-info-bg); } 50% { box-shadow: 0 0 0 12px var(--color-info-bg); } }
+@media (prefers-reduced-motion: reduce) { .lj-play[data-playing="true"][data-animate="true"] { animation: none; } }
+.lj-slow {
+  min-height: 48px; min-width: 96px; padding: 0 16px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background-color: var(--surface-solid); color: var(--text); border: 1.5px solid var(--text-muted); border-radius: var(--radius-control);
+  font-family: var(--font-body); font-size: var(--ex-body-size); font-weight: 600; line-height: var(--ex-line);
+}
+.lj-play:focus-visible, .lj-slow:focus-visible, .lj-opt:focus-visible { outline: 3px solid var(--color-info); outline-offset: 2px; }
+.lj-status { min-height: 1.4em; line-height: var(--ex-line); font-size: var(--ex-small-size); color: var(--text-subtle); text-align: center; }
+
+.lj-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lj-opt {
+  position: relative; min-height: 64px; padding: 10px 8px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center;
+  background-color: var(--surface-solid); color: var(--text); border: 2px solid var(--text-muted); border-radius: var(--radius-control);
+  font-family: var(--font-body); font-size: 1.25rem; font-weight: 600; line-height: var(--ex-line); overflow-wrap: anywhere;
+}
+div.lj-opt { padding: 0; }
+.lj-opt-speak { width: 100%; min-height: 64px; padding: 6px 6px; justify-content: center; font-size: inherit; font-weight: inherit; line-height: inherit; text-align: center; }
+/* The check or cross sits in the corner so the word keeps the full width of the button. */
+.lj-state-icon { position: absolute; top: 6px; left: 8px; display: flex; pointer-events: none; }
+/* Locked until the word has been played: plain, dashed, no hover. */
+.lj-opt[data-state="locked"] { color: var(--text-subtle); border-style: dashed; cursor: default; }
+.lj-opt[data-state="correct"] {
+  background-image: linear-gradient(var(--fb-correct-bg), var(--fb-correct-bg));
+  border-color: var(--fb-correct-border); color: var(--fb-correct); cursor: default;
+}
+.lj-opt[data-state="wrong"] {
+  background-image: linear-gradient(var(--fb-wrong-bg), var(--fb-wrong-bg));
+  border-color: var(--fb-wrong-border); color: var(--fb-wrong); cursor: default;
+}
+.lj-opt[data-state="dim"] { color: var(--text-subtle); border-color: var(--border); cursor: default; }
+.lj-next-slot { min-height: var(--ex-touch); margin-bottom: 8px; }
+
+/* Result: the buttons first, then the words of the round (tap for sound). */
+.sn-actions { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.lj-missed { width: 100%; text-align: left; }
+.lj-missed p { margin: 0; text-align: center; font-size: var(--ex-body-size); color: var(--text-muted); }
+.lj-missed h3 { margin: 0 0 6px; font-size: var(--ex-small-size); font-weight: 600; color: var(--text-subtle); text-align: center; }
+.lj-missed ul + h3 { margin-top: 16px; }
+.lj-missed ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.lj-missed li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px;
+  padding: 0 12px; background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius-control);
+  font-size: var(--ex-body-size); color: var(--text);
+}
+.lj-missed li > span { color: var(--text-subtle); font-size: var(--ex-small-size); text-align: right; }
+
+/* ── Galgespill (hangman with a cyclist who runs out of energy) ── */
+.gg-play { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.gg-card {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 12px 6px;
+  background-color: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius-card);
+}
+.gg-cyclist { display: block; height: 112px; width: auto; max-width: 100%; }
+.gg-start-figure { display: flex; justify-content: center; }
+.gg-start-figure .gg-cyclist { height: 128px; }
+.gg-hint { margin: 0; text-align: center; font-size: var(--ex-body-size); font-weight: 600; line-height: var(--ex-line); color: var(--text); }
+
+/* The word: one slot per letter. Letters are written as the word is spelled (no capitals forced, no letter-spacing). */
+.gg-word-area { display: flex; align-items: center; justify-content: center; min-height: 64px; }
+.gg-word { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; }
+.gg-wgroup { display: inline-flex; gap: 4px; }
+.gg-slot {
+  min-width: 22px; height: 46px; padding: 0 1px; display: inline-flex; align-items: flex-end; justify-content: center;
+  border-bottom: 3px solid var(--text-muted); font-family: var(--font-body); font-size: 1.75rem; font-weight: 700;
+  line-height: var(--ex-line); color: var(--text);
+}
+.gg-slot[data-sep="true"] { min-width: 10px; border-bottom-color: transparent; }
+.gg-word[data-status="won"] .gg-slot[data-sep="false"] { color: var(--fb-correct); border-bottom-color: var(--fb-correct-border); }
+.gg-slot[data-missed="true"] { color: var(--fb-wrong); border-bottom: 3px dashed var(--fb-wrong-border); }
+.gg-word-speak { width: auto; min-height: 56px; padding: 4px 8px; gap: 10px; font-size: inherit; text-align: center; }
+.gg-word-speak .ex-speak-icon { width: 24px; height: 24px; }
+
+.gg-help-slot { min-height: 48px; display: flex; align-items: center; justify-content: center; }
+.gg-hear {
+  min-height: 48px; padding: 0 18px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background-color: var(--surface-solid); color: var(--text); border: 1.5px solid var(--color-info); border-radius: var(--radius-control);
+  font-family: var(--font-body); font-size: var(--ex-body-size); font-weight: 600; line-height: var(--ex-line);
+}
+.gg-hear svg { color: var(--color-info); }
+.gg-hear:focus-visible, .gg-key:focus-visible, .gg-word-speak:focus-visible { outline: 3px solid var(--color-info); outline-offset: 2px; }
+
+/* Keyboard: low on the screen, in thumb reach. Keys are at least 44 x 44 px (48 high). It uses a little of the
+   side padding so seven keys fit in a row at 375 px. */
+.gg-bottom { margin-top: auto; display: flex; flex-direction: column; justify-content: flex-end; }
+.gg-keys { margin: 0 -12px; display: flex; flex-direction: column; gap: 5px; }
+.gg-row { display: flex; justify-content: center; gap: 5px; }
+.gg-key {
+  position: relative; flex: none; width: calc((100% - 5px * (var(--gg-cols) - 1)) / var(--gg-cols)); min-width: 44px; height: 48px; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  background-color: var(--surface-solid); color: var(--text); border: 2px solid var(--text-muted); border-radius: var(--radius-control);
+  font-family: var(--font-body); font-size: 1.375rem; font-weight: 600; line-height: 1.4; text-transform: none; letter-spacing: 0;
+}
+.gg-key-icon { position: absolute; top: 2px; right: 3px; display: flex; pointer-events: none; }
+.gg-key[data-state="hit"] {
+  background-image: linear-gradient(var(--fb-correct-bg), var(--fb-correct-bg)); border-color: var(--fb-correct-border); color: var(--fb-correct); cursor: default;
+}
+.gg-key[data-state="miss"] {
+  background-image: linear-gradient(var(--fb-wrong-bg), var(--fb-wrong-bg)); border-color: var(--fb-wrong-border); color: var(--fb-wrong); cursor: default;
+}
+.gg-end { display: flex; flex-direction: column; gap: 10px; }
+
+/* The energy bar of the cyclist drains with every wrong letter. */
+.gg-cyclist .gg-seg { transition: none; }
+.gg-cyclist[data-animate="true"] .gg-seg { transition: fill 250ms ease; }
+@media (prefers-reduced-motion: reduce) { .gg-cyclist[data-animate="true"] .gg-seg { transition: none; } }

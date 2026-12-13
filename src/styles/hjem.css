@@ -1,0 +1,6 @@
+/* Home screen and its sheets: readable text without touching design-system.css. */
+.home-screen button, .home-screen input,
+.home-sheet button, .home-sheet input { line-height: inherit; }
+.home-screen .home-section-title { letter-spacing: inherit; line-height: 1.4; }
+.home-screen .home-label { letter-spacing: inherit; text-transform: none; }
+.home-choice[aria-pressed="true"]::before { content: "✓ "; }

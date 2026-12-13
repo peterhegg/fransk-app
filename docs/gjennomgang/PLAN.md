@@ -151,3 +151,10 @@ Ingenting er endret før Peter svarer. Fra språkgranskingen av de 21 malene:
 4. f07: også godta «Lentement, les coureurs montent le col.»?
 5. f09: også godta «Vers l'arrivée, le Suisse descend très vite.»?
 6. f20: «dans la montagne». TV sier oftere «en montagne».
+
+## Flere spørsmål til Peter fra dysleksi-revisjonen (ikke endret)
+
+- Bygg setningen leser opp automatisk ved «Sjekk» og «Gi opp», også når autoavspilling er av. Skal den følge autoavspilling-valget?
+- Huskeregel i AI-svar: størrelse og stil (rettet til lesbar skrift, ingen kursiv).
+- Franske teoritekster er lange og har ikke lyd (feil i lydskrift rettes av Grammatikk).
+- Peter må teste på ekte telefon: skjermtastatur over svarfelt/knapp, tekststørrelse, lyd ved trykk, vibrasjon, effektbryteren.

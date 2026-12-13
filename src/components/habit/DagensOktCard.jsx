@@ -30,7 +30,7 @@ export default function DagensOktCard({ session, dueCount, dagensDone, hasWords,
   return (
     <div style={wrap}>
       <div style={card}>
-        <div className="home-label">Dagens økt · ca {minutes} min</div>
+        <div className="home-label" style={{ textTransform: "none", letterSpacing: 0 }}>Dagens økt · ca {minutes} min</div>
         {running ? (
           <>
             <ol aria-label={`Steg ${resolvedCount(session) + 1} av ${stepCount(session)}`} style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 2 }}>

@@ -3,6 +3,7 @@ import { useState, useRef } from "react";
 import BottomNav from "../components/BottomNav.jsx";
 import { getActiveLang } from "../languages/index.js";
 import { TutorAnimated } from "../components/Tutor/Tutor.jsx";
+import SpeakableWord from "../components/frame/SpeakableWord.jsx";
 
 // ─── Lesson data ─────────────────────────────────────────────────────────────
 
@@ -19,8 +20,8 @@ function LessonCard({ lesson, onOpen }) {
         {lesson.icon}
       </div>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 600, color: "var(--text)", fontFamily: "var(--font-display)", fontStyle: "italic" }}>{lesson.title}</div>
-        <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{lesson.subtitle}</div>
+        <div style={{ fontSize: "var(--ex-body-size)", fontWeight: 600, color: "var(--text)", fontFamily: "var(--font-display)", lineHeight: 1.4 }}>{lesson.title}</div>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 2, lineHeight: 1.4 }}>{lesson.subtitle}</div>
       </div>
       <div style={{ color: "var(--cream-deep)", fontSize: 16, flexShrink: 0 }}>›</div>
     </button>
@@ -29,16 +30,24 @@ function LessonCard({ lesson, onOpen }) {
 
 // ─── Section renderers ────────────────────────────────────────────────────────
 
+const BODY = { margin: 0, fontSize: "var(--ex-body-size)", color: "var(--text)", lineHeight: 1.7 };
+const LABEL = { fontSize: "var(--ex-small-size)", color: "var(--text)", marginBottom: 6, fontWeight: 700 };
+// The lesson colour only marks the edge; as text colour it is unreadable in light mode.
+const headingStyle = (accentColor) => ({ ...LABEL, fontSize: "var(--ex-body-size)", borderLeft: `4px solid ${accentColor}`, paddingLeft: 8 });
+
+// Table cells carry notes such as "(mask.)" and "il/elle"; neither is read aloud as written.
+const spokenText = (fr) => fr.replace(/\s*\([^)]*\)/g, "").replace(/\//g, ", ").trim();
+
 function SectionBlock({ section, accentColor }) {
   const blockStyle = { borderRadius: 12, padding: "12px 14px", marginBottom: 14 };
 
   if (section.type === "text") return (
     <div>
-      {section.heading && <div style={{ fontSize: 12, color: accentColor, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 6, fontWeight: 600 }}>{section.heading}</div>}
-      {section.body && <p style={{ margin: "0 0 8px", fontSize: 14, color: "var(--text)", lineHeight: 1.7 }}>{section.body}</p>}
+      {section.heading && <div style={headingStyle(accentColor)}>{section.heading}</div>}
+      {section.body && <p style={{ ...BODY, marginBottom: 8 }}>{section.body}</p>}
       {section.items && (
         <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6 }}>
-          {section.items.map((item, i) => <li key={i} style={{ fontSize: 14, color: "var(--text)", lineHeight: 1.6 }}>{item}</li>)}
+          {section.items.map((item, i) => <li key={i} style={BODY}>{item}</li>)}
         </ul>
       )}
     </div>
@@ -46,14 +55,16 @@ function SectionBlock({ section, accentColor }) {
 
   if (section.type === "comparison") return (
     <div>
-      {section.heading && <div style={{ fontSize: 12, color: accentColor, textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 6, fontWeight: 600 }}>{section.heading}</div>}
-      {section.body && <p style={{ margin: "0 0 8px", fontSize: 14, color: "var(--text)", lineHeight: 1.7 }}>{section.body}</p>}
+      {section.heading && <div style={headingStyle(accentColor)}>{section.heading}</div>}
+      {section.body && <p style={{ ...BODY, marginBottom: 8 }}>{section.body}</p>}
       {section.pairs && (
         <div style={{ display: "flex", flexDirection: "column", gap: 0, border: "1px solid var(--border)", borderRadius: 10, overflow: "hidden" }}>
           {section.pairs.map((pair, i) => (
             <div key={i} style={{ display: "flex", borderBottom: i < section.pairs.length - 1 ? "1px solid var(--border)" : "none" }}>
-              <div style={{ flex: 1, padding: "9px 12px", fontSize: 14, fontStyle: "italic", fontFamily: "var(--font-display)", color: accentColor, borderRight: "1px solid var(--border)", background: "rgba(0,0,0,0.12)" }}>{pair.fr}</div>
-              <div style={{ flex: 1, padding: "9px 12px", fontSize: 13, color: "var(--text-subtle)" }}>{pair.no}</div>
+              <div style={{ flex: 1, minWidth: 0, padding: "4px 8px", fontSize: "var(--ex-body-size)", fontWeight: 600, lineHeight: 1.4, overflowWrap: "break-word", color: "var(--text)", borderRight: "1px solid var(--border)", background: "var(--accent-bg)" }}>
+                <SpeakableWord text={spokenText(pair.fr)}>{pair.fr}</SpeakableWord>
+              </div>
+              <div style={{ flex: 1, minWidth: 0, alignSelf: "center", padding: "8px 10px", fontSize: "var(--ex-small-size)", lineHeight: 1.4, overflowWrap: "break-word", color: "var(--text-subtle)" }}>{pair.no}</div>
             </div>
           ))}
         </div>
@@ -62,19 +73,19 @@ function SectionBlock({ section, accentColor }) {
   );
 
   if (section.type === "tip") return (
-    <div style={{ ...blockStyle, background: "rgba(230,211,168,0.06)", border: "1px solid rgba(230,211,168,0.2)" }}>
-      <div style={{ fontSize: 11, color: "var(--cream)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 5, fontWeight: 600 }}>💡 Tips</div>
-      <p style={{ margin: 0, fontSize: 14, color: "var(--text)", lineHeight: 1.7 }}>{section.body}</p>
+    <div style={{ ...blockStyle, background: "var(--accent-bg)", border: "1px solid var(--border)" }}>
+      <div style={LABEL}>💡 Tips</div>
+      <p style={BODY}>{section.body}</p>
     </div>
   );
 
   if (section.type === "warning") return (
     <div style={{ ...blockStyle, background: "rgba(225,112,85,0.06)", border: "1px solid rgba(225,112,85,0.2)" }}>
-      <div style={{ fontSize: 11, color: "var(--color-error)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 5, fontWeight: 600 }}>⚠️ {section.heading || "Merk"}</div>
-      {section.body && <p style={{ margin: "0 0 8px", fontSize: 14, color: "var(--text)", lineHeight: 1.7 }}>{section.body}</p>}
+      <div style={LABEL}>⚠️ {section.heading || "Merk"}</div>
+      {section.body && <p style={{ ...BODY, marginBottom: 8 }}>{section.body}</p>}
       {section.items && (
         <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 5 }}>
-          {section.items.map((item, i) => <li key={i} style={{ fontSize: 14, color: "var(--text)", lineHeight: 1.6 }}>{item}</li>)}
+          {section.items.map((item, i) => <li key={i} style={BODY}>{item}</li>)}
         </ul>
       )}
     </div>
@@ -82,8 +93,8 @@ function SectionBlock({ section, accentColor }) {
 
   if (section.type === "note") return (
     <div style={{ ...blockStyle, background: "rgba(100,150,200,0.07)", border: "1px solid rgba(100,150,200,0.2)" }}>
-      <div style={{ fontSize: 11, color: "#7dd3fc", textTransform: "uppercase", letterSpacing: 1, marginBottom: 5, fontWeight: 600 }}>📌 Merk</div>
-      <p style={{ margin: 0, fontSize: 14, color: "var(--text)", lineHeight: 1.7 }}>{section.body}</p>
+      <div style={LABEL}>📌 Merk</div>
+      <p style={BODY}>{section.body}</p>
     </div>
   );
 
@@ -129,21 +140,21 @@ function InlineAsk({ lesson, tutorName, isOnline }) {
 
   return (
     <div style={{ borderTop: "1px solid var(--border)", paddingTop: 20, marginTop: 8 }}>
-      <div style={{ fontSize: 12, color: "var(--cream-deep)", textTransform: "uppercase", letterSpacing: 1, marginBottom: 12 }}>
+      <div style={{ ...LABEL, marginBottom: 12 }}>
         Spør {tutorName}
       </div>
 
       {exchanges.map((ex, i) => (
         <div key={i} style={{ marginBottom: 14 }}>
-          <div style={{ background: "rgba(230,211,168,0.08)", borderRadius: "10px 10px 4px 10px", padding: "10px 12px", fontSize: 14, color: "var(--cream-deep)", lineHeight: 1.6, marginBottom: 8 }}>
+          <div style={{ background: "rgba(230,211,168,0.08)", borderRadius: "10px 10px 4px 10px", padding: "10px 12px", fontSize: "var(--ex-body-size)", color: "var(--text)", lineHeight: 1.6, marginBottom: 8 }}>
             {ex.q}
           </div>
           {ex.a ? (
-            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "4px 10px 10px 10px", padding: "10px 12px", fontSize: 14, color: "var(--text)", lineHeight: 1.7 }}>
+            <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "4px 10px 10px 10px", padding: "10px 12px", fontSize: "var(--ex-body-size)", color: "var(--text)", lineHeight: 1.7 }}>
               {ex.a}
             </div>
           ) : (
-            <div style={{ padding: "10px 12px", fontSize: 13, color: "var(--text-subtle)", fontStyle: "italic" }}>
+            <div style={{ padding: "10px 12px", fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>
               {tutorName} skriver...
             </div>
           )}
@@ -151,7 +162,7 @@ function InlineAsk({ lesson, tutorName, isOnline }) {
       ))}
 
       {!isOnline ? (
-        <div style={{ fontSize: 13, color: "var(--text-subtle)", padding: "10px 0", fontStyle: "italic" }}>
+        <div style={{ fontSize: "var(--ex-small-size)", lineHeight: 1.4, color: "var(--text-subtle)", padding: "10px 0" }}>
           Ingen internettforbindelse — kan ikke spørre {tutorName} nå.
         </div>
       ) : (
@@ -163,10 +174,10 @@ function InlineAsk({ lesson, tutorName, isOnline }) {
             onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(); } }}
             placeholder={`Spør om ${lesson.title}…`}
             disabled={loading}
-            style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: "11px 14px", fontSize: 14, color: "var(--text)", fontFamily: "var(--font-body)", outline: "none", opacity: loading ? 0.6 : 1 }}
+            style={{ flex: 1, minWidth: 0, minHeight: 44, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: "11px 14px", fontSize: "var(--ex-body-size)", color: "var(--text)", fontFamily: "var(--font-body)", outline: "none", opacity: loading ? 0.6 : 1 }}
           />
           <button onClick={ask} disabled={!question.trim() || loading}
-            style={{ background: question.trim() && !loading ? "var(--cream)" : "rgba(230,211,168,0.12)", border: "none", borderRadius: 12, color: question.trim() && !loading ? "var(--bg)" : "var(--text-subtle)", padding: "11px 16px", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14, cursor: question.trim() && !loading ? "pointer" : "default", flexShrink: 0 }}>
+            style={{ background: question.trim() && !loading ? "var(--cream)" : "rgba(230,211,168,0.12)", border: "none", borderRadius: 12, color: question.trim() && !loading ? "var(--bg)" : "var(--text-subtle)", padding: "11px 16px", minHeight: 44, fontFamily: "var(--font-body)", fontWeight: 600, fontSize: "var(--ex-small-size)", cursor: question.trim() && !loading ? "pointer" : "default", flexShrink: 0 }}>
             Send
           </button>
         </div>
@@ -184,10 +195,10 @@ function LessonView({ lesson, tutorPrefs, onBack, isOnline, screen, showWords, o
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 66 }}>
       <div style={{ borderBottom: "1px solid var(--border)", background: "var(--surface)", padding: "14px 16px", display: "flex", alignItems: "center", gap: 12, flexShrink: 0 }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", flexShrink: 0 }}>← Tilbake</button>
+        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: "var(--ex-small-size)", cursor: "pointer", fontFamily: "var(--font-body)", flexShrink: 0, minHeight: 44 }}>← Tilbake</button>
         <div style={{ flex: 1, textAlign: "center" }}>
           <span style={{ fontSize: 16 }}>{lesson.icon}</span>
-          <span style={{ fontSize: 15, fontFamily: "var(--font-display)", fontStyle: "italic", marginLeft: 6, color: lesson.color }}>{lesson.title}</span>
+          <span style={{ fontSize: "var(--ex-body-size)", fontFamily: "var(--font-display)", marginLeft: 6, color: "var(--text)" }}>{lesson.title}</span>
         </div>
         <div style={{ width: 60 }} />
       </div>
@@ -199,15 +210,15 @@ function LessonView({ lesson, tutorPrefs, onBack, isOnline, screen, showWords, o
             <TutorAnimated persona={persona} emotion="reading" accessory={persona === "henri" ? "book" : "book"} crop="face" size={48} title={tutorName} />
           </div>
           <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "4px 14px 14px 14px", padding: "12px 14px", flex: 1 }}>
-            <div style={{ fontSize: 11, color: "var(--cream-deep)", textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 4 }}>{tutorName}</div>
-            <p style={{ margin: 0, fontSize: 14, color: "var(--text)", lineHeight: 1.7, fontStyle: "italic" }}>{lesson.tutorIntro}</p>
+            <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontWeight: 600, marginBottom: 4 }}>{tutorName}</div>
+            <p style={BODY}>{lesson.tutorIntro}</p>
           </div>
         </div>
 
         {/* Lesson heading */}
         <div style={{ marginBottom: 20 }}>
-          <div style={{ fontSize: 11, color: lesson.color, textTransform: "uppercase", letterSpacing: 1.5, marginBottom: 4 }}>{lesson.subtitle}</div>
-          <h1 style={{ margin: 0, fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 26, color: "var(--text)", fontWeight: 500 }}>{lesson.title}</h1>
+          <div style={{ ...headingStyle(lesson.color), fontSize: "var(--ex-small-size)", fontWeight: 600, lineHeight: 1.4 }}>{lesson.subtitle}</div>
+          <h1 style={{ margin: 0, fontFamily: "var(--font-display)", fontSize: 26, color: "var(--text)", fontWeight: 500 }}>{lesson.title}</h1>
         </div>
 
         {/* Sections */}
@@ -274,8 +285,8 @@ export default function GrammatikkTeoriScreen({ onBack, tutorPrefs, isOnline, sc
     <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 66 }}>
       <div style={{ borderBottom: "1px solid var(--border)", background: "var(--surface)", boxShadow: "var(--shadow-sm)", flexShrink: 0 }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px 10px" }}>
-          <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-          <div style={{ fontSize: 15, fontWeight: 500 }}>Grammatikkteori</div>
+          <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: "var(--ex-small-size)", cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
+          <div style={{ fontSize: "var(--ex-body-size)", fontWeight: 500 }}>Grammatikkteori</div>
           <div style={{ width: 70 }} />
         </div>
       </div>
@@ -288,14 +299,14 @@ export default function GrammatikkTeoriScreen({ onBack, tutorPrefs, isOnline, sc
               <TutorAnimated persona={persona} emotion="waving" accessory={persona === "henri" ? "book" : "book"} crop="face" size={52} title={tutorName} />
             </div>
             <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "4px 14px 14px 14px", padding: "12px 14px", flex: 1 }}>
-              <div style={{ fontSize: 11, color: "var(--cream-deep)", textTransform: "uppercase", letterSpacing: 0.8, marginBottom: 4 }}>{tutorName}</div>
-              <p style={{ margin: 0, fontSize: 14, color: "var(--text)", lineHeight: 1.7, fontStyle: "italic" }}>
+              <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontWeight: 600, marginBottom: 4 }}>{tutorName}</div>
+              <p style={BODY}>
                 {lang.theoryIntro}
               </p>
             </div>
           </div>
 
-          <div style={{ fontSize: 11, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: 1.2, marginBottom: 10 }}>
+          <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)", marginBottom: 10 }}>
             {lang.grammarLessons.length} temaer
           </div>
         </div>

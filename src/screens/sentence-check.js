@@ -10,6 +10,12 @@ function normalizeSentence(s) {
     .trim();
 }
 
+// The words as written, position by position the same as the normalized ones,
+// so the explanation can show accents, apostrophes and umlauts.
+function writtenWords(s) {
+  return s.split(/[\s.,!?;:«»"""]+/).filter(w => normalizeSentence(w));
+}
+
 function wordLevenshtein(a, b) {
   const m = a.length, n = b.length;
   const dp = Array.from({ length: m + 1 }, (_, i) =>
@@ -66,9 +72,11 @@ export function checkSentenceAnswer(input, correctFr) {
 
   const outOfOrder = isOutOfOrder(inpWords, corWords, matches);
 
+  const written = (text, words, picked) => writtenWords(text).filter((_, i) => picked.includes(words[i])).join(" ");
+
   const parts = [];
-  if (missing.length) parts.push(`Mangler: «${missing.join(" ")}»`);
-  if (extra.length) parts.push(`Ekstra ord: «${extra.join(" ")}»`);
+  if (missing.length) parts.push(`Mangler: «${written(correctFr, corWords, missing)}»`);
+  if (extra.length) parts.push(`Ekstra ord: «${written(input, inpWords, extra)}»`);
   if (outOfOrder) parts.push("Feil rekkefølge på ordene");
   const explanation = parts.join(" · ");
 

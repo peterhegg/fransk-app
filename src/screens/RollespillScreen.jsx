@@ -1,4 +1,4 @@
-import { proxyFetch, SERVICE_UNREACHABLE_MSG } from "../api.js";
+import { proxyFetch, apiErrorText, SERVICE_UNREACHABLE_MSG } from "../api.js";
 import { tutorName } from "../hooks/useTutorPrefs.js";
 import { useState, useRef, useEffect } from "react";
 import { loadUserProfile, logGameSession, logDailyAnswer } from "../utils.jsx";
@@ -123,7 +123,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
         messages: history,
       }, { signal: controller.signal });
     const data = await res.json();
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${data.error || data.message || JSON.stringify(data)}`);
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { userText: apiErrorText(data, res.status) });
     const text = data.content?.find(b => b.type === "text")?.text || "";
     const match = text.match(/\{[\s\S]*\}/);
     if (!match) throw new Error("parse: no JSON in response");
@@ -153,7 +153,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
       speak(parsed.reply_fr, 0.85);
     } catch (e) {
       if (e.name === "AbortError") return;
-      setLoadErrorMsg(SERVICE_UNREACHABLE_MSG);
+      setLoadErrorMsg(e.userText || SERVICE_UNREACHABLE_MSG);
       setLoadError(true);
     }
   };
@@ -197,7 +197,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
       if (e.name === "AbortError") return;
       setApiHistory(newHistory);
       setOptions(FALLBACK_OPTIONS);
-      setFailedTurn({ msgs: newMsgs, history: newHistory });
+      setFailedTurn({ msgs: newMsgs, history: newHistory, reason: e.userText });
     }
     setBusy(false);
   };
@@ -206,8 +206,8 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
   if (phase === "select") return (
     <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
       <div style={{ padding: "56px 22px 20px" }}>
-        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", marginBottom: 12, padding: "0 8px 0 0", minHeight: 44 }}>← Tilbake</button>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 28, fontWeight: 500, color: "var(--text)", letterSpacing: "-0.5px" }}>Rollespill</div>
+        <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: "var(--ex-small-size)", cursor: "pointer", fontFamily: "var(--font-body)", marginBottom: 12, padding: "0 8px 0 0", minHeight: 44 }}>← Tilbake</button>
+        <div style={{ fontFamily: "var(--font-display)", fontSize: 28, fontWeight: 500, color: "var(--text)" }}>Rollespill</div>
         <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginTop: 4 }}>Velg en situasjon og snakk med {tutorName()}</div>
       </div>
       <div style={{ flex: 1, padding: "0 22px 100px", display: "flex", flexDirection: "column", gap: 10 }}>
@@ -216,7 +216,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
             style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18, padding: "18px 20px", textAlign: "left", cursor: "pointer", display: "flex", alignItems: "center", gap: 16 }}>
             <span style={{ fontSize: 34, flexShrink: 0 }}>{sc.icon}</span>
             <div>
-              <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 500, color: "var(--text)", letterSpacing: "-0.2px" }}>{sc.label}</div>
+              <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 500, color: "var(--text)" }}>{sc.label}</div>
               <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 3, fontFamily: "var(--font-body)" }}>{sc.desc}</div>
             </div>
           </button>
@@ -257,7 +257,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
         bottomNav={nav}
       >
         {result?.corrections?.filter(Boolean).map((c, i) => (
-          <div key={i} style={{ width: "100%", maxWidth: 320, fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", background: "var(--color-error-bg)", border: "1px solid var(--color-error-border)", borderRadius: 10, padding: "10px 14px", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>⚠ {c}</div>
+          <div key={i} style={{ width: "100%", maxWidth: 320, fontSize: "var(--ex-body-size)", color: "var(--text)", background: "var(--color-error-bg)", border: "1px solid var(--color-error-border)", borderRadius: 10, padding: "10px 14px", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>⚠ {c}</div>
         ))}
       </GameResult>
     );
@@ -276,7 +276,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
         border: `1px solid ${showNo ? "var(--cream)" : "var(--border)"}`,
         borderRadius: 8, minWidth: 44, minHeight: 44, cursor: "pointer",
         fontSize: "var(--ex-body-size)", color: showNo ? "var(--cream)" : "var(--text-subtle)",
-        fontFamily: "var(--font-body)", fontWeight: 600, letterSpacing: 0.3,
+        fontFamily: "var(--font-body)", fontWeight: 600,
       }}
     >🇳🇴</button>
   );
@@ -313,9 +313,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
               padding: "12px 16px",
             }}>
               <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", fontFamily: "var(--font-body)", lineHeight: 1.45 }}>
-                {m.role === "user"
-                  ? <span lang={lang.id}>{m.fr}</span>
-                  : <SpeakableWord text={m.fr} speak={speak} lang={lang.id} />}
+                <SpeakableWord text={m.fr} speak={speak} lang={lang.id} />
               </div>
               {showNo && m.no && (
                 <div className="rs-translation">{m.no}</div>
@@ -336,9 +334,9 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
 
         {failedTurn && !busy && (
           <div role="alert" className="rs-error">
-            <div>Fikk ikke svar fra {tutorName()}. Prøv å sende svaret ditt en gang til.</div>
+            <div>Fikk ikke svar fra {tutorName()}.</div>
+            {failedTurn.reason && <div>{failedTurn.reason}</div>}
             <PrimaryButton onClick={() => sendTurn(failedTurn.msgs, failedTurn.history)} style={{ minHeight: 44 }}>Prøv igjen</PrimaryButton>
-            <div>Du kan også svare med et av standardsvarene nederst, eller skrive selv.</div>
           </div>
         )}
       </div>
@@ -350,7 +348,7 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
             {options.map((opt, i) => (
               <div key={i} className="rs-option-row">
                 <button onClick={() => pickOption(opt)} className="press rs-option">
-                  <div lang={lang.id} style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", fontWeight: 500, lineHeight: 1.35 }}>{opt.fr}</div>
+                  <div lang={lang.id} style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", fontWeight: 500, lineHeight: 1.4 }}>{opt.fr}</div>
                   {showNo && opt.no && (
                     <div className="rs-translation">{opt.no}</div>
                   )}

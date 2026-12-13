@@ -1,4 +1,4 @@
-import { proxyFetch, SERVICE_UNREACHABLE_MSG } from "../api.js";
+import { proxyFetch, apiErrorText, SERVICE_UNREACHABLE_MSG } from "../api.js";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
 import { ListeningSpeedControl } from "../components/AudioControls.jsx";
 import { useListeningSpeed } from "../hooks/useListeningSpeed.js";
@@ -8,7 +8,7 @@ import { loadUserProfile, getActiveGoal, loadGoalOrder, logDailyAnswer, logSente
 import BottomNav from "../components/BottomNav.jsx";
 import { Waveform, AudioButton } from "../components/GameUI.jsx";
 import {
-  ExerciseFrame, Instruction, ResultScreen, FeedbackIcon, useExitConfirm, useFeedbackEffects,
+  ExerciseFrame, Instruction, ResultScreen, FeedbackIcon, SpeakableWord, useExitConfirm, useFeedbackEffects,
   instruction, BUTTON_TEXT, EXIT_TEXT, GAME_EXIT_TEXT, RESULT_TEXT, FEEDBACK_TEXT,
 } from "../components/frame/index.js";
 import "../styles/uttale-diktat.css";
@@ -53,7 +53,7 @@ Rules:
         messages: [{ role: "user", content: prompt }],
       });
     const data = await res.json();
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${data.error || data.message || JSON.stringify(data)}`);
+    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { userText: apiErrorText(data, res.status) });
     const text = data.content?.find(b => b.type === "text")?.text || "";
     const match = text.match(/\{[\s\S]*\}/);
     if (!match) continue;
@@ -130,7 +130,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
       setPhase("listen");
     } catch (e) {
       if (e.name === "AbortError") return;
-      setErrorMsg(SERVICE_UNREACHABLE_MSG);
+      setErrorMsg(e.userText || SERVICE_UNREACHABLE_MSG);
       setError(true);
       setPhase("loading");
     }
@@ -207,7 +207,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
       </button>
       <button onClick={() => startMode("hard")} className="press diktat-mode diktat-mode-hard">
         <span className="diktat-mode-title">🎧 Avansert — ekte diktat</span>
-        <span className="diktat-mode-sub">Historien er skjult. Hør den så mange ganger du trenger, skriv ordene fra hukommelsen.</span>
+        <span className="diktat-mode-sub">Hør historien. Skriv ordene du husker.</span>
       </button>
     </DiktatFrame>
   );
@@ -218,7 +218,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
       <DiktatFrame key={phase} {...frame} title="Historiediktat" onBack={onBack} primary={{ label: BUTTON_TEXT.tryAgain, onClick: load }}>
         <div aria-hidden="true" style={{ fontSize: 40 }}>⚠️</div>
         <div className="diktat-muted">Kunne ikke laste historien</div>
-        {errorMsg && <div className="diktat-muted diktat-error">{errorMsg}</div>}
+        {errorMsg && <div className="diktat-muted">{errorMsg}</div>}
       </DiktatFrame>
     );
     return (
@@ -237,17 +237,13 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
       onBack={() => { stopPlay(); setPhase("mode"); setMode(null); }}
       answered={filled}
       primary={{ label: "Klar til å fylle inn →", onClick: () => { stopPlay(); setPhase("fill"); } }}>
-      <Instruction>
-        {mode === "hard"
-          ? "Historien er skjult. Lytt nøye — du skal huske de blanke ordene."
-          : "Lytt til historien. Du kan høre den så mange ganger du vil."}
-      </Instruction>
+      <Instruction>Hør historien.</Instruction>
 
       <Waveform active={playing} />
       <AudioButton playing={playing} onClick={playing ? stopPlay : playStory} />
       <ListeningSpeedControl speed={speed} onChange={setSpeed} large />
 
-      <div className="diktat-muted">{playing ? "Spiller…" : "Trykk for å høre"}</div>
+      {playing && <div className="diktat-muted">Spiller…</div>}
 
       {mode === "easy" && story && (
         <div lang={lang.locale} className="diktat-card diktat-preview">
@@ -312,11 +308,24 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
   }
 
   // ── Result ────────────────────────────────────────────────────────────────
+  // A speaker after each sentence; both splits cut at the same punctuation.
+  const sentences = story.full.match(/[^.!?…]*[.!?…]+|[^.!?…]+$/g) || [];
+  let sentenceIdx = 0;
+  const storyText = (text) => (text?.match(/[^.!?…]*[.!?…]+|[^.!?…]+/g) || []).map((part, i) => {
+    const sentence = /[.!?…]$/.test(part) ? sentences[sentenceIdx++]?.trim() : null;
+    return (
+      <span key={i}>
+        <span lang={lang.locale}>{part}</span>
+        {sentence && <SpeakableWord text={sentence} speak={speak} rate={rate}>{""}</SpeakableWord>}
+      </span>
+    );
+  });
+
   const total = results.length;
   const pct = total > 0 ? Math.round((score / total) * 100) : 0;
   let blankIdx2 = 0;
   return (
-    <DiktatFrame key={phase} {...frame} title="Resultat" onBack={onBack} primary={{ label: "Ny historie", onClick: load }}>
+    <DiktatFrame key={phase} {...frame} title="Resultat" onBack={() => { stopPlay(); onBack(); }} primary={{ label: "Ny historie", onClick: () => { stopPlay(); load(); } }}>
       <ResultScreen
         icon={pct === 100 ? "🎉" : "📖"}
         subtitle={pct === 100 ? "Perfekt!" : pct >= 60 ? "Bra jobbet!" : "Øv mer og prøv igjen"}
@@ -324,10 +333,14 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
           { label: RESULT_TEXT.correct, value: `${score}/${total}`, tone: "success" },
           { label: RESULT_TEXT.wrong, value: total - score, tone: "error" },
         ]}
-        secondary={{ label: BUTTON_TEXT.tryAgain, onClick: () => { setPhase("fill"); setInputs(story.answers.map(() => "")); setResults([]); } }}>
+        secondary={{ label: BUTTON_TEXT.tryAgain, onClick: () => { stopPlay(); setPhase("fill"); setInputs(story.answers.map(() => "")); setResults([]); } }}>
+        <button type="button" onClick={playing ? stopPlay : playStory} className="ex-btn press diktat-story-play">
+          {playing ? "⏹ Stopp" : "▶ Hør historien"}
+        </button>
+
         <div className="diktat-card diktat-answers">
           {story.segments.map((seg, si) => {
-            if (!seg.blank) return <span key={si} lang={lang.locale}>{seg.text}</span>;
+            if (!seg.blank) return <span key={si}>{storyText(seg.text)}</span>;
             const idx = blankIdx2++;
             const correct = results[idx] === "correct";
             const kind = correct ? "correct" : "wrong";
@@ -339,7 +352,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
                   <span role="img" aria-label={correct ? FEEDBACK_TEXT.correct : FEEDBACK_TEXT.wrong} style={{ display: "flex" }}>
                     <FeedbackIcon kind={kind} size={18} />
                   </span>
-                  <span lang={lang.locale}>{correct ? typed : answer}</span>
+                  <SpeakableWord text={answer} speak={speak} rate={rate}>{correct ? typed : answer}</SpeakableWord>
                 </span>
                 {!correct && <span className="diktat-typed">{FEEDBACK_TEXT.yourAnswer} {typed}</span>}
               </span>

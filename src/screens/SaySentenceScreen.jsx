@@ -1,4 +1,4 @@
-import { proxyFetch } from "../api.js";
+import { proxyFetch, apiErrorText } from "../api.js";
 import { useState, useRef, useEffect, lazy, Suspense } from "react";
 import { shuffle, loadUserProfile, logDailyAnswer, logSentenceAnswer } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
@@ -7,7 +7,6 @@ import { recordingSupported } from "../pronunciation/support.js";
 import PronunciationFallback from "../components/PronunciationFallback.jsx";
 import { revealOnMount } from "../reveal.js";
 import { getActiveLang } from "../languages/index.js";
-import { langCode } from "../content.js";
 import { ExerciseFrame, PromptCard, FeedbackBox, ResultScreen, EmptyState, GhostButton, SpeakableWord, useBackHandler, instruction, BUTTON_TEXT, RESULT_TEXT } from "../components/frame/index.js";
 
 // Recording + scoring code only loads when this screen actually shows the coach.
@@ -95,6 +94,7 @@ function matchSentence(recognized, correctFr) {
 export default function SaySentenceScreen({ words, grammarWords, isOnline, onBack, speak, speaking, screen, showWords, onNav }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [apiError, setApiError] = useState("");
   const [sentences, setSentences] = useState([]);
   const [idx, setIdx] = useState(0);
   const [result, setResult] = useState(null); // null | "correct" | "incorrect"
@@ -145,7 +145,8 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
           system: `You are a ${getActiveLang().promptName} sentence generator. Respond only with a valid JSON array, no markdown.`,
           messages: [{ role: "user", content: prompt }],
         }, { signal: controller.signal });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (res.ok === false) { setApiError(apiErrorText(data, res.status)); setLoading(false); setError("api"); return; }
       const text = data.content?.find(b => b.type === "text")?.text || "";
       const match = text.match(/\[[\s\S]*\]/);
       if (match) {
@@ -159,7 +160,8 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
       }
       setLoading(false); setError("parse");
     } catch (err) {
-      if (err.name !== "AbortError") { setLoading(false); setError("network"); }
+      // A timeout aborts inside proxyFetch and must still be reported.
+      if (!controller.signal.aborted) { setLoading(false); setError("network"); }
     }
   };
 
@@ -234,11 +236,13 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
   );
 
   if (error) {
-    const canRetry = error === "parse" || error === "network";
+    const canRetry = error === "parse" || error === "network" || error === "api";
     return (
       <ExerciseFrame {...frame} primary={canRetry ? { label: BUTTON_TEXT.tryAgain, onClick: retryFetch } : { label: BUTTON_TEXT.back, onClick: onBack }}>
         <EmptyState message={error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør «Dagens fem gloser» for å lære dine første ord."
           : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
+          : error === "api" ? apiError
+          : error === "network" ? "Ingen kontakt. Sjekk nettet og prøv igjen."
           : "Kunne ikke hente setninger. Prøv igjen."} />
       </ExerciseFrame>
     );
@@ -269,7 +273,7 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
       <PromptCard>
         <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text-subtle)", lineHeight: "var(--ex-line)" }}>{current?.no}</div>
         <SpeakableWord text={current?.fr} speak={speak} rate={0.8}>
-          <span style={{ fontSize: "calc(var(--ex-instruction-size) * 1.4)", lineHeight: 1.4, fontFamily: "var(--font-display)", fontStyle: "italic" }}>{current?.fr}</span>
+          <span style={{ fontSize: "calc(var(--ex-instruction-size) * 1.4)", lineHeight: 1.4, fontFamily: "var(--font-display)" }}>{current?.fr}</span>
         </SpeakableWord>
         <div style={{ display: "flex", gap: 12, width: "100%", marginTop: 8 }}>
           <GhostButton onClick={() => speak(current.fr, 0.8)} style={{ flex: 1, border: `1.5px solid ${speaking ? "var(--cream)" : "var(--border)"}` }}>🔊 Hør</GhostButton>
@@ -287,7 +291,7 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
         {result === "correct" && (
           <div ref={revealOnMount} style={{ width: "100%" }}>
             <FeedbackBox kind="correct" title="Setningen ble gjenkjent" effectKey={idx}>
-              {heard && <div>Hørte: «<span lang={langCode}>{heard}</span>»</div>}
+              {heard && <div>Hørte: «<SpeakableWord text={heard} speak={speak} />»</div>}
             </FeedbackBox>
           </div>
         )}
@@ -295,10 +299,10 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
           <div ref={revealOnMount} style={{ width: "100%" }}>
             <FeedbackBox kind="wrong" title="Setningen ble ikke gjenkjent" effectKey={idx}>
               {heard
-                ? <div>Hørte: «<span lang={langCode}>{heard}</span>»</div>
+                ? <div>Hørte: «<SpeakableWord text={heard} speak={speak} />»</div>
                 : <div>Ingenting ble fanget opp — si det litt høyere</div>
               }
-              <SpeakableWord text={current?.fr} speak={speak} rate={0.6} style={{ fontStyle: "italic" }} />
+              <SpeakableWord text={current?.fr} speak={speak} rate={0.6} />
               <div style={{ display: "flex", gap: 8, width: "100%", marginTop: 4 }}>
                 <GhostButton onClick={() => speak(current.fr, 0.6)} style={{ flex: 1 }}>🔊 Hør igjen</GhostButton>
                 <GhostButton onClick={next} style={{ flex: 1 }}>{isLast ? BUTTON_TEXT.seeResult : "Gå videre →"}</GhostButton>

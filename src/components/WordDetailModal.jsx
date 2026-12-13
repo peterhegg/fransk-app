@@ -1,4 +1,3 @@
-import { speak as ttsSpeak } from "../tts.js";
 import { useState, useRef, useEffect } from "react";
 import { MASTERY_COLORS, MASTERY_LABELS, MASTERY_POINTS } from "../constants.js";
 import { VOCAB_CAT_ORDER, VOCAB_CAT_MAP, GRAMMAR_TOPICS, formLabels, langNameNo } from "../content.js";
@@ -6,12 +5,9 @@ import { getWordTier } from "../utils.jsx";
 import { getCatForWord, withCategory } from "../wordbank/categories.js";
 import { isDuplicateEdit } from "../wordbank/duplicates.js";
 import { useBackHandler } from "./frame/backGuard.js";
+import SpeakableWord from "./frame/SpeakableWord.jsx";
 
 const LANG_NAME = langNameNo.charAt(0).toUpperCase() + langNameNo.slice(1);
-
-function speakFr(text) {
-  ttsSpeak(text, { rate: 0.9 });
-}
 
 // French defaults; the active language may override (e.g. German tenses).
 const FORM_LABELS = formLabels || {
@@ -29,13 +25,13 @@ function FormsSection({ forms }) {
   }
   return (
     <div style={{ background: "var(--bg)", borderRadius: 14, padding: "12px 16px", marginBottom: 16 }}>
-      <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 10 }}>Bøyingsformer</div>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "6px 12px" }}>
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginBottom: 10 }}>Bøyingsformer</div>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: "6px 12px" }}>
         {Object.entries(groups).map(([type, entries]) =>
           entries.map((form, i) => (
-            <div key={`${type}-${i}`} style={{ display: "flex", flexDirection: "column" }}>
-              <span style={{ fontSize: 13, color: "var(--text-subtle)", opacity: 0.7 }}>{FORM_LABELS[type] || type}</span>
-              <span style={{ fontSize: 13, color: "var(--text)", fontStyle: "italic", fontFamily: "var(--font-display)" }}>{form}</span>
+            <div key={`${type}-${i}`} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", overflowWrap: "break-word", minWidth: 0 }}>
+              <span style={{ fontSize: "var(--ex-small-size)", lineHeight: 1.4, color: "var(--text-subtle)" }}>{FORM_LABELS[type] || type}</span>
+              <SpeakableWord text={form} rate={0.9} style={{ fontSize: "var(--ex-body-size)", lineHeight: 1.4, color: "var(--text)", maxWidth: "100%", textAlign: "left" }} />
             </div>
           ))
         )}
@@ -146,21 +142,21 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
         <div style={{ marginBottom: 20, position: "relative" }}>
           {editingWord ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>{LANG_NAME}</div>
+              <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>{LANG_NAME}</div>
               <input value={editFr} onChange={e => { setEditFr(e.target.value); setEditError(""); }}
-                style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-display)", fontSize: 18, padding: "10px 14px", outline: "none", fontStyle: "italic" }} />
-              <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginTop: 4 }}>Norsk</div>
+                style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-display)", fontSize: 18, padding: "10px 14px", outline: "none" }} />
+              <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 4 }}>Norsk</div>
               <input value={editNo} onChange={e => setEditNo(e.target.value)}
-                style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "10px 14px", outline: "none" }} />
-              <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginTop: 4 }}>Fonetikk (valgfritt)</div>
+                style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", padding: "10px 14px", outline: "none" }} />
+              <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 4 }}>Fonetikk (valgfritt)</div>
               <input value={editPhonetic} onChange={e => setEditPhonetic(e.target.value)} placeholder="Slik ordet høres ut"
-                style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 14, padding: "10px 14px", outline: "none" }} />
+                style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", padding: "10px 14px", outline: "none" }} />
 
               <div style={{ marginTop: 8, background: "var(--bg)", borderRadius: 12, padding: "12px 14px" }}>
-                <div style={{ fontSize: 11, color: "var(--cream-deep)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>Godkjente stavemåter ({langNameNo})</div>
+                <div style={{ fontSize: "var(--ex-small-size)", lineHeight: 1.4, color: "var(--cream-deep)", marginBottom: 8 }}>Godkjente stavemåter ({langNameNo})</div>
                 {frAccepted.map((v, i) => (
                   <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                    <span style={{ flex: 1, fontSize: 13, color: "var(--text)", fontStyle: "italic" }}>{v}</span>
+                    <span style={{ flex: 1, minWidth: 0, overflowWrap: "break-word" }}><SpeakableWord text={v} rate={0.9} style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", textAlign: "left" }} /></span>
                     <button onClick={() => setFrAccepted(a => a.filter((_, j) => j !== i))}
                       style={{ background: "none", border: "none", color: "var(--color-error)", fontSize: 18, cursor: "pointer", lineHeight: 1, width: 44, height: 44, flexShrink: 0 }}>×</button>
                   </div>
@@ -169,17 +165,17 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
                   <input value={newFrAccepted} onChange={e => setNewFrAccepted(e.target.value)}
                     onKeyDown={e => { if (e.key === "Enter" && newFrAccepted.trim()) { setFrAccepted(a => [...a, newFrAccepted.trim()]); setNewFrAccepted(""); } }}
                     placeholder="Ny stavemåte…"
-                    style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 13, padding: "7px 10px", outline: "none" }} />
+                    style={{ flex: 1, minWidth: 0, minHeight: 44, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", padding: "7px 10px", outline: "none" }} />
                   <button onClick={() => { if (newFrAccepted.trim()) { setFrAccepted(a => [...a, newFrAccepted.trim()]); setNewFrAccepted(""); } }}
                     style={{ background: "var(--track)", border: "none", borderRadius: 8, color: "var(--cream)", fontSize: 16, fontWeight: 600, width: 44, height: 44, flexShrink: 0, cursor: "pointer", fontFamily: "var(--font-body)" }}>+</button>
                 </div>
               </div>
 
               <div style={{ background: "var(--bg)", borderRadius: 12, padding: "12px 14px" }}>
-                <div style={{ fontSize: 11, color: "var(--cream-deep)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>Godkjente stavemåter (norsk)</div>
+                <div style={{ fontSize: "var(--ex-small-size)", lineHeight: 1.4, color: "var(--cream-deep)", marginBottom: 8 }}>Godkjente stavemåter (norsk)</div>
                 {noAccepted.map((v, i) => (
                   <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                    <span style={{ flex: 1, fontSize: 13, color: "var(--text)" }}>{v}</span>
+                    <span style={{ flex: 1, minWidth: 0, overflowWrap: "break-word", fontSize: "var(--ex-body-size)", color: "var(--text)" }}>{v}</span>
                     <button onClick={() => setNoAccepted(a => a.filter((_, j) => j !== i))}
                       style={{ background: "none", border: "none", color: "var(--color-error)", fontSize: 18, cursor: "pointer", lineHeight: 1, width: 44, height: 44, flexShrink: 0 }}>×</button>
                   </div>
@@ -188,42 +184,42 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
                   <input value={newNoAccepted} onChange={e => setNewNoAccepted(e.target.value)}
                     onKeyDown={e => { if (e.key === "Enter" && newNoAccepted.trim()) { setNoAccepted(a => [...a, newNoAccepted.trim()]); setNewNoAccepted(""); } }}
                     placeholder="Ny stavemåte…"
-                    style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 13, padding: "7px 10px", outline: "none" }} />
+                    style={{ flex: 1, minWidth: 0, minHeight: 44, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", padding: "7px 10px", outline: "none" }} />
                   <button onClick={() => { if (newNoAccepted.trim()) { setNoAccepted(a => [...a, newNoAccepted.trim()]); setNewNoAccepted(""); } }}
                     style={{ background: "var(--track)", border: "none", borderRadius: 8, color: "var(--cream)", fontSize: 16, fontWeight: 600, width: 44, height: 44, flexShrink: 0, cursor: "pointer", fontFamily: "var(--font-body)" }}>+</button>
                 </div>
               </div>
 
-              {editError && <div role="alert" style={{ fontSize: 13, color: "var(--color-error)", textAlign: "center" }}>{editError}</div>}
+              {editError && <div role="alert" style={{ fontSize: "var(--ex-body-size)", color: "var(--color-error)", textAlign: "center" }}>{editError}</div>}
               <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
                 <button onClick={() => { setEditingWord(false); setEditError(""); }}
-                  style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 14, minHeight: 44, cursor: "pointer" }}>
+                  style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", minHeight: 44, cursor: "pointer" }}>
                   Avbryt
                 </button>
                 <button onClick={saveWord} disabled={!editFr.trim()}
-                  style={{ flex: 2, background: editFr.trim() ? "var(--cream)" : "var(--track)", border: "none", borderRadius: 12, color: editFr.trim() ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14, minHeight: 44, cursor: editFr.trim() ? "pointer" : "default" }}>
+                  style={{ flex: 2, background: editFr.trim() ? "var(--cream)" : "var(--track)", border: "none", borderRadius: 12, color: editFr.trim() ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: "var(--ex-body-size)", minHeight: 44, cursor: editFr.trim() ? "pointer" : "default" }}>
                   Lagre
                 </button>
               </div>
             </div>
           ) : (
             <div style={{ textAlign: "center", position: "relative" }}>
-              <div style={{ fontSize: 32, fontStyle: "italic", fontFamily: "var(--font-display)", color: "var(--text)", marginBottom: 4 }}>{word.fr}</div>
-              {(word.phonetic || word.p) && <div style={{ fontSize: 14, color: "var(--cream-deep)", opacity: 0.8, marginBottom: 6 }}>({word.phonetic || word.p})</div>}
-              <div style={{ fontSize: 18, color: "var(--text-subtle)" }}>{word.no}</div>
+              <div style={{ marginBottom: 4, overflowWrap: "break-word" }}>
+                <SpeakableWord text={word.fr} rate={0.9} iconSize={22} style={{ fontSize: 32, lineHeight: 1.4, fontFamily: "var(--font-display)", color: "var(--text)", maxWidth: "100%", textAlign: "center" }} />
+              </div>
+              {(word.phonetic || word.p) && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--cream-deep)", marginBottom: 6 }}>({word.phonetic || word.p})</div>}
+              <div style={{ fontSize: 18, lineHeight: 1.4, color: "var(--text-subtle)" }}>{word.no}</div>
               {(word.frAccepted?.length > 0 || word.noAccepted?.length > 0) && (
-                <div style={{ marginTop: 8, fontSize: 11, color: "var(--text-subtle)" }}>
-                  {word.frAccepted?.length > 0 && <span>{LANG_NAME}: {word.frAccepted.join(", ")} </span>}
-                  {word.noAccepted?.length > 0 && <span>Norsk: {word.noAccepted.join(", ")}</span>}
+                <div style={{ marginTop: 8, fontSize: "var(--ex-small-size)", lineHeight: 1.5, color: "var(--text-subtle)" }}>
+                  {word.frAccepted?.length > 0 && (
+                    <div>{LANG_NAME}: {word.frAccepted.map((v, i) => <SpeakableWord key={i} text={v} rate={0.9} style={{ marginRight: 6 }} />)}</div>
+                  )}
+                  {word.noAccepted?.length > 0 && <div>Norsk: {word.noAccepted.join(", ")}</div>}
                 </div>
               )}
               <div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 10 }}>
-                <button aria-label={`Hør ${word.fr}`} onClick={() => speakFr(word.fr)}
-                  style={{ background: "var(--track)", border: "none", borderRadius: 10, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: 17 }}>
-                  🔊
-                </button>
                 <button onClick={() => setEditingWord(true)}
-                  style={{ background: "var(--track)", border: "none", borderRadius: 10, height: 44, padding: "0 14px", color: "var(--cream)", fontSize: 14, fontWeight: 500, cursor: "pointer", fontFamily: "var(--font-body)" }}>
+                  style={{ background: "var(--track)", border: "none", borderRadius: 10, height: 44, padding: "0 14px", color: "var(--cream)", fontSize: "var(--ex-body-size)", fontWeight: 500, cursor: "pointer", fontFamily: "var(--font-body)" }}>
                   Rediger
                 </button>
               </div>
@@ -236,28 +232,28 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
         <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
           <div style={{ flex: 1, background: "var(--bg)", borderRadius: 14, padding: "12px 14px", textAlign: "center" }}>
             <div style={{ fontSize: 20, fontWeight: 600, color: "var(--cream)" }}>{pts}</div>
-            <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginTop: 2 }}>av {MASTERY_POINTS} poeng</div>
+            <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 2 }}>av {MASTERY_POINTS} poeng</div>
             <div style={{ height: 4, background: "var(--track)", borderRadius: 99, overflow: "hidden", marginTop: 8 }}>
               <div style={{ height: "100%", width: `${Math.min(100, (pts / MASTERY_POINTS) * 100)}%`, background: "var(--cream)", borderRadius: 99 }} />
             </div>
           </div>
           <div style={{ flex: 1, background: "var(--bg)", borderRadius: 14, padding: "12px 14px", textAlign: "center" }}>
-            <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text)", marginBottom: 4 }}>
+            <div style={{ fontSize: "var(--ex-body-size)", fontWeight: 600, color: "var(--text)", marginBottom: 4 }}>
               <span style={{ color: MASTERY_COLORS[tier] }}>{tier === 5 ? "★" : "●"}</span> {MASTERY_LABELS[tier]}
             </div>
-            <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>Mestringsnivå</div>
+            <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Mestringsnivå</div>
           </div>
         </div>
 
         <div style={{ background: "var(--bg)", borderRadius: 14, padding: "14px 16px" }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: editingCat ? 12 : 0 }}>
             <div>
-              <div style={{ fontSize: 13, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 3 }}>{isGrammar ? "Emne" : "Kategori"}</div>
-              <div style={{ fontSize: 14, color: "var(--text)", fontWeight: 500 }}>{selectedCat}</div>
+              <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginBottom: 3 }}>{isGrammar ? "Emne" : "Kategori"}</div>
+              <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", fontWeight: 500 }}>{selectedCat}</div>
             </div>
             {!isGrammar && (
               <button onClick={() => setEditingCat(e => !e)}
-                style={{ background: "var(--track)", border: "none", borderRadius: 10, color: "var(--cream)", fontSize: 14, fontWeight: 500, padding: "0 14px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
+                style={{ background: "var(--track)", border: "none", borderRadius: 10, color: "var(--cream)", fontSize: "var(--ex-body-size)", fontWeight: 500, padding: "0 14px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
                 {editingCat ? "Avbryt" : "Endre"}
               </button>
             )}
@@ -266,15 +262,15 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
             <>
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
                 {allCats.map(cat => (
-                  <button key={cat} onClick={() => setSelectedCat(cat)}
-                    style={{ background: selectedCat === cat ? "var(--track)" : "var(--surface)", border: `1px solid ${selectedCat === cat ? "var(--cream)" : "var(--border)"}`, borderRadius: 22, padding: "0 14px", minHeight: 44, cursor: "pointer", fontSize: 14, color: selectedCat === cat ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
-                    {cat}
+                  <button key={cat} onClick={() => setSelectedCat(cat)} aria-pressed={selectedCat === cat}
+                    style={{ background: selectedCat === cat ? "var(--track)" : "var(--surface)", border: `1px solid ${selectedCat === cat ? "var(--cream)" : "var(--border)"}`, borderRadius: 22, padding: "0 14px", minHeight: 44, cursor: "pointer", fontSize: "var(--ex-body-size)", color: selectedCat === cat ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
+                    {selectedCat === cat ? "✓ " : ""}{cat}
                   </button>
                 ))}
               </div>
               <div style={{ position: "sticky", bottom: -40, padding: "8px 0 16px", background: "var(--bg)" }}>{/* -40 cancels the sheet padding */}
                 <button onClick={save}
-                  style={{ width: "100%", minHeight: 48, background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, cursor: "pointer" }}>
+                  style={{ width: "100%", minHeight: 48, background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: "var(--ex-body-size)", cursor: "pointer" }}>
                   Lagre kategori
                 </button>
               </div>
@@ -287,17 +283,17 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
             {confirmDelete ? (
               <div style={{ display: "flex", gap: 10 }}>
                 <button onClick={() => setConfirmDelete(false)}
-                  style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 14, padding: "12px", cursor: "pointer" }}>
+                  style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", padding: "12px", cursor: "pointer" }}>
                   Avbryt
                 </button>
                 <button onClick={() => { onDelete(word); onClose(); }}
-                  style={{ flex: 1, background: "rgba(200,80,80,0.15)", border: "1px solid rgba(200,80,80,0.4)", borderRadius: 12, color: "var(--color-error)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14, padding: "12px", cursor: "pointer" }}>
+                  style={{ flex: 1, background: "rgba(200,80,80,0.15)", border: "1px solid rgba(200,80,80,0.4)", borderRadius: 12, color: "var(--color-error)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: "var(--ex-body-size)", padding: "12px", cursor: "pointer" }}>
                   Slett ord
                 </button>
               </div>
             ) : (
               <button onClick={() => setConfirmDelete(true)}
-                style={{ width: "100%", background: "none", border: "1px solid rgba(200,80,80,0.3)", borderRadius: 12, color: "var(--color-error)", fontFamily: "var(--font-body)", fontSize: 14, minHeight: 44, cursor: "pointer", opacity: 0.7 }}>
+                style={{ width: "100%", background: "none", border: "1px solid rgba(200,80,80,0.3)", borderRadius: 12, color: "var(--color-error)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", minHeight: 44, cursor: "pointer" }}>
                 Fjern fra ordbanken
               </button>
             )}

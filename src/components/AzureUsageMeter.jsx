@@ -33,11 +33,11 @@ export default function AzureUsageMeter({ onlyWhenLow = false, style }) {
 
   return (
     <div role="group" aria-label="Bruk av uttalemåleren"
-      style={{ width: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8, fontSize: 14, lineHeight: 1.5, color: "var(--text-subtle)", textAlign: "left", ...style }}>
+      style={{ width: "100%", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: 8, fontSize: "var(--ex-small-size)", lineHeight: 1.5, color: "var(--text-subtle)", textAlign: "left", ...style }}>
       <Line row={view.month} />
       <Line row={view.today} />
       {view.warning && <div role="status" style={{ color: "var(--text)", fontWeight: 600 }}>{view.warning}</div>}
-      {!onlyWhenLow && <div style={{ fontSize: 13 }}>Appens egen telling. Kan avvike litt fra Azure.</div>}
+      {!onlyWhenLow && <div>Appens egen telling. Kan avvike litt fra Azure.</div>}
     </div>
   );
 }

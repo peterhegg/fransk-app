@@ -4,6 +4,7 @@ import { createRoot } from "react-dom/client";
 
 const startRec = vi.fn();
 vi.mock("./useVoiceRecognition.jsx", () => ({
+  micErrorText: (code) => (code ? `mic:${code}` : ""),
   useVoiceRecognition: () => ({ startListening: startRec, stopListening: vi.fn() }),
 }));
 vi.mock("./useSpeechSynthesis.jsx", () => ({
@@ -31,6 +32,25 @@ describe("useConversation", () => {
     expect(result.current.history).toHaveLength(2);
     expect(result.current.status).toBe("idle");
     expect(startRec).toHaveBeenCalledTimes(1);
+    await act(async () => root.unmount());
+  });
+
+  it("names the daily limit and keeps the message until the next try", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn(async () => ({ ok: false, status: 429, json: async () => ({ error: "Daily budget reached. Try again tomorrow." }) })));
+    startRec.mockReset().mockImplementationOnce(cb => cb("Bonjour"));
+
+    const result = {};
+    const Probe = () => { result.current = useConversation(); return null; };
+    const root = createRoot(document.createElement("div"));
+    await act(async () => { root.render(<Probe />); });
+    await act(async () => { result.current.startListening(); });
+    await act(async () => { await vi.runAllTimersAsync(); });
+
+    expect(result.current.errorMessage).toContain("Daglig grense");
+    expect(result.current.status).toBe("idle");
+    await act(async () => { result.current.startListening(); });
+    expect(result.current.errorMessage).toBe("");
     await act(async () => root.unmount());
   });
 });

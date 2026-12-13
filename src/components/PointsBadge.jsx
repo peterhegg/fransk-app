@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useLatest } from "../hooks/useLatest.js";
+import { motionAllowed } from "./frame/effects.js";
 import { MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
 
 const TRICOLORE = ["#002395", "#FFFFFF", "#ED2939", "#FFD700", "#002395", "#ED2939", "#FFFFFF", "#FFD700"];
@@ -11,6 +12,7 @@ export function Fireworks({ onDone }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
+    if (!motionAllowed()) { onDoneRef.current?.(); return; }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -90,6 +92,7 @@ export function ConfettiBurst({ onDone }) {
   const canvasRef = useRef(null);
 
   useEffect(() => {
+    if (!motionAllowed()) { onDoneRef.current?.(); return; }
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext("2d");
@@ -172,8 +175,9 @@ export function TierPop({ tierAfter, onDone }) {
       display: "flex", alignItems: "center", justifyContent: "center",
     }}>
       <div style={{
-        background: MASTERY_COLORS[tierAfter] || "var(--accent)",
-        color: "#fff",
+        background: "var(--surface-solid)",
+        border: `3px solid ${MASTERY_COLORS[tierAfter] || "var(--accent)"}`,
+        color: "var(--text)",
         borderRadius: 20,
         padding: "14px 28px",
         fontSize: 18,
@@ -181,19 +185,25 @@ export function TierPop({ tierAfter, onDone }) {
         fontFamily: "var(--font-display)",
         boxShadow: "0 8px 32px rgba(0,0,0,0.4)",
         animation: "tierPopIn 0.35s cubic-bezier(.34,1.56,.64,1) both",
-        letterSpacing: 0.5,
         textAlign: "center",
       }}>
         ⭐ {MASTERY_LABELS[tierAfter]}
-        <div style={{ fontSize: 12, fontWeight: 400, marginTop: 3, opacity: 0.88 }}>Nytt nivå!</div>
+        <div style={{ fontSize: "var(--ex-small-size)", fontWeight: 400, marginTop: 3 }}>Nytt nivå!</div>
       </div>
       <style>{`@keyframes tierPopIn { from { transform: scale(0.4) translateY(30px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }`}</style>
     </div>
   );
 }
 
-// Tier 0 uses a theme token so it stays readable in light and dark.
-const tierColor = (tier) => (tier === 0 ? "var(--text-subtle)" : MASTERY_COLORS[tier]);
+// The tier colour sits in a dot; the name itself stays readable in light and dark.
+function TierName({ tier, strong = false, subtle = false }) {
+  return (
+    <span style={{ display: "inline-flex", alignItems: "center", gap: 6, color: subtle ? "var(--text-subtle)" : "var(--text)", fontWeight: strong ? 600 : 400 }}>
+      <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: "50%", background: MASTERY_COLORS[tier], flexShrink: 0 }} />
+      {MASTERY_LABELS[tier]}
+    </span>
+  );
+}
 
 export default function PointsBadge({ pointsInfo }) {
   if (!pointsInfo) return null;
@@ -203,28 +213,28 @@ export default function PointsBadge({ pointsInfo }) {
   const isMastered = pts >= MASTERY_POINTS;
 
   return (
-    <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid rgba(255,255,255,0.12)", display: "flex", flexDirection: "column", gap: 5, alignItems: "center" }}>
+    <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px solid var(--border)", display: "flex", flexDirection: "column", gap: 5, alignItems: "center" }}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: delta > 0 ? "var(--color-success)" : delta < 0 ? "var(--color-error)" : "var(--text-subtle)" }}>
+        <div style={{ fontSize: "var(--ex-small-size)", fontWeight: 600, color: delta > 0 ? "var(--fb-correct)" : delta < 0 ? "var(--fb-wrong)" : "var(--text-subtle)" }}>
           {delta > 0 ? `+${delta}` : delta < 0 ? delta : "~"}
         </div>
-        <div style={{ height: 6, width: 100, background: "rgba(0,0,0,0.12)", borderRadius: 99, overflow: "hidden" }}>
+        <div style={{ height: 6, width: 100, background: "var(--track)", borderRadius: 99, overflow: "hidden" }}>
           <div style={{ height: "100%", width: `${Math.min(100, (pts / MASTERY_POINTS) * 100)}%`, background: isMastered ? "var(--color-success)" : "var(--accent)", borderRadius: 99, transition: "width 0.4s ease" }} />
         </div>
-        <div style={{ fontSize: 12, color: "var(--text-subtle)", whiteSpace: "nowrap" }}>{pts} / {MASTERY_POINTS}</div>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", whiteSpace: "nowrap" }}>{pts} / {MASTERY_POINTS}</div>
       </div>
 
       {tierChanged ? (
-        <div style={{ fontSize: 13, display: "flex", alignItems: "center", gap: 5 }}>
-          <span style={{ color: tierColor(tierBefore), textDecoration: "line-through", opacity: 0.7 }}>{MASTERY_LABELS[tierBefore]}</span>
+        <div style={{ fontSize: "var(--ex-small-size)", display: "flex", flexWrap: "wrap", justifyContent: "center", alignItems: "center", gap: 6 }}>
+          <TierName tier={tierBefore} subtle />
           <span style={{ color: "var(--text-subtle)" }}>→</span>
-          <span style={{ color: isMastered ? "var(--color-success)" : tierColor(tierAfter), fontWeight: 600 }}>
-            {isMastered ? "★ mestret!" : MASTERY_LABELS[tierAfter]}
-          </span>
+          {isMastered
+            ? <span style={{ color: "var(--fb-correct)", fontWeight: 600 }}>★ mestret!</span>
+            : <TierName tier={tierAfter} strong />}
         </div>
       ) : (
-        <div style={{ fontSize: 13, color: tierColor(tierAfter) }}>
-          {isMastered ? "★ mestret" : MASTERY_LABELS[tierAfter]}
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text)" }}>
+          {isMastered ? "★ mestret" : <TierName tier={tierAfter} />}
         </div>
       )}
     </div>

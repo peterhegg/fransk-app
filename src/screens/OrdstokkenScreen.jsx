@@ -4,14 +4,14 @@ import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { langCode } from "../content.js";
 import {
-  ExerciseFrame, PromptCard, EmptyState, FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, GhostButton,
-  instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, GAME_TEXT,
+  ExerciseFrame, PromptCard, FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, GhostButton, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, GAME_TEXT, NotEnoughWords, Phonetic, EMPTY_TEXT,
 } from "../components/frame/index.js";
 import "../styles/skrive.css";
 import { capitalise, germanNouns, isGermanNoun } from "./german-nouns.js";
 
 const ROUNDS = 10;
 const MIN_LEN = 4;
+const MIN_WORDS = 3;
 const MAX_LEN = 11;
 
 function getBase(fr, lang) {
@@ -40,7 +40,7 @@ function scramble(word) {
 
 function buildRounds(words, lang) {
   const pool = words.filter(w => eligible(w, lang));
-  if (pool.length < 3) return null;
+  if (pool.length < MIN_WORDS) return null;
   const chosen = shuffle(pool).slice(0, ROUNDS);
   const nouns = lang.capitalizeNouns
     ? germanNouns([...words, ...Object.values(lang.staticVocab).filter(Array.isArray).flat()])
@@ -131,10 +131,11 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
   const frameProps = { title: "Ordstokken", icon: "🔤", onBack, bottomNav: nav };
 
   if (!rounds) {
+    const usable = allWords.filter(w => eligible(w, lang)).length;
     return (
       <ExerciseFrame {...frameProps} primary={null}>
-        <EmptyState icon="🔤" message="Trenger flere gloser. Øv mer gloser for å låse opp Ordstokken." />
-        <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>
+        <NotEnoughWords icon="🔤" onBack={onBack} have={usable} need={MIN_WORDS}
+          message={allWords.length ? EMPTY_TEXT.needSingleWords.replace("{need}", MIN_WORDS).replace("{have}", usable) : undefined} />
       </ExerciseFrame>
     );
   }
@@ -167,7 +168,7 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
 
   return (
     <ExerciseFrame {...frameProps} progress={{ done: answered, total: rounds.length }} answered={answered} primary={primary}
-      right={<span style={{ fontSize: 13, color: "var(--color-success)", fontFamily: "var(--font-body)", fontWeight: 600 }}>{score}/{rounds.length}</span>}
+      right={<span style={{ fontSize: "var(--ex-small-size)", color: "var(--color-success)", fontFamily: "var(--font-body)", fontWeight: 600 }}>{score}/{rounds.length}</span>}
       instruction={instruction("spellWordIn", lang.label.toLowerCase())}>
       <style>{`
         @keyframes shake {
@@ -185,11 +186,7 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
           <div style={{ fontFamily: "var(--font-display)", fontSize: "var(--font-size-2xl)", fontWeight: 500, color: "var(--text)" }}>
             {current?.word.no.split("/")[0].trim()}
           </div>
-          {current?.word.p && (
-            <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginTop: 6, fontStyle: "italic" }}>
-              Uttale: /{current.word.p}/
-            </div>
-          )}
+          <Phonetic>{current?.word.p}</Phonetic>
         </PromptCard>
 
         {/* Answer zone, anchored low together with the letters for thumb reach */}
@@ -209,7 +206,7 @@ export default function OrdstokkenScreen({ words, grammarWords, onBack, speak, s
             animation: shake ? "shake 0.4s ease" : "none",
           }}>
             {placedLetters.length === 0 && !checked && (
-              <span lang="no" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontStyle: "italic" }}>Trykk bokstaver nedenfor…</span>
+              <span lang="no" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Trykk bokstaver nedenfor…</span>
             )}
             {placedLetters.map(letter => (
               <button

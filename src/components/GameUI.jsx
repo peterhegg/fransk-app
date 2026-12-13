@@ -8,6 +8,8 @@
    pass it into GameResult / LoadingState via the `bottomNav` prop.
    ════════════════════════════════════════════════════════════════════════════ */
 
+import FeedbackIcon from "./frame/FeedbackIcon.jsx";
+
 export const NAV_H = 84; // matches BottomNav height; scroll areas pad by this
 
 /* ── GameHeader — ONE structure for all 8 games ──
@@ -20,17 +22,17 @@ export function GameHeader({ onBack, backLabel = "Tilbake", title, icon, right }
     }}>
       <button onClick={onBack} className="press" style={{
         background: "none", border: "none", color: "var(--text-subtle)", fontSize: "var(--ex-small-size)",
-        cursor: "pointer", fontFamily: "var(--font-body)", padding: "0 4px",
+        cursor: "pointer", fontFamily: "var(--font-body)", padding: "0 4px", flexShrink: 0,
         minWidth: 64, minHeight: 44, textAlign: "left", whiteSpace: "nowrap",
       }}>← {backLabel}</button>
-      <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}>
+      <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 7, minWidth: 0, textAlign: "center" }}>
         {icon && <span style={{ fontSize: 17, lineHeight: 1 }}>{icon}</span>}
         <span style={{
-          fontFamily: "var(--font-display)", fontSize: 19, fontWeight: 500, color: "var(--text)",
-          letterSpacing: "-0.3px", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+          fontFamily: "var(--font-display)", fontSize: "var(--ex-instruction-size)", fontWeight: 500, color: "var(--text)",
+          lineHeight: 1.4, minWidth: 0, overflowWrap: "anywhere",
         }}>{title}</span>
       </div>
-      <div style={{ minWidth: 64, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8 }}>{right}</div>
+      <div style={{ flexShrink: 0, minWidth: 44, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 8 }}>{right}</div>
     </div>
   );
 }
@@ -58,8 +60,8 @@ export function CountPill({ children, tone = "subtle" }) {
 }
 
 export function PromptLabel({ children, style }) {
-  return <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", textTransform: "uppercase",
-    letterSpacing: 0.8, fontFamily: "var(--font-body)", fontWeight: 600, ...style }}>{children}</div>;
+  return <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", lineHeight: "var(--ex-line)",
+    fontFamily: "var(--font-body)", fontWeight: 600, ...style }}>{children}</div>;
 }
 
 export function Card({ children, feature, style, className = "" }) {
@@ -97,12 +99,15 @@ export function OptionButton({ children, state = "idle", onClick, align = "cente
     disabled: { bg: "var(--surface)",          bd: "var(--border)",               fg: "var(--text-muted)" },
   }[state] || {};
   const anim = state === "correct" ? "fb-anim-correct" : state === "wrong" ? "fb-anim-wrong" : "";
-  return <button onClick={onClick} disabled={state !== "idle"} className={`press ${anim}`} style={{
+  // Right and wrong are never shown by colour alone.
+  const icon = state === "correct" || state === "reveal" ? "correct" : state === "wrong" ? "wrong" : null;
+  return <button onClick={onClick} disabled={state !== "idle"} className={`press ${anim}`} data-state={state} style={{
+    display: "flex", alignItems: "center", justifyContent: align === "center" ? "center" : "flex-start", gap: 8,
     minHeight: 44, padding: "15px 14px", borderRadius: "var(--radius-control)", border: `2px solid ${map.bd}`,
     background: map.bg, color: map.fg, fontFamily: "var(--font-body)", fontWeight: 500,
-    cursor: state === "idle" ? "pointer" : "default", textAlign: align, lineHeight: 1.35,
+    cursor: state === "idle" ? "pointer" : "default", textAlign: align, lineHeight: 1.45,
     transition: "background var(--duration-normal), border-color var(--duration-normal), color var(--duration-normal)", ...style,
-  }}>{children}</button>;
+  }}>{icon && <FeedbackIcon kind={icon} size={20} />}<span style={{ minWidth: 0 }}>{children}</span></button>;
 }
 
 /* ── Chip — word tiles (Bygg setningen) / tags ── */

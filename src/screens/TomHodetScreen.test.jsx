@@ -109,6 +109,15 @@ describe("Tøm hodet screen", () => {
     expect(localStorage.getItem("fransk-words")).toBe(JSON.stringify(copy));
   });
 
+  it("lets the suggested word be heard", () => {
+    const speak = vi.fn();
+    mount(BANK, { speak });
+    click(container.querySelector("[data-category]"));
+    type("maillo");
+    click(container.querySelector("[data-feedback] [aria-label='Hør: le maillot']"));
+    expect(speak).toHaveBeenCalledWith("le maillot", 0.85);
+  });
+
   it("adds the word when the question after a typo is answered yes", () => {
     mount();
     click(container.querySelector("[data-category]"));

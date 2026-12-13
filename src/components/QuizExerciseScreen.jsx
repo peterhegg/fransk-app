@@ -1,4 +1,4 @@
-import { proxyFetch } from "../api.js";
+import { proxyFetch, apiErrorText } from "../api.js";
 import { AutoPlayToggle, SpeakButton } from "./AudioControls.jsx";
 import { useRef, useState, useEffect } from "react";
 import { GRAMMAR_TOPICS, langCode, langNameNo } from "../content.js";
@@ -14,6 +14,7 @@ import {
   useRoundProgress, MAX_RETURNS, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, ROUND_TEXT,
 } from "./frame/index.js";
 
+const NO_ANSWER_MSG = "Fikk ikke svar. Prøv igjen.";
 
 // Shared screen for Gloseøvelse AND Grammatikkøvelse.
 // Grading, points and queue order live in App.jsx (onSubmit / onNext). Retry once
@@ -33,6 +34,7 @@ export default function QuizExerciseScreen({
   const [mestretDone, setMestretDone] = useState(false);
   const [aiHint, setAiHint] = useState(null);
   const [aiHintLoading, setAiHintLoading] = useState(false);
+  const [aiError, setAiError] = useState("");
   const [secondInput, setSecondInput] = useState("");
   const [showResult, setShowResult] = useState(false);
   const [wrongCards, setWrongCards] = useState([]); // missed on the first try, listed at the end
@@ -43,7 +45,7 @@ export default function QuizExerciseScreen({
 
   useEffect(() => {
     hintAbortRef.current?.abort();
-    setFireworksDone(false); setTierPopDone(false); setMestretDone(false); setAiHint(null); setAiHintLoading(false); setSecondInput("");
+    setFireworksDone(false); setTierPopDone(false); setMestretDone(false); setAiHint(null); setAiHintLoading(false); setAiError(""); setSecondInput("");
   }, [cardKey]);
 
   const requestHint = () => {
@@ -53,6 +55,7 @@ export default function QuizExerciseScreen({
     hintAbortRef.current = controller;
     setAiHintLoading(true);
     setAiHint(null);
+    setAiError("");
     const lvl = (loadUserProfile().level) || "A1/A2";
     const question = card.reverse ? `"${card.no}" (norsk → ${langNameNo})` : `"${card.fr}" (oversett til norsk)`;
     const correct = card.reverse ? card.fr : card.no;
@@ -60,11 +63,15 @@ export default function QuizExerciseScreen({
       ? `grammatikkøvelse (tema: ${card.topicId})`
       : `gloseøvelse (ord: ${card.fr} = ${card.no})`;
     const prompt = `Norsk ${lvl}-elev svarte ${result === "close" ? "nesten riktig" : "galt"} på en ${context}.\nSpørsmål: ${question}\nEleven svarte: "${input}"\nRiktig svar: "${correct}"\n\nForklar på norsk (2 korte setninger) SPESIFIKT hva som er galt — for akkurat disse ordene. Gi én huskeregel knyttet direkte til akkurat dette ordet.\nSvar KUN som JSON: {"forklaring":"...","huskeregel":"..."}`;
-    proxyFetch({ model: "claude-haiku-4-5-20251001", max_tokens: 220, system: "Respond only with a valid JSON object, no markdown.", messages: [{ role: "user", content: prompt }] }, { signal: controller.signal }).then(r => r.json()).then(data => {
+    proxyFetch({ model: "claude-haiku-4-5-20251001", max_tokens: 220, system: "Respond only with a valid JSON object, no markdown.", messages: [{ role: "user", content: prompt }] }, { signal: controller.signal }).then(async r => {
+      const data = await r.json().catch(() => ({}));
+      if (controller.signal.aborted) return;
+      if (r.ok === false) { setAiError(apiErrorText(data, r.status)); return; }
       const text = data.content?.find(b => b.type === "text")?.text || "";
       const match = text.match(/\{[\s\S]*?\}/);
       if (match) setAiHint(JSON.parse(match[0]));
-    }).catch(() => {}).finally(() => setAiHintLoading(false));
+      else setAiError(NO_ANSWER_MSG);
+    }).catch(() => { if (!controller.signal.aborted) setAiError(NO_ANSWER_MSG); }).finally(() => setAiHintLoading(false));
   };
 
   useEffect(() => {
@@ -122,6 +129,7 @@ export default function QuizExerciseScreen({
     </div>
   );
   const correctAnswer = isReverse ? card.fr : card.no;
+  const answerLang = isReverse ? langCode : "no";
   const shownInput = retry.usedRetry ? retry.secondInput : input;
   const effectKey = `${cardKey}|${retry.stage}`;
 
@@ -206,7 +214,7 @@ export default function QuizExerciseScreen({
 
           {retry.result === "close" && (
             <FeedbackBox kind="close" effectKey={effectKey}>
-              <AnswerLine label={FEEDBACK_TEXT.yourAnswer}>{shownInput}</AnswerLine>
+              <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={answerLang} speak={mode === "choice"}>{shownInput}</AnswerLine>
               <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong lang={isReverse ? langCode : "no"}>{correctAnswer}</AnswerLine>
               <Phonetic>{card.phonetic}</Phonetic>
               {speakButtons}
@@ -224,7 +232,7 @@ export default function QuizExerciseScreen({
                     </div>
                   )}
                   <div style={{ display: "flex", flexDirection: "column", gap: 6, alignItems: showTutor ? "flex-start" : "center" }}>
-                    <AnswerLine label={FEEDBACK_TEXT.yourAnswer}>{shownInput}</AnswerLine>
+                    <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={answerLang} speak={mode === "choice"}>{shownInput}</AnswerLine>
                     <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong lang={isReverse ? langCode : "no"}>{correctAnswer}</AnswerLine>
                     <Phonetic>{card.phonetic}</Phonetic>
                     {speakButtons}
@@ -246,6 +254,7 @@ export default function QuizExerciseScreen({
               💡 Få tilbakemelding
             </button>
           )}
+          {aiError && <div role="alert" style={{ fontSize: "var(--ex-small-size)", lineHeight: "var(--ex-line)", color: "var(--text)", textAlign: "center" }}>{aiError}</div>}
           {(aiHintLoading || aiHint) && (
             <div style={{ background: "var(--surface-solid)", border: "1px solid var(--border)", borderRadius: "var(--radius-inner)", padding: "12px 16px", width: "100%" }}>
               {aiHintLoading ? (
@@ -277,7 +286,7 @@ export default function QuizExerciseScreen({
           display: "flex", flexDirection: "column", alignItems: "center",
           justifyContent: "center", textAlign: "center", padding: "0 24px",
         }}>
-        <div style={{ fontSize: "var(--ex-small-size)", letterSpacing: 3, textTransform: "uppercase", color: "var(--text-subtle)", marginBottom: 18 }}>Mestret</div>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginBottom: 18 }}>Mestret</div>
         <div style={{ color: "var(--color-streak)", position: "relative", marginBottom: 22 }}>
           <TutorAnimated persona={tutorPrefs.tutorPersona} emotion="proud" crop="full" size={130} title={tutorPrefs.tutorName} heroMode />
           <span style={{ position: "absolute", top: 10, left: -18, fontSize: 16, opacity: 0.7 }}>✦</span>
@@ -285,7 +294,8 @@ export default function QuizExerciseScreen({
           <span style={{ position: "absolute", top: 40, right: -28, fontSize: 12, opacity: 0.6 }}>✦</span>
         </div>
         <div style={{ fontFamily: "var(--font-display)", fontSize: 22, lineHeight: 1.2, marginBottom: 8, color: "var(--text)" }}>
-          <em lang={langCode} style={{ color: "var(--cream)" }}>{card?.fr}</em> er mestret.
+          {/* Tapping the word plays it without closing the layer. */}
+          <span onClick={e => e.stopPropagation()}><SpeakableWord text={card?.fr} speak={speak} style={{ color: "var(--cream)" }} /></span> er mestret.
         </div>
         <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginBottom: 28 }}>
           Stille framgang.

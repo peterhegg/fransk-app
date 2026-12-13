@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { motionAllowed } from "../frame/effects.js";
 
 // Le Tuteur — engraving-style line drawing of the user's French tutor.
 //
@@ -485,14 +486,10 @@ const Tutor = ({
   );
 };
 
-const prefersReducedMotion = () =>
-  typeof window !== "undefined" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 // heroMode: proud/mestret spring entrance
 // nodOnMount: one-shot head-nod for encouraging
 export function TutorAnimated({ persona, emotion, accessory, crop, size, color, title, style, heroMode, nodOnMount }) {
-  const reduced = prefersReducedMotion();
+  const reduced = !motionAllowed();
   const showIdle = !reduced && ["idle", "listening", "reading", "dignified", "sleeping"].includes(emotion);
   const showNod = !reduced && nodOnMount && emotion === "encouraging";
   const showSmoke = !reduced && (accessory === "pipe" || accessory === "espresso") && size >= 92;

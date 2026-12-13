@@ -73,8 +73,8 @@ export default function BottomNav({ screen, showWords, onNav }) {
           }}>
             <Ico size={active ? 18 : 20} stroke={active ? "var(--on-accent)" : "var(--text-subtle)"} sw={1.6} />
             {active
-              ? <span style={{ fontSize: 14, fontWeight: 600 }}>{label}</span>
-              : <span style={{ fontSize: 12, fontWeight: 500, letterSpacing: "0.2px", marginTop: 2 }}>{label}</span>
+              ? <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: "nowrap" }}>{label}</span>
+              : <span style={{ fontSize: 14, fontWeight: 500, marginTop: 2, whiteSpace: "nowrap" }}>{label}</span>
             }
           </button>
         );

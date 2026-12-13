@@ -23,6 +23,7 @@ export default function VoiceScreen({ onBack, screen, showWords, onNav }) {
     history,
     status,
     currentCorrection,
+    errorMessage,
     estimatedLevel,
     startListening,
     stopListening,
@@ -82,7 +83,7 @@ export default function VoiceScreen({ onBack, screen, showWords, onNav }) {
       }}>
         <button onClick={onBack} style={{
           background: "none", border: "none", color: "var(--cream-deep)",
-          fontSize: "var(--font-size-sm)", cursor: "pointer",
+          fontSize: "var(--ex-small-size)", cursor: "pointer",
           fontFamily: "var(--font-body)", padding: "0 8px 0 0", minHeight: 44,
         }}>
           ← Tilbake
@@ -102,7 +103,7 @@ export default function VoiceScreen({ onBack, screen, showWords, onNav }) {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ type: "spring", stiffness: 400, damping: 30 }}
             style={{
-              fontSize: "var(--font-size-xs)",
+              fontSize: "var(--ex-small-size)",
               background: "rgba(230,211,168,0.1)",
               color: "var(--cream-deep)",
               borderRadius: "var(--radius-full)",
@@ -122,7 +123,7 @@ export default function VoiceScreen({ onBack, screen, showWords, onNav }) {
               border: "1px solid var(--border)",
               borderRadius: "var(--radius-sm)",
               color: "var(--text-subtle)",
-              fontSize: "var(--font-size-xs)",
+              fontSize: "var(--ex-small-size)",
               padding: "4px 10px",
               minWidth: 44,
               minHeight: 44,
@@ -169,22 +170,21 @@ export default function VoiceScreen({ onBack, screen, showWords, onNav }) {
               fontSize: "var(--font-size-xl)",
               fontWeight: "var(--font-weight-semibold)",
               color: "var(--text)",
-              letterSpacing: "-0.2px",
             }}>
               Klar til å snakke?
             </div>
             <div style={{
-              fontSize: "var(--font-size-sm)",
+              fontSize: "var(--ex-body-size)",
               color: "var(--text-subtle)",
               lineHeight: "var(--line-height-relaxed)",
               maxWidth: 270,
             }}>
-              Trykk på mikrofonen og si noe på {LANG_NAME}. Claude svarer på {LANG_NAME} og retter forsiktig én feil om gangen.
+              Trykk på mikrofonen og si noe på {LANG_NAME}.
             </div>
             {!isSpeechSupported && (
               <div style={{
-                fontSize: "var(--font-size-sm)",
-                color: "var(--color-error)",
+                fontSize: "var(--ex-small-size)",
+                color: "var(--text)",
                 background: "rgba(225,112,85,0.08)",
                 border: "1px solid rgba(225,112,85,0.2)",
                 borderRadius: "var(--radius-md)",
@@ -232,6 +232,7 @@ export default function VoiceScreen({ onBack, screen, showWords, onNav }) {
       }}>
         <VoiceOrb
           status={status}
+          errorText={errorMessage}
           onClick={isSpeechSupported ? handleOrbClick : undefined}
           disabled={!isSpeechSupported || status === "thinking"}
           key={status === "error" ? "error" : "normal"}

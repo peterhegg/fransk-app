@@ -114,7 +114,7 @@ export default function OvelserScreen({ onStart, okt = null, words = [], grammar
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)" }}>
       <div style={{ padding: "calc(env(safe-area-inset-top, 0px) + 24px) var(--space-5) var(--space-2)", flexShrink: 0 }}>
-        <div style={{ fontSize: "var(--font-size-sm)", letterSpacing: "0.2em", textTransform: "uppercase", color: "var(--text-subtle)", marginBottom: 4, fontWeight: 500 }}>{brand}</div>
+        <div style={{ fontSize: "var(--font-size-sm)", color: "var(--text-subtle)", marginBottom: 4, fontWeight: 500 }}>{brand}</div>
         <h1 style={{ margin: 0, fontFamily: "var(--font-display)", fontWeight: 500, fontSize: "var(--font-size-3xl)", letterSpacing: "-0.5px", color: "var(--text)" }}>Øv</h1>
       </div>
       <nav aria-label="Hopp til" className="ex-jump">
