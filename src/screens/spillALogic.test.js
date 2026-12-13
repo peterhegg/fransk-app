@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   firstMeaning, memoryPool, canPlayMemory, buildMemoryCards, memoryRound, tidspressPool, canPlayTidspress,
-  tidspressPoints, tidspressOptions, recordSubtitle, MEMORY_MAX_PAIRS,
+  tidspressPoints, tidspressOptions, recordSubtitle, memoryTokens, memoryColumns, MEMORY_MAX_PAIRS,
 } from "./spillALogic.js";
 import { submitScore, loadRecord } from "../components/frame/gameRecord.js";
 
@@ -65,6 +65,36 @@ describe("Memory words", () => {
   it("counts only usable words when the bank has duplicates", () => {
     const dup = [...bank(3), word("mot0", "annet")];
     expect(memoryRound(dup).enough).toBe(false);
+  });
+});
+
+describe("Memory card size for long words", () => {
+  const cards = (...texts) => texts.map(text => ({ text }));
+
+  it("splits the board text into the pieces that cannot be broken", () => {
+    expect(memoryTokens(cards("sykkeldatamaskinen", "å ha lyst på", "vingt-et-un", "l'eau")).sort()).toEqual(
+      ["sykkeldatamaskinen", "å", "ha", "lyst", "på", "vingt-", "et-", "un", "l'eau"].sort());
+    expect(memoryTokens(cards("katten", "katten"))).toEqual(["katten"]);
+    expect(memoryTokens(undefined)).toEqual([]);
+  });
+
+  it("keeps 4 columns while the widest word fits a card", () => {
+    // 351 px board, 8 px gaps: 4 columns of 81.75 px, 3 of 111.7 px, 2 of 171.5 px
+    expect(memoryColumns(351, 70)).toBe(4);
+    expect(memoryColumns(351, 81.75)).toBe(4);
+  });
+
+  it("uses fewer, wider columns for longer words, never fewer than 2", () => {
+    expect(memoryColumns(351, 82)).toBe(3);
+    expect(memoryColumns(351, 111)).toBe(3);
+    expect(memoryColumns(351, 112)).toBe(2);
+    expect(memoryColumns(351, 171)).toBe(2);
+    expect(memoryColumns(351, 400)).toBe(2);
+  });
+
+  it("keeps 4 columns until the board has been laid out", () => {
+    expect(memoryColumns(0, 150)).toBe(4);
+    expect(memoryColumns(undefined, 150)).toBe(4);
   });
 });
 

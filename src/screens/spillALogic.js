@@ -32,6 +32,27 @@ export function memoryPool(words) {
 
 export const canPlayMemory = (words) => memoryPool(words).length >= MEMORY_MIN_PAIRS;
 
+// The pieces of the board text that cannot be broken: each word, and each part of a hyphenated
+// word up to and including its hyphen. The Memory board sizes its cards from the widest one.
+export function memoryTokens(cards) {
+  const tokens = new Set();
+  for (const card of cards || []) {
+    for (const word of String(card?.text ?? "").split(/\s+/)) {
+      const parts = word.split(/[-–]/);
+      parts.forEach((part, i) => { if (part) tokens.add(i < parts.length - 1 ? `${part}-` : part); });
+    }
+  }
+  return [...tokens];
+}
+
+// 4 columns normally; 3 or 2 when the widest piece of text would not fit a card.
+// Unknown width (not laid out yet) keeps 4.
+export function memoryColumns(boardWidth, neededWidth, gap = 8) {
+  if (!(boardWidth > 0)) return 4;
+  for (const cols of [4, 3]) if ((boardWidth - gap * (cols - 1)) / cols >= neededWidth) return cols;
+  return 2;
+}
+
 // Two cards per chosen word. Text is the first meaning only.
 export function buildMemoryCards(chosen, mix = shuffle) {
   const cards = [];

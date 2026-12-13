@@ -161,6 +161,50 @@ describe("Memory", () => {
   });
 });
 
+describe("Memory: clock and long words", () => {
+  const clock = () => container.querySelector('[aria-label^="Tid "]').textContent;
+
+  it("the clock stands still while the exit dialog is open and goes on after «Fortsett»", () => {
+    memory(BANK);
+    click(cards()[0]);
+    tick(3000);
+    expect(clock()).toBe("0:03");
+    click(button("Tilbake"));
+    expect(container.textContent).toContain("Runden blir ikke lagret.");
+    tick(10000);
+    expect(clock()).toBe("0:03");
+    click(button("Fortsett"));
+    tick(2000);
+    expect(clock()).toBe("0:05");
+  });
+
+  it("uses fewer columns and lower cards when a word is too wide for a 4-column card", () => {
+    const rect = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function () {
+      const width = this.hasAttribute("data-probe") ? this.textContent.length * 7 : this.hasAttribute("data-cols") ? 351 : 0;
+      return { width, height: 0, top: 0, left: 0, right: width, bottom: 0, x: 0, y: 0, toJSON() {} };
+    });
+    try {
+      memory(BANK);
+      const grid = () => container.querySelector("[data-cols]");
+      expect(grid().dataset.cols).toBe("4");
+      expect(grid().style.gridTemplateColumns).toContain("repeat(4");
+      act(() => root.unmount());
+      root = createRoot(container);
+      memory([{ id: 99, fr: "le vélo", no: "sykkeldatamaskinen" }, ...BANK.slice(0, 7)]);
+      expect(grid().dataset.cols).toBe("2");
+      expect(grid().style.gridTemplateColumns).toContain("repeat(2");
+      expect(cards()[0].style.height).toBe("60px");
+    } finally { rect.mockRestore(); }
+  });
+
+  it("never lowers the card text below the exercise text size", () => {
+    memory(BANK);
+    click(cards()[0]);
+    const text = cards()[0].querySelector("[lang]");
+    expect(text.style.fontSize).toBe("var(--ex-small-size)");
+  });
+});
+
 describe("Tidspress", () => {
   const options = () => [...container.querySelectorAll("button[data-state]")];
   const question = () => container.querySelector("[data-prompt]").textContent;
@@ -278,12 +322,31 @@ describe("Tidspress", () => {
     expect(onBack).not.toHaveBeenCalled();
   });
 
-  it("leaving after the clock ran out does not leave a dialog open on the result", () => {
+  it("the countdown stands still while the exit dialog is open", () => {
+    tidspress(BANK);
+    click(button("Start"));
+    click(right()); tick(450);
+    const left = () => container.querySelector('[aria-label$="sekunder igjen"]').textContent;
+    tick(4550);
+    expect(left()).toBe("55");
+    click(button("Tilbake"));
+    tick(20000);
+    expect(left()).toBe("55");
+    expect(container.textContent).toContain("Runden blir ikke lagret.");
+    click(button("Fortsett"));
+    tick(5000);
+    expect(left()).toBe("50");
+  });
+
+  it("the round ends after «Fortsett», and no dialog is left open on the result", () => {
     tidspress(BANK);
     click(button("Start"));
     click(right()); tick(450);
     click(button("Tilbake"));
     expect(container.textContent).toContain("Runden blir ikke lagret.");
+    tick(60000);
+    expect(container.textContent).not.toContain("Tid ute!");
+    click(button("Fortsett"));
     tick(60000);
     expect(container.textContent).toContain("Tid ute!");
     expect(container.textContent).not.toContain("Runden blir ikke lagret.");

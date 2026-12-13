@@ -34,6 +34,11 @@ Alle sessions leser denne filen. Det som står her er Peters eget ja/nei. Alt so
 | 27 | Tour-kommentar på tysk | **Skjules på tysk** til tyske setninger finnes. Fransk uendret. |
 | 28 | Dagens økt + Tour-nedtelling på tysk (P1) | **Nei, vent.** Tysk får det senere. |
 | 29 | Snakk fritt: mikrofon etter svar (P4) | **Starter bare når Peter trykker.** Ikke automatisk. |
+| 30 | Nye øvelser Ordforråd | **Bygg «Tøm hodet».** «Snu kortet» og «Tegn ordet» bygges ikke nå. |
+| 31 | Nye øvelser Skrive | **Bygg alle tre:** «Du er kommentatoren», «Lydbiter», «Min egen setning» (AI, testes med falsk AI; Peter tester ekte AI til slutt). |
+| 32 | Nye øvelser Grammatikk | **Bygg alle tre:** «Før, nå eller senere?», «Én eller flere?», «Skjedde det eller ikke?». |
+| 33 | Poeng og prøv igjen i de nye øvelsene | Hovedøktens valg (som spillene): **ingen ordpoeng og ingen endring i repetisjonen** av eksisterende ord; teller i dagens aktivitet; «prøv igjen» av i brikke- og valgøvelser; eksisterende øvelser uendret. Peter kan endre. |
+| 34 | Tysk nå | Peter vil **ikke lære tysk nå**. Bare rette det grunnleggende (lydskrift, 802 ord, AI-instrukser, ich/du/er, tom Grammatikkteori). Ingen utbygging. Alt settes klart (`tysk-senere.md`), så han kan be om mer ord/setninger senere. Nye øvelser skjules på tysk der de trenger nytt tysk innhold. |
 | 8 | Tysk grammatikk (4 temaer mot 22 på fransk, fransk teori i tysk) | **Rett først, bygg ut etterpå.** Først: ingen fransk tekst i tysk. Flere tyske temaer og teori kommer som eget stort arbeid i fase 3, etter at alt annet er inne. |
 
 ## Peters generelle krav

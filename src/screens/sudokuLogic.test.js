@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { PUZZLES, generateClues, computeConflicts, isSolved, isValidSave, repairSave } from "./sudokuLogic.js";
+import {
+  PUZZLES, generateClues, computeConflicts, isSolved, isValidSave, repairSave, readElapsed, normalizeWord, matchesWord, wordToValue,
+  rangeNumber, MAX_ELAPSED,
+} from "./sudokuLogic.js";
 
 const DIFFICULTIES = ["lett", "middels", "vanskelig"];
 // startGame seeds with puzzleIdx * 100 + rangeIndex + 1 (12 ranges); "Ny puzzle" keeps raising puzzleIdx.
@@ -103,15 +106,145 @@ describe("Tallsudoku number words per language", () => {
     for (const r of [...fr, ...de]) expect(r.words).toHaveLength(9);
     expect(de.flatMap(r => r.words).some(w => w.includes("ß"))).toBe(false);
   });
+
+  it.each([["fr", "../languages/fr.js"], ["de-CH", "../languages/de-ch.js"]])(
+    "%s: the nine words of a range stay different once normalised, so a typed word means one number", async (_id, path) => {
+      const ranges = (await import(path)).default.numberRanges;
+      for (const r of ranges) {
+        expect(new Set(r.words.map(normalizeWord)).size, `range ${r.id}`).toBe(9);
+        // Every word finds itself, also written in capitals and without accents or hyphens.
+        r.words.forEach((w, i) => {
+          expect(wordToValue(r, w)).toBe(i + 1);
+          expect(wordToValue(r, w.toUpperCase())).toBe(i + 1);
+          expect(wordToValue(r, w.replace(/-/g, " "))).toBe(i + 1);
+        });
+      }
+    });
+
+  it("each number is base + (value - 1) * step", async () => {
+    const fr = (await import("../languages/fr.js")).default.numberRanges;
+    const by = Object.fromEntries(fr.map(r => [r.id, r]));
+    expect([1, 9].map(v => rangeNumber(by["1-9"], v))).toEqual([1, 9]);
+    expect([1, 9].map(v => rangeNumber(by["21-29"], v))).toEqual([21, 29]);
+    expect([1, 2, 9].map(v => rangeNumber(by["10-90"], v))).toEqual([10, 20, 90]);
+    expect([1, 5, 9].map(v => rangeNumber(by["100-900"], v))).toEqual([100, 500, 900]);
+  });
+});
+
+describe("number word matching", () => {
+  it("ignores case, accents, hyphens and extra spaces", () => {
+    expect(normalizeWord("  Vingt-ET   un ")).toBe("vingt et un");
+    expect(normalizeWord("zwölf")).toBe("zwolf");
+    expect(normalizeWord("fünfundzwanzig")).toBe("funfundzwanzig");
+    expect(normalizeWord(undefined)).toBe("");
+    expect(matchesWord("Vingt-et-un", "vingt et un")).toBe(true);
+    expect(matchesWord("ZWOELF", "zwölf")).toBe(false);
+    expect(matchesWord("zwolf", "zwölf")).toBe(true);
+  });
+
+  it("finds the value 1-9 of a typed word, or null", () => {
+    const range = { base: 1, words: ["un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf"] };
+    expect(wordToValue(range, "Trois")).toBe(3);
+    expect(wordToValue(range, " neuf ")).toBe(9);
+    expect(wordToValue(range, "dix")).toBeNull();
+    expect(wordToValue(range, "")).toBeNull();
+    expect(wordToValue(range, "   ")).toBeNull();
+    expect(wordToValue(range, "tr")).toBeNull();
+    expect(wordToValue(null, "un")).toBeNull();
+  });
+
+  it("does not accept a word from another range", async () => {
+    const fr = (await import("../languages/fr.js")).default.numberRanges;
+    const r19 = fr.find(r => r.id === "1-9");
+    const r2129 = fr.find(r => r.id === "21-29");
+    expect(wordToValue(r19, "vingt-deux")).toBeNull();
+    expect(wordToValue(r2129, "deux")).toBeNull();
+  });
 });
 
 describe("isValidSave", () => {
-  it("accepts a full save and rejects broken ones", () => {
-    const p = PUZZLES[0];
-    expect(isValidSave({ puzzleIdx: 0, clues: p.clues, board: [...p.clues] })).toBe(true);
+  const p = PUZZLES[0];
+  const good = () => ({ rangeId: "21-29", puzzleIdx: 0, difficulty: "middels", clues: [...p.clues], board: [...p.clues], elapsed: 75 });
+  const withEntry = () => { const s = good(); s.board[s.board.indexOf(0)] = 9; return s; };
+
+  it("accepts a full save, also one with entries and one from before the clock and the difficulty", () => {
+    expect(isValidSave(good())).toBe(true);
+    expect(isValidSave(withEntry())).toBe(true);
+    const old = good();
+    delete old.elapsed;
+    delete old.difficulty;
+    expect(isValidSave(old)).toBe(true);
+    expect(isValidSave({ ...good(), elapsed: null })).toBe(true);
+    expect(isValidSave({ ...good(), elapsed: 0 })).toBe(true);
+  });
+
+  it("rejects nothing, a non-object and a save without cell lists", () => {
     expect(isValidSave(null)).toBe(false);
-    expect(isValidSave({ clues: p.clues })).toBe(false);
-    expect(isValidSave({ clues: p.clues, board: p.clues.slice(1) })).toBe(false);
-    expect(isValidSave({ clues: p.clues, board: p.clues.map(() => "x") })).toBe(false);
+    expect(isValidSave(undefined)).toBe(false);
+    expect(isValidSave("save")).toBe(false);
+    expect(isValidSave(42)).toBe(false);
+    expect(isValidSave({})).toBe(false);
+    expect(isValidSave({ rangeId: "21-29", puzzleIdx: 0 })).toBe(false);
+    expect(isValidSave({ ...good(), board: undefined })).toBe(false);
+    expect(isValidSave({ ...good(), clues: undefined })).toBe(false);
+  });
+
+  it("rejects cell lists of the wrong size or with wrong values", () => {
+    expect(isValidSave({ ...good(), board: p.clues.slice(1) })).toBe(false);
+    expect(isValidSave({ ...good(), clues: [...p.clues, 0] })).toBe(false);
+    expect(isValidSave({ ...good(), board: p.clues.map(() => "x") })).toBe(false);
+    expect(isValidSave({ ...good(), board: p.clues.map((v, i) => (i === 3 ? 10 : v)) })).toBe(false);
+    expect(isValidSave({ ...good(), board: p.clues.map((v, i) => (i === 3 ? -1 : v)) })).toBe(false);
+    expect(isValidSave({ ...good(), board: p.clues.map((v, i) => (i === 3 ? 1.5 : v)) })).toBe(false);
+  });
+
+  it("rejects an unknown or missing rangeId", () => {
+    expect(isValidSave({ ...good(), rangeId: "999-9999" })).toBe(false);
+    expect(isValidSave({ ...good(), rangeId: undefined })).toBe(false);
+    expect(isValidSave({ ...good(), rangeId: 21 })).toBe(false);
+    expect(isValidSave({ ...good(), rangeId: "__proto__" })).toBe(false);
+    expect(isValidSave(good(), ["1-9"])).toBe(false);
+    expect(isValidSave({ ...good(), rangeId: "1-9" }, ["1-9"])).toBe(true);
+  });
+
+  it.each([[-1], [1.5], ["2"], [null], [undefined], [NaN], [Infinity]])("rejects puzzleIdx %s", (idx) => {
+    expect(isValidSave({ ...good(), puzzleIdx: idx })).toBe(false);
+  });
+
+  it("accepts any whole puzzleIdx from 0 up (the number keeps growing with «Spill igjen»)", () => {
+    expect(isValidSave({ ...good(), puzzleIdx: 0 })).toBe(true);
+    expect(isValidSave({ ...good(), puzzleIdx: 47 })).toBe(true);
+  });
+
+  it("rejects an unknown difficulty", () => {
+    expect(isValidSave({ ...good(), difficulty: "umulig" })).toBe(false);
+    expect(isValidSave({ ...good(), difficulty: 3 })).toBe(false);
+    expect(isValidSave({ ...good(), difficulty: "" })).toBe(false);
+    for (const d of ["lett", "middels", "vanskelig"]) expect(isValidSave({ ...good(), difficulty: d })).toBe(true);
+  });
+
+  it("rejects a board that differs from the clues in a given square", () => {
+    const s = good();
+    const given = s.clues.findIndex(v => v !== 0);
+    s.board[given] = (s.clues[given] % 9) + 1;
+    expect(isValidSave(s)).toBe(false);
+    const erased = good();
+    erased.board[given] = 0;
+    expect(isValidSave(erased)).toBe(false);
+  });
+
+  it.each([[-1], [NaN], [Infinity], ["75"], [MAX_ELAPSED + 1], [{}], [true]])("rejects elapsed %s", (elapsed) => {
+    expect(isValidSave({ ...good(), elapsed })).toBe(false);
+  });
+});
+
+describe("readElapsed", () => {
+  it("reads whole seconds, and gives 0 for a missing or wrong value", () => {
+    expect(readElapsed({ elapsed: 75 })).toBe(75);
+    expect(readElapsed({ elapsed: 75.9 })).toBe(75);
+    expect(readElapsed({ elapsed: 0 })).toBe(0);
+    for (const bad of [undefined, null, -3, NaN, Infinity, "12", MAX_ELAPSED + 1]) expect(readElapsed({ elapsed: bad })).toBe(0);
+    expect(readElapsed({})).toBe(0);
+    expect(readElapsed(null)).toBe(0);
   });
 });

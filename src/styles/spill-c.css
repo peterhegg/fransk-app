@@ -1,0 +1,153 @@
+/* Tallsudoku (games package C). Colours come from design tokens only.
+   Selected square and own numbers = --color-info (never the accent colour: it is red in light French mode, and red means wrong).
+   Wrong = --fb-wrong plus a cross icon. Rows, columns and boxes are a light mix of --text. */
+
+/* design-system.css sets overflow-x: hidden on html and body. That turns body into a scroll container
+   that never scrolls, and position: sticky then never pins. «clip» hides the overflow without that. */
+body:has(.sd-pin) { overflow-x: clip; }
+
+/* ── Pick screen ── */
+.sd-pick { display: flex; flex-direction: column; gap: 14px; }
+.sd-diffs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.sd-diff {
+  min-height: var(--ex-touch); padding: 0 6px; cursor: pointer;
+  background-color: var(--surface-solid); color: var(--text);
+  border: 1.5px solid var(--border); border-radius: var(--radius-control);
+  font-family: var(--font-body); font-size: var(--ex-body-size);
+}
+.sd-diff[aria-checked="true"] {
+  background-image: linear-gradient(var(--color-info-bg), var(--color-info-bg));
+  border-color: var(--color-info); font-weight: 700;
+}
+.sd-record { text-align: center; font-size: var(--ex-body-size); color: var(--text-muted); }
+.sd-record strong { color: var(--text); }
+
+.sd-resume {
+  width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px; text-align: left; cursor: pointer;
+  background-color: var(--surface-solid); background-image: linear-gradient(var(--color-info-bg), var(--color-info-bg));
+  color: var(--text); border: 1.5px solid var(--color-info); border-radius: var(--radius-card);
+  font-family: var(--font-body);
+}
+.sd-resume-title { display: block; font-size: var(--ex-body-size); font-weight: 700; }
+.sd-resume-sub { display: block; margin-top: 2px; font-size: var(--ex-small-size); color: var(--text-subtle); }
+
+.sd-ranges { display: flex; flex-direction: column; gap: 8px; }
+.sd-range {
+  width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 16px; text-align: left; cursor: pointer;
+  background-color: var(--surface-solid); color: var(--text);
+  border: 1.5px solid var(--border); border-radius: var(--radius-card);
+  font-family: var(--font-body);
+}
+.sd-range-label { display: block; font-family: var(--font-display); font-size: 19px; font-weight: 500; }
+.sd-range-desc { display: block; margin-top: 2px; font-size: var(--ex-small-size); color: var(--text-subtle); }
+.sd-range-tag { flex: none; font-size: var(--ex-small-size); font-weight: 700; color: var(--color-info); }
+
+/* ── Game ── */
+/* The shell adds 20 px on top; the pinned block has its own padding. */
+.sd-play { display: flex; flex-direction: column; gap: 12px; margin-top: -12px; }
+
+/* Field and status line stay pinned at the top, above the card and the grid, so the Android keyboard never covers them. */
+.sd-pin {
+  position: sticky; top: 0; z-index: 5;
+  display: flex; flex-direction: column; gap: 6px;
+  margin: 0 -20px; padding: max(6px, env(safe-area-inset-top, 0px)) 20px 6px;
+  background: var(--bg);
+}
+.sd-entry { display: flex; gap: 8px; align-items: stretch; }
+.sd-entry .ex-input { flex: 1; min-width: 0; width: auto; }
+.sd-entry .ex-input:focus { border-color: var(--color-info); box-shadow: 0 0 0 3px var(--color-info-bg); }
+.sd-btn {
+  flex: none; width: var(--ex-touch); min-height: var(--ex-touch); padding: 0; cursor: pointer;
+  background: var(--surface-solid); color: var(--text); border: 1.5px solid var(--border);
+  border-radius: var(--radius-control); font-family: var(--font-body); font-size: 22px; line-height: 1;
+}
+.sd-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* One line with a fixed height, so nothing below it jumps. */
+.sd-status {
+  display: flex; align-items: center; gap: 6px; height: calc(var(--ex-small-size) * 1.5);
+  font-size: var(--ex-small-size); line-height: 1.2; color: var(--text-subtle);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.sd-status[data-kind="error"] { color: var(--fb-wrong); font-weight: 600; }
+
+/* The number words. Column width comes from the longest word (--sd-need, measured), at most 5 and at least 2 columns. */
+.sd-card {
+  background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden;
+}
+.sd-card-toggle {
+  width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 0 14px; cursor: pointer; background: none; border: none; color: var(--text);
+  font-family: var(--font-body); font-size: var(--ex-small-size); font-weight: 600; text-align: left;
+}
+.sd-words {
+  display: grid; gap: 6px; padding: 0 8px 8px;
+  font-family: var(--font-body); font-size: var(--ex-small-size); font-weight: 600;
+  grid-template-columns: repeat(auto-fit, minmax(min(calc(50% - 3px), max(calc((100% - 24px) / 5 - 1px), var(--sd-need, 0px))), 1fr));
+}
+.sd-words .sd-num {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  min-width: 0; min-height: 44px; padding: 4px 2px; text-align: center; color: var(--text);
+  background-color: color-mix(in srgb, var(--text) 6%, transparent); border-radius: 10px;
+}
+.sd-words .sd-num > span[lang] { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.sd-num-n { display: flex; align-items: center; gap: 4px; font-weight: 700; }
+.sd-num-w { overflow-wrap: anywhere; line-height: 1.2; }
+.sd-ico { flex: none; color: var(--text-subtle); }
+
+/* The 9 x 9 grid. */
+.sd-grid {
+  display: grid; grid-template-columns: repeat(9, var(--sd-cell)); width: max-content; align-self: center;
+  background: var(--surface-solid); border: 2px solid var(--text-subtle); border-radius: 8px; overflow: hidden;
+}
+.sd-cell {
+  position: relative; box-sizing: border-box; width: var(--sd-cell); height: var(--sd-cell); padding: 0;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background-color: var(--surface-solid); color: var(--color-info);
+  border: 0; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); border-radius: 0;
+  font-family: var(--font-body); font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums;
+  font-size: max(var(--ex-small-size), calc(var(--sd-cell) * 0.46));
+}
+.sd-cell[data-box-r="true"] { border-right: 2px solid var(--text-subtle); }
+.sd-cell[data-box-b="true"] { border-bottom: 2px solid var(--text-subtle); }
+.sd-cell[data-last-c="true"] { border-right: 0; }
+.sd-cell[data-last-r="true"] { border-bottom: 0; }
+
+/* Given squares: dark number on a tinted square, clearly different from empty and own squares. */
+.sd-cell[data-given="true"] {
+  background-color: color-mix(in srgb, var(--text) 11%, var(--surface-solid)); color: var(--text); font-weight: 700; cursor: default;
+}
+/* Same row, column and box as the selected square. */
+.sd-cell[data-peer="true"] {
+  background-image: linear-gradient(color-mix(in srgb, var(--text) 8%, transparent), color-mix(in srgb, var(--text) 8%, transparent));
+}
+/* Same number as the selected square. */
+.sd-cell[data-same="true"] { box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-info) 60%, transparent); }
+/* The number in the selected square is --text: --color-info on its own tint is below 4.5:1 in dark mode. */
+.sd-cell[data-selected="true"] {
+  background-image: linear-gradient(var(--color-info-bg), var(--color-info-bg)); color: var(--text);
+  box-shadow: inset 0 0 0 2.5px var(--color-info);
+}
+.sd-cell[data-conflict="true"] {
+  background-image: linear-gradient(var(--fb-wrong-bg), var(--fb-wrong-bg)); color: var(--fb-wrong);
+  box-shadow: inset 0 0 0 2px var(--fb-wrong);
+}
+/* A given square in conflict keeps a faint tint, but lighter than usual so the red number stays readable. */
+.sd-cell[data-conflict="true"][data-given="true"] { background-color: color-mix(in srgb, var(--text) 5%, var(--surface-solid)); }
+.sd-cell[data-conflict="true"][data-selected="true"] {
+  box-shadow: inset 0 0 0 2.5px var(--color-info), inset 0 0 0 4.5px var(--fb-wrong);
+}
+.sd-cell:focus-visible { outline: 3px solid var(--color-info); outline-offset: -3px; }
+.sd-diff:focus-visible, .sd-resume:focus-visible, .sd-range:focus-visible, .sd-btn:focus-visible, .sd-card-toggle:focus-visible, .sd-num:focus-visible {
+  outline: 3px solid var(--color-info); outline-offset: 2px;
+}
+.sd-x { position: absolute; top: 1px; right: 1px; display: flex; color: var(--fb-wrong); }
+.sd-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--color-info); }
+
+@keyframes sd-pop { 0% { transform: scale(1); } 50% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.sd-play[data-anim="true"] .sd-cell[data-own="true"] .sd-n { animation: sd-pop 0.25s ease; }
+@media (prefers-reduced-motion: reduce) {
+  .sd-play[data-anim="true"] .sd-cell[data-own="true"] .sd-n { animation: none; }
+}
