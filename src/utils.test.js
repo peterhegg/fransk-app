@@ -114,3 +114,22 @@ describe("word bank migrations", () => {
     expect(loaded.find(w => w.fr === "acheter").cat).toBe("Min egen");
   });
 });
+
+describe("duplicate word ids in stored banks", () => {
+  const base = { level: 0, nextReview: 0, added: 0 };
+  it("repairs shared ids once, keeps every word and its points, and stores a backup", () => {
+    const stored = [
+      { ...base, id: 42, fr: "chat", no: "katt", points: 12 },
+      { ...base, id: 42, fr: "chien", no: "hund", points: 3 },
+      { ...base, id: 43, fr: "oiseau", no: "fugl", points: 0 },
+    ];
+    localStorage.setItem("fransk-wb-migration", "99"); // skip the old vocab migrations
+    localStorage.setItem(WORDS_KEY, JSON.stringify(stored));
+    const loaded = loadWords();
+    expect(new Set(loaded.map(w => w.id)).size).toBe(3);
+    expect(loaded.map(w => [w.fr, w.points])).toEqual([["chat", 12], ["chien", 3], ["oiseau", 0]]);
+    expect(localStorage.getItem(WORDS_KEY + "-id-repair-backup")).toBe(JSON.stringify(stored));
+    const again = loadWords();
+    expect(again.map(w => w.id)).toEqual(loaded.map(w => w.id)); // stable on the second load
+  });
+});

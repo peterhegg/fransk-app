@@ -1,6 +1,6 @@
 import { runPhoneticMigration } from "./phonetic-migration.js";
 import { tutorName } from "./hooks/useTutorPrefs.js";
-import { nextWordId } from "./wordbank/ids.js";
+import { nextWordId, repairDuplicateIds } from "./wordbank/ids.js";
 import {
   SR_INTERVALS, WORDS_KEY, GRAMMAR_WORDS_KEY, GRAMMAR_PROGRESS_KEY,
   STREAK_KEY, BEST_STREAK_KEY, DAGENS_GLOSE_KEY,
@@ -314,6 +314,14 @@ function runWordBankMigrations(words) {
 
 // Keep an unparseable value under a side key so a later save of the empty
 // fallback can't destroy the only copy of the user's data.
+// One-time copy of the stored value before ids are repaired, never overwritten.
+function stashIdRepairBackup(key, raw) {
+  try {
+    const backupKey = key + "-id-repair-backup";
+    if (raw && !localStorage.getItem(backupKey)) localStorage.setItem(backupKey, raw);
+  } catch {}
+}
+
 function stashCorrupt(key, raw) {
   try {
     const stashKey = key + "-corrupt-backup";
@@ -328,7 +336,9 @@ export function loadWords() {
     if (s) {
       const arr = JSON.parse(s);
       const migrated = arr.map(migrateWord);
-      const cleaned = runPhoneticMigration(runWordBankMigrations(migrated), { save: saveWords, langId: getActiveLang().id });
+      const phoneticDone = runPhoneticMigration(runWordBankMigrations(migrated), { save: saveWords, langId: getActiveLang().id });
+      const cleaned = repairDuplicateIds(phoneticDone);
+      if (cleaned !== phoneticDone) stashIdRepairBackup(WORDS_KEY, s);
       const dirty = cleaned !== migrated || migrated.some((w, i) => w !== arr[i]);
       if (dirty) saveWords(cleaned);
       return cleaned;
@@ -345,7 +355,14 @@ export function saveWords(w) { try { localStorage.setItem(WORDS_KEY, JSON.string
 
 export function loadGrammarWords() {
   let s = null;
-  try { s = localStorage.getItem(GRAMMAR_WORDS_KEY); return s ? JSON.parse(s) : []; } catch { stashCorrupt(GRAMMAR_WORDS_KEY, s); return []; }
+  try {
+    s = localStorage.getItem(GRAMMAR_WORDS_KEY);
+    if (!s) return [];
+    const arr = JSON.parse(s);
+    const fixed = repairDuplicateIds(arr);
+    if (fixed !== arr) { stashIdRepairBackup(GRAMMAR_WORDS_KEY, s); saveGrammarWords(fixed); }
+    return fixed;
+  } catch { stashCorrupt(GRAMMAR_WORDS_KEY, s); return []; }
 }
 export function saveGrammarWords(w) { try { localStorage.setItem(GRAMMAR_WORDS_KEY, JSON.stringify(w)); } catch {} }
 

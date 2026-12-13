@@ -17,6 +17,7 @@ Alle sessions leser denne filen. Det som står her er Peters eget ja/nei. Alt so
 | 10 | Spilldetaljer | **Kun Tidspress** viser riktig svar 1 sekund ved feil. Kategorisortering, Kryssord (ingen prøv igjen) og Memory er uendret. |
 | 11 | Galgespill: figur | **Syklist.** |
 | 12 | Nye spill som skal bygges først | **Lyttejakt, Galgespill, Hør tallet og Tour-spurt.** De 6 andre forslagene bygges ikke nå. Spec for Lyttejakt og Galgespill finnes (`spec-nye-spill.md`); Hør tallet og Tour-spurt trenger kort spec. Bygges etter at grunnmurens spillskall er inne. |
+| 13 | Lagrede ord som deler samme interne id (19 av 277 i Peters bank) | **Rett opp, med sikkerhetskopi.** Gjort: `repairDuplicateIds` kjører ved innlasting, lagrer først kopi under nøkkelen `<ordbank-nøkkel>-id-repair-backup`, beholder alle ord og poeng, endrer bare id på senere duplikater. Gjelder ordbank og grammatikkbank. Testet. |
 | 8 | Tysk grammatikk (4 temaer mot 22 på fransk, fransk teori i tysk) | **Rett først, bygg ut etterpå.** Først: ingen fransk tekst i tysk. Flere tyske temaer og teori kommer som eget stort arbeid i fase 3, etter at alt annet er inne. |
 
 ## Tidligere vedtak (se REGLER.md §5)
