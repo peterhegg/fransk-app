@@ -81,10 +81,10 @@ export function contrastRatio(fg, bg) {
 }
 
 export const PROFILES = [
-  { name: "fransk lys", theme: "light", lang: "fr" },
-  { name: "fransk mørk", theme: "dark", lang: "fr" },
-  { name: "tysk lys", theme: "light", lang: "de-CH" },
-  { name: "tysk mørk", theme: "dark", lang: "de-CH" },
+  { name: "fr lys", theme: "light", lang: "fr" },
+  { name: "fr mørk", theme: "dark", lang: "fr" },
+  { name: "de-CH lys", theme: "light", lang: "de-CH" },
+  { name: "de-CH mørk", theme: "dark", lang: "de-CH" },
 ];
 
 // Pairs that must stay readable. `on` lists the background layers, top first;
