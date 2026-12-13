@@ -501,7 +501,8 @@ export default function App() {
     gloseChoiceCountRef.current = 0;
     const q = selectExerciseWords(filtered).map(w => Math.random() < 0.5 ? { ...w, reverse: true } : w);
     setGloseQueue(q); setGloseCard(q[0]);
-    setGloseOptions(getQuizOptions(q[0], filtered, !!q[0].reverse)); setGloseMode(pickMode(gloseChoiceCountRef));
+    setGloseOptions(getQuizOptions(q[0], words, !!q[0].reverse)); // whole bank: a small level still gets four options
+    setGloseMode(pickMode(gloseChoiceCountRef));
     setGloseInput(""); setGloseChecked(false); setGloseResult(""); setGloseStats({ correct: 0, wrong: 0 }); setGloseHistory([]);
     setScreen("glose");
   };

@@ -28,6 +28,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
   const round = Math.floor(idx / words.length) + 1;
 
   const inputRef = useRef(null);
+  const frRef = useRef(null);
   const handleFocus = () => setTimeout(() => inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
 
   const reset = () => { setNoInput(""); setFrInput(""); setChecked(false); setNoResult(""); setFrResult(""); };
@@ -108,14 +109,15 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
               <input ref={inputRef} value={noInput} onChange={e => setNoInput(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && frInput.trim() && submit()}
+                onKeyDown={e => { if (e.key === "Enter") frInput.trim() ? submit() : frRef.current?.focus(); }}
+                enterKeyHint={frInput.trim() ? "done" : "next"}
                 onFocus={handleFocus}
                 placeholder="Norsk oversettelse…" className="input-glow"
                 lang="no"
                 style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "11px 14px", outline: "none", textAlign: "center" }}
                 autoFocus />
-              <input value={frInput} onChange={e => setFrInput(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && noInput.trim() && submit()}
+              <input ref={frRef} value={frInput} onChange={e => setFrInput(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") noInput.trim() ? submit() : inputRef.current?.focus(); }}
                 placeholder="Skriv ordet…" className="input-glow"
                 lang={langCode}
                 style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 15, padding: "11px 14px", outline: "none", textAlign: "center" }} />
