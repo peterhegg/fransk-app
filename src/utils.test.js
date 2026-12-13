@@ -133,3 +133,28 @@ describe("duplicate word ids in stored banks", () => {
     expect(again.map(w => w.id)).toEqual(loaded.map(w => w.id)); // stable on the second load
   });
 });
+
+describe("checkQuizAnswer strictParticles", () => {
+  const strict = { strictParticles: true };
+  it("is off by default: article and person mistakes behave as before", () => {
+    expect(checkQuizAnswer("la chat", { fr: "le chat", no: "katten" }, true)).not.toBe("wrong");
+  });
+  it("rejects the wrong article, a missing article and the wrong person", () => {
+    expect(checkQuizAnswer("la chat", { fr: "le chat", no: "katten" }, true, strict)).toBe("wrong");
+    expect(checkQuizAnswer("chat", { fr: "le chat", no: "katten" }, true, strict)).toBe("wrong");
+    expect(checkQuizAnswer("il parle", { fr: "je parle", no: "jeg snakker" }, true, strict)).toBe("wrong");
+  });
+  it("accepts the right article or person, also with an elided j'", () => {
+    expect(checkQuizAnswer("le chat", { fr: "le chat", no: "katten" }, true, strict)).toBe("correct");
+    expect(checkQuizAnswer("je parle", { fr: "je parle", no: "jeg snakker" }, true, strict)).toBe("correct");
+    expect(checkQuizAnswer("j'ai", { fr: "j'ai", no: "jeg har" }, true, strict)).toBe("correct");
+  });
+  it("keeps a spelling slip with the right person as close, and German articles work", () => {
+    expect(checkQuizAnswer("tu parle", { fr: "tu parles", no: "du snakker" }, true, strict)).toBe("close");
+    expect(checkQuizAnswer("der hund", { fr: "der Hund", no: "hunden" }, true, strict)).toBe("correct");
+    expect(checkQuizAnswer("die hund", { fr: "der Hund", no: "hunden" }, true, strict)).toBe("wrong");
+  });
+  it("only applies to target-language answers", () => {
+    expect(checkQuizAnswer("katten", { fr: "le chat", no: "katten" }, false, strict)).toBe("correct");
+  });
+});
