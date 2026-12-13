@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
-import { shuffle, selectExerciseWords } from "../utils.jsx";
+import { selectExerciseWords } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { useVoiceRecognition, micErrorText } from "../hooks/useVoiceRecognition.jsx";
 import { recordingSupported } from "../pronunciation/support.js";
@@ -87,6 +87,7 @@ export default function SayWordScreen({ words, onBack, speak, speaking, screen, 
       hasSpoken.current = true;
       setTimeout(() => speak(card.fr, 0.8), 400);
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs only when the card changes
   }, [idx]);
 
   const handleListen = () => {

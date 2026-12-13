@@ -89,8 +89,6 @@ function frenchGreeting() {
   return greeting(new Date().getHours());
 }
 
-const getCat = (w) => w.cat || VOCAB_CAT_MAP[w.fr] || "Andre ord";
-
 function speakFr(text) {
   ttsSpeak(text, { rate: 0.9 });
 }
@@ -1013,7 +1011,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
   const [profile, setProfile] = useState(() => loadUserProfile());
   const [showTutorOnboarding, setShowTutorOnboarding] = useState(false);
   const [confettiActive, setConfettiActive] = useState(false);
-  const [now, setNow] = useState(() => new Date());
+  const [, setNow] = useState(() => new Date()); // re-renders every minute (greeting, time of day)
   const searchRef = useRef(null);
   const scrollRef = useRef(null);
 
@@ -1034,7 +1032,6 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
   }, []);
 
   const hour = new Date().getHours();
-  const isNight = hour >= 0 && hour < 5;
   const tp = tutorPrefs || { tutorPersona: "henri", tutorName: "Henri", tutorVisibility: "all" };
 
   // Placement 08 — long absence (2+ weeks since last activity)
