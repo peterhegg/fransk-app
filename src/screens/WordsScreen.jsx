@@ -370,23 +370,23 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 66 }}>
       <div style={{ borderBottom: "1px solid var(--border)", background: "var(--surface)", boxShadow: "var(--shadow-sm)" }}>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px 10px" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "4px 16px" }}>
           <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: "var(--ex-small-size)", cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px 0 0" }}>← Banken</button>
           <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
             <span style={{ color: "var(--cream)" }}>◈</span> Ordbanken
           </div>
           <div style={{ width: 70 }} />
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "0 16px 12px" }}>
+        <div style={{ display: "flex", gap: 6, padding: "0 16px 8px" }}>
           <button onClick={() => setCatManageOpen(true)}
-            style={{ background: "none", border: "1px solid var(--border)", borderRadius: 8, color: "var(--cream-deep)", fontSize: "var(--ex-small-size)", padding: "5px 12px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>Kategorier</button>
+            style={{ background: "none", border: "1px solid var(--border)", borderRadius: 8, color: "var(--cream-deep)", fontSize: "var(--ex-small-size)", padding: "0 6px", flex: "1 1 auto", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>Kategorier</button>
           <button onClick={() => { setImportOpen(o => !o); setAddOpen(false); }}
-            style={{ background: importOpen ? "var(--track)" : "none", border: "1px solid var(--border)", borderRadius: 8, color: "var(--cream-deep)", fontSize: "var(--ex-small-size)", padding: "5px 12px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>↑ Import/eksport</button>
+            style={{ background: importOpen ? "var(--track)" : "none", border: "1px solid var(--border)", borderRadius: 8, color: "var(--cream-deep)", fontSize: "var(--ex-small-size)", padding: "0 6px", flex: "1 1 auto", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>↑ Import/eksport</button>
           <button onClick={() => { setAddOpen(o => !o); setImportOpen(false); }}
-            style={{ background: addOpen ? "var(--track)" : "none", border: "1px solid var(--border)", borderRadius: 8, color: "var(--cream-deep)", fontSize: "var(--ex-small-size)", padding: "5px 12px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>+ Legg til</button>
+            style={{ background: addOpen ? "var(--track)" : "none", border: "1px solid var(--border)", borderRadius: 8, color: "var(--cream-deep)", fontSize: "var(--ex-small-size)", padding: "0 6px", flex: "1 1 auto", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>+ Legg til</button>
         </div>
         {words.length > 0 && (
-          <div style={{ display: "flex", gap: 8, padding: "0 16px 12px" }}>
+          <div style={{ display: "flex", gap: 6, padding: "0 16px 8px" }}>
             <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8 }}>
               <input value={query} onChange={e => setQuery(e.target.value)} aria-label="Søk i ordbanken" placeholder="Søk etter ord…" autoCorrect="off" autoCapitalize="off" spellCheck={false}
                 style={{ flex: 1, minWidth: 0, minHeight: 44, background: "none", border: "none", outline: "none", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size)", padding: "0 12px" }} />
@@ -455,7 +455,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
         </div>
       )}
 
-      <div style={{ padding: "24px 16px", flex: 1, overflowY: "auto" }}>
+      <div style={{ padding: "8px 16px 24px", flex: 1, overflowY: "auto" }}>
         {words.length === 0 ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "30vh" }}>
             <div style={{ fontSize: 40, opacity: 0.3, marginBottom: 16 }}>◎</div>
@@ -463,19 +463,19 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
           </div>
         ) : (
           <>
-            <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 4, marginBottom: 8 }}>
               {MASTERY_LABELS.map((label, i) => {
                 const count = words.filter(w => getWordTier(w.points || 0) === i).length;
                 const active = filterTier === i;
                 return (
                   <button key={i} onClick={() => setFilterTier(active ? null : i)} aria-pressed={active}
-                    style={{ background: active ? MASTERY_COLORS[i] + "22" : "none", border: `1px solid ${active ? MASTERY_COLORS[i] : "transparent"}`, borderRadius: 20, padding: "3px 12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", fontWeight: active ? 600 : 400, color: active ? "var(--text)" : "var(--text-subtle)" }}>
+                    style={{ background: active ? MASTERY_COLORS[i] + "22" : "none", border: `1px solid ${active ? MASTERY_COLORS[i] : "transparent"}`, borderRadius: 20, padding: "0 2px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 13, fontWeight: active ? 600 : 400, color: active ? "var(--text)" : "var(--text-subtle)" }}>
                     <span style={{ color: MASTERY_COLORS[i] }}>{active ? "✓" : "●"}</span> {label} ({count})
                   </button>
                 );
               })}
               {filterTier !== null && (
-                <button onClick={() => setFilterTier(null)} style={{ background: "none", border: "1px solid var(--border)", borderRadius: 20, padding: "3px 12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>✕ Vis alle</button>
+                <button onClick={() => setFilterTier(null)} style={{ gridColumn: "1 / -1", background: "none", border: "1px solid var(--border)", borderRadius: 20, padding: "3px 12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>✕ Vis alle</button>
               )}
             </div>
 
