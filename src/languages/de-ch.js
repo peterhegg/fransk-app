@@ -194,6 +194,12 @@ const deCH = {
   label: "Sveitsertysk",
   nameEn: "Swiss German",
   promptName: "Swiss Standard German (Schweizer Hochdeutsch, never use ß)", // used in AI prompts so the model does not answer in a dialect
+  // Wording for the generated multiple choice prompt (GenerertFlervalgScreen).
+  quizPrompt: {
+    functionWords: "ich/du/er/sie/es/wir/ihr/sie/der/die/das/ein/eine/und/in/ist/sind/bin/hat/haben/nicht/kein",
+    pastTense: "Perfekt", auxiliaries: "haben/sein", narrativeTense: "Präteritum",
+    objectPronouns: "mich/dich/ihn/mir/dir/ihm/ihr", futurePerfect: "Futur II", subjunctive: "Konjunktiv",
+  },
   capitalizeNouns: true, // nouns keep a capital letter in word and letter tiles
   articlePattern: /^(der |die |das |ein |eine )/i,
   wordLetterPattern: /^[a-zäöüß]+$/,
