@@ -8,7 +8,7 @@ import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.js
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import {
   ExerciseFrame, PromptCard, PromptText, Phonetic, EmptyState, AnswerInput,
-  FeedbackBox, AnswerLine, ResultScreen, PrimaryButton, SpeakableWord, useRetryOnce,
+  FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, useRetryOnce,
   instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
 } from "./frame/index.js";
 
@@ -148,10 +148,13 @@ export default function TranslationExerciseScreen({
   const placeholder = isReverse ? `Skriv på ${langNameNo}…` : "Skriv på norsk…";
   const shownInput = retry.usedRetry ? retry.secondInput : input;
   const effectKey = `${cardKey}|${retry.stage}`;
+  const primary = retry.stage === "answer" ? { label: BUTTON_TEXT.check, onClick: submit, disabled: !input.trim() }
+    : retry.stage === "retry" ? { label: BUTTON_TEXT.check, onClick: submitSecond, disabled: !secondInput.trim() }
+    : { label: isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: isLastCard ? () => setShowResult(true) : next };
 
   return (
   <>
-    <ExerciseFrame {...frameProps} progress={{ done, total }} answered={done}
+    <ExerciseFrame {...frameProps} progress={{ done, total }} answered={done} primary={primary}
       instruction={instruction(isReverse ? "translateToTarget" : "translateToNorwegian")}>
       <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)" }}>
         {card.id ? `Repetisjon · nivå ${card.level}` : "Nytt ord"}
@@ -170,7 +173,6 @@ export default function TranslationExerciseScreen({
       {retry.stage === "answer" && (
         <>
           <AnswerInput inputRef={inputRef} value={input} onChange={setInput} onSubmit={submit} placeholder={placeholder} lang={answerLang} />
-          <PrimaryButton onClick={submit} disabled={!input.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
         </>
       )}
 
@@ -180,7 +182,6 @@ export default function TranslationExerciseScreen({
             <AnswerLine label={FEEDBACK_TEXT.yourAnswer}>{input}</AnswerLine>
           </FeedbackBox>
           <AnswerInput value={secondInput} onChange={setSecondInput} onSubmit={submitSecond} placeholder={placeholder} lang={answerLang} />
-          <PrimaryButton onClick={submitSecond} disabled={!secondInput.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
         </>
       )}
 
@@ -201,9 +202,6 @@ export default function TranslationExerciseScreen({
               <PointsBadge pointsInfo={pointsInfo} />
             </FeedbackBox>
           )}
-          <PrimaryButton reveal onClick={isLastCard ? () => setShowResult(true) : next}>
-            {isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next}
-          </PrimaryButton>
         </>
       )}
     </ExerciseFrame>

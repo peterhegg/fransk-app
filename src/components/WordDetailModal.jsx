@@ -5,6 +5,7 @@ import { VOCAB_CAT_ORDER, VOCAB_CAT_MAP, GRAMMAR_TOPICS, formLabels, langNameNo 
 import { getWordTier } from "../utils.jsx";
 import { getCatForWord, withCategory } from "../wordbank/categories.js";
 import { isDuplicateEdit } from "../wordbank/duplicates.js";
+import { useBackHandler } from "./frame/backGuard.js";
 
 const LANG_NAME = langNameNo.charAt(0).toUpperCase() + langNameNo.slice(1);
 
@@ -44,6 +45,8 @@ function FormsSection({ forms }) {
 }
 
 export default function WordDetailModal({ word, onClose, onSave, onDelete, extraCats = [], words = [] }) {
+  // Phone back closes the card, not Ordbanken.
+  useBackHandler(() => { onClose(); return true; });
   const pts = word.points || 0;
   const tier = getWordTier(pts);
   const isGrammar = !!word.topicId;
