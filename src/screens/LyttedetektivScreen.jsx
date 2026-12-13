@@ -197,7 +197,7 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
       </div>
     )}
     <div style={{ display: "flex", gap: 12, width: "100%", maxWidth: 320 }}>
-      <button onClick={startOrd} className="press" style={{ flex: 1, padding: "20px 12px", background: "rgba(251,191,36,0.12)", border: "2px solid var(--color-streak)", borderRadius: 18, cursor: "pointer", textAlign: "center" }}>
+      <button onClick={startOrd} className="press" style={{ flex: 1, padding: "20px 12px", background: "rgba(251,191,36,0.12)", border: "2px solid var(--text-muted)", borderRadius: 18, cursor: "pointer", textAlign: "center" }}>
         <div aria-hidden="true" style={{ fontSize: 28, marginBottom: 8 }}>🎵</div>
         <div style={{ fontSize: "var(--ex-body-size)", fontWeight: 600, color: "var(--text)", fontFamily: "var(--font-body)" }}>Ord</div>
         <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 4, fontFamily: "var(--font-body)", lineHeight: 1.4 }}>Hør et ord,<br />velg norsk</div>
