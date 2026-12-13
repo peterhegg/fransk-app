@@ -144,6 +144,8 @@ Ingen endrer læringsmåte uten Peters ja (merket **LM**).
 | C. Tallsudoku (vernet) | **Gjort:** brett 3 rettet og fullført sjekkes mot reglene (commit 73dc7c7, `sudokuLogic.test.js`). Resten: Flere brett (generator eller 10–20 kontrollerte). Tallord til språkfil. Lyd for tallord. Fremdrift («31/50 fylt»), tid og rekord per vanskelighet. Fast plassholder. «Fasit» → «Tallene». Læringsmåten (skrive tallord) uendret. | Sonnet medium (Opus for generator/unikhetssjekk) |
 | D. Nye spill | Etter Peters valg fra `spillforslag.md`. Spec med `product-management:write-spec` først. | Opus medium design → Sonnet bygg |
 
+**Tillegg fra brukervennlighetstesten:** se tabellen «Hva dette betyr for pakkene» i `brukervennlighet-spill.md` (bl.a. Memory feil-markering og 11 px tekst, Tidspress rekordtekst-feil, Kategorisortering 0,93 s, Kryssord 25 px ruter og sperrede ruter i lys modus, Sudoku hodeknapper/oppslagskort/skrivefelt).
+
 ## Åpne spørsmål til Peter (via hovedøkt)
 
 1. Tidspress: vise riktig svar ca. 1 sekund ved feil? (Endrer læring litt, gjør spillet litt tregere.)
