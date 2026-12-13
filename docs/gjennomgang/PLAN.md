@@ -162,7 +162,6 @@ Ingenting er endret før Peter svarer. Fra språkgranskingen av de 21 malene:
 ## Spørsmål til Peter: franske teoritekster (ikke endret)
 
 Fra gjennomgangen av `src/fr_grammar_lessons.js` (linjenummer i filen):
-- 86: «Bevegelsesverb bruker être» er for bredt. Courir, marcher og voyager bruker avoir.
 - 113: «Vi sier ‹spiste› for alt» er forenklet.
 - 131: «stedslys» er et merkelig ord. «Stemning» eller «scenelys»?
 - 161: «Det skal begynne å regne». Heller «Det kommer til å regne»?
@@ -171,5 +170,4 @@ Fra gjennomgangen av `src/fr_grammar_lessons.js` (linjenummer i filen):
 - 307: «ingen nøytrum» kan skrives «ikke noe nøytrum».
 - 330: «-sion» nevnes uten eksempel.
 - 411: «Norsk har bare to former», men det har også flertall.
-- 488: «Tu as raison = Du har rett» står under uttrykk der norsk bruker «å være».
 - 500: «å hete» og «å huske» er refleksive på fransk, ikke på norsk.
