@@ -55,6 +55,8 @@ const LydbiterScreen = lazy(() => import("./screens/LydbiterScreen.jsx"));
 const EgenSetningScreen = lazy(() => import("./screens/EgenSetningScreen.jsx"));
 const KategorisorteringScreen = lazy(() => import("./screens/KategorisorteringScreen.jsx"));
 const TomHodetScreen = lazy(() => import("./screens/TomHodetScreen.jsx"));
+const LyttejaktScreen = lazy(() => import("./screens/LyttejaktScreen.jsx"));
+const GalgespillScreen = lazy(() => import("./screens/GalgespillScreen.jsx"));
 const OrdstokkenScreen = lazy(() => import("./screens/OrdstokkenScreen.jsx"));
 const RollespillScreen = lazy(() => import("./screens/RollespillScreen.jsx"));
 const InterviewScreen = lazy(() => import("./screens/InterviewScreen.jsx"));
@@ -575,6 +577,8 @@ export default function App() {
     else if (id === "lydbiter") setScreen("lydbiter");
     else if (id === "egen-setning") setScreen("egen-setning");
     else if (id === "kategorisortering") setScreen("kategorisortering");
+    else if (id === "lyttejakt") setScreen("lyttejakt");
+    else if (id === "galgespill") setScreen("galgespill");
     else if (id === "ordstokken") setScreen("ordstokken");
     else if (id === "tom-hodet") setScreen("tom-hodet");
     else if (id === "rollespill") setScreen("rollespill");
@@ -1110,6 +1114,13 @@ export default function App() {
 
   if (screen === "lydbiter") return (
     <LydbiterScreen words={gloseWords} grammarWords={gramWords} onBack={backToHub} speak={speak} {...navProps} />
+  );
+
+  if (screen === "galgespill") return (
+    <GalgespillScreen words={gloseWords} onBack={backToHub} speak={speak} onGameComplete={maybeTouchStreak} {...navProps} />
+  );
+  if (screen === "lyttejakt") return (
+    <LyttejaktScreen words={gloseWords} onBack={backToHub} speak={speak} speaking={speaking} onGameComplete={maybeTouchStreak} {...navProps} />
   );
 
   if (screen === "kategorisortering") return (

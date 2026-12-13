@@ -40,6 +40,8 @@ export const INSTRUCTIONS = {
   sortCategory: "Velg riktig kategori for ordet.",
   matchPairs: "Finn ordene som hører sammen.",
   timedChoose: "Velg riktig ord på {lang} før tiden går ut.",
+  listenSpell: "Hør ordet og trykk riktig skrivemåte.",
+  guessLetters: "Gjett ordet, én bokstav av gangen.",
   crossword: "Trykk et hint og skriv ordet.",
   sudokuNumbers: "Fyll inn tallene på {lang}.",
 };
