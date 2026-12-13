@@ -6,7 +6,12 @@ import { useState, useRef, useCallback, useEffect } from "react";
 import { getActiveLang } from "../languages/index.js";
 import { loadUserProfile, getActiveGoal, loadGoalOrder, logDailyAnswer, logSentenceAnswer, logGameSession } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
-import { GameHeader, GameResult, LoadingState, Dock, PrimaryButton, GhostButton, Waveform, AudioButton } from "../components/GameUI.jsx";
+import { Waveform, AudioButton } from "../components/GameUI.jsx";
+import {
+  ExerciseFrame, Instruction, ResultScreen, FeedbackIcon, useExitConfirm, useFeedbackEffects,
+  instruction, BUTTON_TEXT, EXIT_TEXT, GAME_EXIT_TEXT, RESULT_TEXT, FEEDBACK_TEXT,
+} from "../components/frame/index.js";
+import "../styles/uttale-diktat.css";
 import AiFeedback from "../components/AiFeedback.jsx";
 
 function normalize(str) {
@@ -62,6 +67,24 @@ Rules:
   throw new Error("parse");
 }
 
+// Unsent answers are lost on leave, so the dialog says so (the frame's default text says they are saved).
+const EXIT_DIALOG = { title: EXIT_TEXT.title, body: GAME_EXIT_TEXT.body };
+
+function DiktatFrame({ onBack, answered = 0, ...props }) {
+  const [requestBack, dialog] = useExitConfirm(onBack, answered, true, EXIT_DIALOG);
+  return (
+    <>
+      <ExerciseFrame {...props} onBack={requestBack} confirmExit={false} />
+      {dialog}
+    </>
+  );
+}
+
+// Keeps the focused field on screen when the phone keyboard opens.
+function keepVisible(el) {
+  el?.scrollIntoView?.({ block: "center" });
+}
+
 export default function HistoriediktatScreen({ words, onBack, speak, isOnline, screen, showWords, onNav, onGameComplete }) {
   const [mode, setMode]   = useState(null);
   const [phase, setPhase] = useState("mode");
@@ -73,6 +96,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed, rate] = useListeningSpeed();
   const inputRefs = useRef([]);
+  const [checkCount, setCheckCount] = useState(0);
   const abortRef = useRef(null);
   const profile = loadUserProfile();
   const lang = getActiveLang();
@@ -80,6 +104,16 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
   const nav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return undefined;
+    const onResize = () => {
+      if (document.activeElement?.tagName === "INPUT") keepVisible(document.activeElement);
+    };
+    viewport.addEventListener("resize", onResize);
+    return () => viewport.removeEventListener("resize", onResize);
+  }, []);
 
   const load = useCallback(async () => {
     setPhase("loading");
@@ -133,6 +167,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
       normalize(inputs[i]) === normalize(ans) ? "correct" : "wrong"
     );
     setResults(res);
+    setCheckCount(n => n + 1);
     setPhase("result");
     stopPlay();
     const correct = res.filter(r => r === "correct").length;
@@ -142,195 +177,137 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
   };
 
   const score = results.filter(r => r === "correct").length;
+  const answerKind = phase !== "result" ? null : score === results.length ? "correct" : "wrong";
+  useFeedbackEffects(answerKind, checkCount);
+
+  const filled = inputs.filter(v => v.trim()).length;
+  const frame = { icon: "📖", bottomNav: nav };
+  // preventDefault on mouse down keeps the keyboard open while replaying.
+  const replayButton = (
+    <button onClick={playing ? stopPlay : playStory} onMouseDown={e => e.preventDefault()}
+      aria-label={playing ? "Stopp avspilling" : "Hør historien"} className="press diktat-replay">
+      {playing ? "⏹" : "▶"}
+    </button>
+  );
+  const fieldProps = idx => ({
+    ref: el => { inputRefs.current[idx] = el; },
+    value: inputs[idx] || "",
+    onChange: e => handleInputChange(idx, e.target.value),
+    onKeyDown: e => { if (e.key === "Enter") { e.preventDefault(); inputRefs.current[idx + 1]?.focus() || checkAnswers(); } },
+    onFocus: e => { const el = e.target; setTimeout(() => keepVisible(el), 250); },
+    autoComplete: "off", autoCorrect: "off", autoCapitalize: "none", spellCheck: false,
+  });
 
   // ── Mode selector ─────────────────────────────────────────────────────────
   if (phase === "mode") return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
-      <GameHeader onBack={onBack} backLabel="Tilbake" title="Historiediktat" />
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 28px", gap: 16 }}>
-        <div style={{ fontSize: 52 }}>📖</div>
-        <div style={{ fontFamily: "var(--font-display)", fontSize: 22, fontWeight: 500, color: "var(--text)", textAlign: "center" }}>Velg vanskelighetsgrad</div>
-
-        <button onClick={() => startMode("easy")} className="press" style={{
-          width: "100%", maxWidth: 340,
-          background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 18,
-          padding: "20px 22px", textAlign: "left", cursor: "pointer",
-        }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 500, color: "var(--text)", marginBottom: 4 }}>📝 Enkel</div>
-          <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>Historien er synlig med tomme felt.<br />Fyll inn ordene som mangler.</div>
-        </button>
-
-        <button onClick={() => startMode("hard")} className="press" style={{
-          width: "100%", maxWidth: 340,
-          background: "var(--surface)", border: "1px solid var(--cream)", borderRadius: 18,
-          padding: "20px 22px", textAlign: "left", cursor: "pointer",
-        }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 17, fontWeight: 500, color: "var(--cream)", marginBottom: 4 }}>🎧 Avansert — ekte diktat</div>
-          <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", lineHeight: 1.6 }}>Historien er skjult. Hør den så mange<br />ganger du trenger, skriv ordene fra hukommelsen.</div>
-        </button>
-      </div>
-      {nav}
-    </div>
+    <DiktatFrame key={phase} {...frame} title="Historiediktat" onBack={onBack} instruction="Velg vanskelighetsgrad.">
+      <button onClick={() => startMode("easy")} className="press diktat-mode">
+        <span className="diktat-mode-title">📝 Enkel</span>
+        <span className="diktat-mode-sub">Historien er synlig med tomme felt. Fyll inn ordene som mangler.</span>
+      </button>
+      <button onClick={() => startMode("hard")} className="press diktat-mode diktat-mode-hard">
+        <span className="diktat-mode-title">🎧 Avansert — ekte diktat</span>
+        <span className="diktat-mode-sub">Historien er skjult. Hør den så mange ganger du trenger, skriv ordene fra hukommelsen.</span>
+      </button>
+    </DiktatFrame>
   );
 
   // ── Loading ───────────────────────────────────────────────────────────────
   if (phase === "loading") {
     if (error) return (
-      <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
-        <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32 }}>
-          <div style={{ fontSize: 40 }}>⚠️</div>
-          <div style={{ fontSize: 14, color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>Kunne ikke laste historien</div>
-          {errorMsg && <div style={{ fontSize: 11, color: "var(--text-subtle)", fontFamily: "monospace", background: "var(--surface)", padding: "6px 10px", borderRadius: 8, maxWidth: 320, wordBreak: "break-all" }}>{errorMsg}</div>}
-          <PrimaryButton onClick={load}>Prøv igjen</PrimaryButton>
-          <GhostButton onClick={onBack} style={{ fontSize: 13, padding: "10px 20px" }}>← Tilbake</GhostButton>
-        </div>
-        {nav}
-      </div>
+      <DiktatFrame key={phase} {...frame} title="Historiediktat" onBack={onBack} primary={{ label: BUTTON_TEXT.tryAgain, onClick: load }}>
+        <div aria-hidden="true" style={{ fontSize: 40 }}>⚠️</div>
+        <div className="diktat-muted">Kunne ikke laste historien</div>
+        {errorMsg && <div className="diktat-muted diktat-error">{errorMsg}</div>}
+      </DiktatFrame>
     );
-    return <LoadingState icon="📖" label="Lager historien…" bottomNav={nav} />;
+    return (
+      <DiktatFrame key={phase} {...frame} title="Historiediktat" onBack={onBack} primary={null}>
+        <div className="diktat-spinner" />
+        <div role="status" className="diktat-muted">Lager historien…</div>
+      </DiktatFrame>
+    );
   }
 
   // ── Listen ────────────────────────────────────────────────────────────────
   if (phase === "listen") return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
-      <GameHeader
-        onBack={() => { stopPlay(); setPhase("mode"); setMode(null); }}
-        backLabel="Tilbake"
-        title={mode === "hard" ? "🎧 Ekte diktat" : "📝 Enkel"}
-      />
+    <DiktatFrame key={phase} {...frame}
+      title={mode === "hard" ? "Ekte diktat" : "Enkel"}
+      icon={mode === "hard" ? "🎧" : "📝"}
+      onBack={() => { stopPlay(); setPhase("mode"); setMode(null); }}
+      answered={filled}
+      primary={{ label: "Klar til å fylle inn →", onClick: () => { stopPlay(); setPhase("fill"); } }}>
+      <Instruction>
+        {mode === "hard"
+          ? "Historien er skjult. Lytt nøye — du skal huske de blanke ordene."
+          : "Lytt til historien. Du kan høre den så mange ganger du vil."}
+      </Instruction>
 
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 32px", gap: 24 }}>
-        <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center", lineHeight: 1.7 }}>
-          {mode === "hard"
-            ? "Historien er skjult. Lytt nøye — du skal huske\nde blanke ordene."
-            : "Lytt til historien. Du kan høre den så mange ganger du vil."}
-        </div>
+      <Waveform active={playing} />
+      <AudioButton playing={playing} onClick={playing ? stopPlay : playStory} />
+      <ListeningSpeedControl speed={speed} onChange={setSpeed} large />
 
-        <Waveform active={playing} />
+      <div className="diktat-muted">{playing ? "Spiller…" : "Trykk for å høre"}</div>
 
-        <AudioButton playing={playing} onClick={playing ? stopPlay : playStory} />
-
-        <ListeningSpeedControl speed={speed} onChange={setSpeed} />
-
-        <div style={{ fontSize: 12, color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>
-          {playing ? "Spiller…" : "Trykk for å høre"}
-        </div>
-
-        {mode === "easy" && story && (
-          <div style={{ width: "100%", maxWidth: 380, background: "var(--surface)", borderRadius: 18, padding: "18px 20px", border: "1px solid var(--border)", fontSize: 14, color: "var(--text-subtle)", fontFamily: "var(--font-body)", lineHeight: 1.8, fontStyle: "italic" }}>
-            {story.segments.map((seg, i) => (
-              seg.blank
-                ? <span key={i} style={{ color: "var(--cream)", fontWeight: 700 }}>____</span>
-                : <span key={i}>{seg.text}</span>
-            ))}
-          </div>
-        )}
-
-        {mode === "hard" && (
-          <div style={{ fontSize: 12, color: "var(--text-subtle)", fontFamily: "var(--font-body)", textAlign: "center", maxWidth: 280, lineHeight: 1.6 }}>
-            Du skal skrive {story?.answers.length} ord fra historien.
-          </div>
-        )}
-
-        <PrimaryButton onClick={() => { stopPlay(); setPhase("fill"); }} style={{ width: "100%", maxWidth: 320 }}>
-          Klar til å fylle inn →
-        </PrimaryButton>
-      </div>
-
-      {nav}
-    </div>
-  );
-
-  // ── Fill (Easy) ───────────────────────────────────────────────────────────
-  if (phase === "fill" && mode === "easy") {
-    let blankIdx = 0;
-    return (
-      <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
-        <GameHeader
-          onBack={() => { stopPlay(); setPhase("listen"); }}
-          backLabel="Lytt igjen"
-          title="Fyll inn ordene"
-          right={
-            <button onClick={playing ? stopPlay : playStory} className="press" style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 20, cursor: "pointer", padding: 4 }}>
-              {playing ? "⏹" : "▶"}
-            </button>
-          }
-        />
-
-        <div style={{ flex: 1, overflowY: "auto", padding: "12px 22px 100px" }}>
-          <div style={{ background: "var(--surface)", borderRadius: 20, padding: "22px 20px", border: "1px solid var(--border)", fontSize: 16, color: "var(--text)", fontFamily: "var(--font-body)", lineHeight: 2.4 }}>
-            {story.segments.map((seg, si) => {
-              if (!seg.blank) return <span key={si}>{seg.text}</span>;
-              const idx = blankIdx++;
-              const answer = story.answers[idx] || "";
-              const inputWidth = Math.max(4, answer.length + 1);
-              return (
-                <span key={si} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "middle", margin: "0 2px" }}>
-                  <span style={{ fontSize: 9, color: "var(--text-subtle)", fontFamily: "var(--font-body)", lineHeight: 1, marginBottom: 1 }}>{idx + 1}</span>
-                  <input
-                    ref={el => { inputRefs.current[idx] = el; }}
-                    value={inputs[idx] || ""}
-                    onChange={e => handleInputChange(idx, e.target.value)}
-                    onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); inputRefs.current[idx + 1]?.focus() || checkAnswers(); } }}
-                    style={{ width: `${inputWidth}ch`, borderBottom: "2px solid var(--cream)", borderTop: "none", borderLeft: "none", borderRight: "none", background: "transparent", color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 16, textAlign: "center", outline: "none", padding: "0 2px", lineHeight: 1.4 }}
-                    autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
-                  />
-                </span>
-              );
-            })}
-          </div>
-        </div>
-
-        <Dock>
-          <PrimaryButton onClick={checkAnswers} style={{ flex: 1 }}>Sjekk svar</PrimaryButton>
-        </Dock>
-
-        {nav}
-      </div>
-    );
-  }
-
-  // ── Fill (Hard) ───────────────────────────────────────────────────────────
-  if (phase === "fill" && mode === "hard") {
-    return (
-      <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
-        <GameHeader
-          onBack={() => { stopPlay(); setPhase("listen"); }}
-          backLabel="Lytt igjen"
-          title="🎧 Diktat"
-          right={
-            <button onClick={playing ? stopPlay : playStory} className="press" style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 20, cursor: "pointer", padding: 4 }}>
-              {playing ? "⏹" : "▶"}
-            </button>
-          }
-        />
-
-        <div style={{ flex: 1, overflowY: "auto", padding: "16px 22px 100px", display: "flex", flexDirection: "column", gap: 12 }}>
-          <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", marginBottom: 4, lineHeight: 1.6 }}>
-            Skriv de {story.answers.length} ordene du hørte, i riktig rekkefølge:
-          </div>
-          {story.answers.map((_, idx) => (
-            <div key={idx} style={{ display: "flex", alignItems: "center", gap: 12 }}>
-              <span style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: 700, minWidth: 22 }}>{idx + 1}.</span>
-              <input
-                ref={el => { inputRefs.current[idx] = el; }}
-                value={inputs[idx] || ""}
-                onChange={e => handleInputChange(idx, e.target.value)}
-                onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); inputRefs.current[idx + 1]?.focus() || checkAnswers(); } }}
-                placeholder={`ord ${idx + 1}`}
-                style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 12, padding: "13px 16px", fontSize: 15, color: "var(--text)", fontFamily: "var(--font-body)", outline: "none" }}
-                autoComplete="off" autoCorrect="off" autoCapitalize="none" spellCheck={false}
-              />
-            </div>
+      {mode === "easy" && story && (
+        <div lang={lang.locale} className="diktat-card diktat-preview">
+          {story.segments.map((seg, i) => (
+            seg.blank
+              ? <span key={i} style={{ color: "var(--cream)", fontWeight: 700 }}>____</span>
+              : <span key={i}>{seg.text}</span>
           ))}
         </div>
+      )}
 
-        <Dock>
-          <PrimaryButton onClick={checkAnswers} style={{ flex: 1 }}>Sjekk svar</PrimaryButton>
-        </Dock>
+      {mode === "hard" && (
+        <div className="diktat-muted">Du skal skrive {story?.answers.length} ord fra historien.</div>
+      )}
+    </DiktatFrame>
+  );
 
-        {nav}
-      </div>
+  // ── Fill ──────────────────────────────────────────────────────────────────
+  if (phase === "fill") {
+    let blankIdx = 0;
+    return (
+      <DiktatFrame key={phase} {...frame}
+        title={mode === "hard" ? "Diktat" : "Fyll inn"}
+        icon={mode === "hard" ? "🎧" : "📝"}
+        backLabel="Lytt igjen"
+        onBack={() => { stopPlay(); setPhase("listen"); }}
+        right={replayButton}
+        progress={{ done: filled, total: story.answers.length }}
+        primary={{ label: BUTTON_TEXT.check, onClick: checkAnswers }}>
+        {mode === "easy" ? (
+          <>
+            <Instruction>{instruction("listenWrite")}</Instruction>
+            <div className="diktat-card diktat-gaps">
+              {story.segments.map((seg, si) => {
+                if (!seg.blank) return <span key={si} lang={lang.locale}>{seg.text}</span>;
+                const idx = blankIdx++;
+                const answer = story.answers[idx] || "";
+                const chars = Math.max(4, answer.length + 1);
+                return (
+                  <span key={si} className="diktat-gap">
+                    <span className="diktat-number">{idx + 1}.</span>
+                    <input {...fieldProps(idx)} aria-label={`Ord ${idx + 1}`} className="diktat-gap-input"
+                      style={{ width: `calc(${chars}ch + 20px)` }} />
+                  </span>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            <Instruction>Skriv de {story.answers.length} ordene du hørte, i riktig rekkefølge.</Instruction>
+            {story.answers.map((_, idx) => (
+              <div key={idx} style={{ display: "flex", alignItems: "center", gap: 12, width: "100%" }}>
+                <span className="diktat-number">{idx + 1}.</span>
+                <input {...fieldProps(idx)} placeholder={`ord ${idx + 1}`} className="ex-input" style={{ flex: 1, minWidth: 0 }} />
+              </div>
+            ))}
+          </>
+        )}
+      </DiktatFrame>
     );
   }
 
@@ -339,34 +316,32 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
   const pct = total > 0 ? Math.round((score / total) * 100) : 0;
   let blankIdx2 = 0;
   return (
-    <div style={{ minHeight: "100dvh", background: "var(--bg)", display: "flex", flexDirection: "column" }}>
-      <GameHeader onBack={onBack} backLabel="Tilbake" title="Resultat" />
-
-      <div style={{ flex: 1, overflowY: "auto", padding: "12px 22px 100px", display: "flex", flexDirection: "column", gap: 16 }}>
-        <div style={{ background: "var(--surface)", borderRadius: 20, padding: "24px 20px", border: "1px solid var(--border)", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-          <div style={{ fontFamily: "var(--font-display)", fontSize: 48, fontWeight: 600, color: pct === 100 ? "var(--color-success)" : pct >= 60 ? "var(--cream)" : "var(--color-error)" }}>
-            {score}/{total}
-          </div>
-          <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>
-            {pct === 100 ? "🎉 Perfekt!" : pct >= 60 ? "Bra jobbet!" : "Øv mer og prøv igjen"}
-          </div>
-        </div>
-
-        <div style={{ background: "var(--surface)", borderRadius: 20, padding: "22px 20px", border: "1px solid var(--border)", fontSize: 15, color: "var(--text)", fontFamily: "var(--font-body)", lineHeight: 2.6 }}>
+    <DiktatFrame key={phase} {...frame} title="Resultat" onBack={onBack} primary={{ label: "Ny historie", onClick: load }}>
+      <ResultScreen
+        icon={pct === 100 ? "🎉" : "📖"}
+        subtitle={pct === 100 ? "Perfekt!" : pct >= 60 ? "Bra jobbet!" : "Øv mer og prøv igjen"}
+        stats={[
+          { label: RESULT_TEXT.correct, value: `${score}/${total}`, tone: "success" },
+          { label: RESULT_TEXT.wrong, value: total - score, tone: "error" },
+        ]}
+        secondary={{ label: BUTTON_TEXT.tryAgain, onClick: () => { setPhase("fill"); setInputs(story.answers.map(() => "")); setResults([]); } }}>
+        <div className="diktat-card diktat-answers">
           {story.segments.map((seg, si) => {
-            if (!seg.blank) return <span key={si}>{seg.text}</span>;
+            if (!seg.blank) return <span key={si} lang={lang.locale}>{seg.text}</span>;
             const idx = blankIdx2++;
             const correct = results[idx] === "correct";
+            const kind = correct ? "correct" : "wrong";
             const typed = inputs[idx] || "—";
             const answer = story.answers[idx] || "";
             return (
-              <span key={si} style={{ display: "inline-flex", flexDirection: "column", alignItems: "center", verticalAlign: "middle", margin: "0 3px", gap: 1 }}>
-                <span style={{ fontWeight: 700, color: correct ? "var(--color-success)" : "var(--color-error)", borderBottom: `2px solid ${correct ? "var(--color-success)" : "var(--color-error)"}`, padding: "0 3px", fontSize: 15 }}>
-                  {correct ? typed : answer}
+              <span key={si} className={`diktat-answer diktat-answer-${kind}`} data-result={kind}>
+                <span className="diktat-answer-word">
+                  <span role="img" aria-label={correct ? FEEDBACK_TEXT.correct : FEEDBACK_TEXT.wrong} style={{ display: "flex" }}>
+                    <FeedbackIcon kind={kind} size={18} />
+                  </span>
+                  <span lang={lang.locale}>{correct ? typed : answer}</span>
                 </span>
-                {!correct && (
-                  <span style={{ fontSize: 10, color: "var(--color-error)", fontFamily: "var(--font-body)", lineHeight: 1 }}>({typed})</span>
-                )}
+                {!correct && <span className="diktat-typed">{FEEDBACK_TEXT.yourAnswer} {typed}</span>}
               </span>
             );
           })}
@@ -376,7 +351,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
           <AiFeedback
             isOnline={isOnline}
             resetKey={`diktat-${story.full}`}
-            style={{ maxWidth: "100%" }}
+            style={{ maxWidth: "100%", minHeight: 44, textAlign: "left" }}
             buildPrompt={() => {
               const wrongList = story.answers
                 .map((ans, i) => ({ ans, typed: inputs[i] || "—", ok: results[i] === "correct" }))
@@ -388,16 +363,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
             }}
           />
         )}
-      </div>
-
-      <Dock>
-        <PrimaryButton onClick={load} style={{ flex: 1 }}>Ny historie</PrimaryButton>
-        <GhostButton onClick={() => { setPhase("fill"); setInputs(story.answers.map(() => "")); setResults([]); }} style={{ flex: 1 }}>
-          Prøv igjen
-        </GhostButton>
-      </Dock>
-
-      {nav}
-    </div>
+      </ResultScreen>
+    </DiktatFrame>
   );
 }

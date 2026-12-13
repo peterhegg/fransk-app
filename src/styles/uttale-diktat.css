@@ -1,0 +1,42 @@
+/* Story dictation (HistoriediktatScreen). */
+.diktat-muted { font-size: var(--ex-small-size); line-height: var(--ex-line); color: var(--text-subtle); text-align: center; }
+.diktat-error { font-family: monospace; word-break: break-all; }
+.diktat-spinner { width: 34px; height: 34px; border: 3px solid var(--border); border-top-color: var(--cream); border-radius: 50%; animation: spin 0.8s linear infinite; }
+
+.diktat-mode {
+  width: 100%; display: flex; flex-direction: column; gap: 6px; padding: 20px 22px; text-align: left; cursor: pointer;
+  background: var(--surface-solid); border: 1.5px solid var(--border); border-radius: var(--radius-card);
+  font-family: var(--font-body); color: var(--text);
+}
+.diktat-mode-hard { border-color: var(--cream); }
+.diktat-mode-title { font-size: var(--ex-instruction-size); font-weight: 600; }
+.diktat-mode-sub { font-size: var(--ex-small-size); line-height: var(--ex-line); color: var(--text-subtle); }
+
+.diktat-card {
+  width: 100%; padding: 18px 16px; background: var(--surface-solid); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius-card);
+  font-size: var(--ex-body-size); overflow-wrap: anywhere;
+}
+.diktat-preview { line-height: 1.9; font-style: italic; color: var(--text-subtle); }
+.diktat-gaps { line-height: 3.4; }
+.diktat-gap { display: inline-flex; align-items: center; gap: 4px; max-width: 100%; margin: 0 2px; vertical-align: middle; }
+.diktat-number { min-width: 22px; font-size: var(--ex-small-size); font-weight: 700; color: var(--text-subtle); }
+.diktat-gap-input {
+  min-width: 72px; max-width: 100%; min-height: 46px; padding: 0 8px;
+  background: var(--accent-bg); color: var(--text);
+  border: none; border-bottom: 2px solid var(--cream); border-radius: var(--radius-sm);
+  font-family: var(--font-body); font-size: var(--ex-body-size); text-align: center;
+}
+.diktat-gap-input:focus { outline: 3px solid var(--cream); outline-offset: 1px; }
+
+.diktat-replay {
+  width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  background: none; border: 1.5px solid var(--border); border-radius: 50%; color: var(--text); font-size: 20px;
+}
+
+.diktat-answers { line-height: 2.2; text-align: left; }
+.diktat-answer { display: inline-flex; flex-direction: column; align-items: center; max-width: 100%; margin: 3px; vertical-align: middle; line-height: 1.4; }
+.diktat-answer-word { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: var(--radius-sm); border: 1.5px solid; font-weight: 700; }
+.diktat-answer-correct .diktat-answer-word { color: var(--fb-correct); background: var(--fb-correct-bg); border-color: var(--fb-correct-border); }
+.diktat-answer-wrong .diktat-answer-word { color: var(--fb-wrong); background: var(--fb-wrong-bg); border-color: var(--fb-wrong-border); }
+.diktat-typed { font-size: var(--ex-small-size); color: var(--fb-wrong); }
