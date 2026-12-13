@@ -29,7 +29,7 @@ export const REQUIRED = {
   systemPrompt: isStr, systemPromptFor: isFn, bookExcerpts: isArr, vocabGenPrompt: isFn,
   goals: isArr, ordmesterGoals: isArr, vocabList: isArr, vocabCatOrder: isArr, vocabCatMap: isObj,
   staticVocab: isObj, grammarTopics: isArr, numberRanges: isArr, promptName: isStr, quizPrompt: isObj,
-  capitalizeNouns: isBool, accentsOptional: isBool, grammarLessons: Array.isArray, tourCommentary: isObj, theoryIntro: isStr, promptExamples: isObj, articlePattern: isRegExp, wordLetterPattern: isRegExp,
+  capitalizeNouns: isBool, accentsOptional: isBool, tenseListening: isBool, grammarLessons: Array.isArray, tourCommentary: isObj, theoryIntro: isStr, promptExamples: isObj, articlePattern: isRegExp, wordLetterPattern: isRegExp,
 };
 // Allowed to be missing: the screens have a fallback.
 export const OPTIONAL = {
@@ -46,6 +46,8 @@ const MODE_IMAGE_KEYS = ["dagens-glose", "glose", "dagens-grammatikk", "grammati
 // kommentator: the fact cards and sentences are hand-written French only.
 // lydbiter: only French has sound chunk data (the learner does not study German).
 const LANGUAGE_ONLY = {
+  // Follows the tenseListening switch in the language files.
+  "for-naa-senere": ["fr"],
   intervju: ["fr"],
   "tour-kommentar": Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tourCommentary.lines.length),
   kommentator: ["fr"],
