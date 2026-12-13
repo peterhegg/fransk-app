@@ -69,11 +69,11 @@ Merk: Kategorisortering er allerede flyttet til felles ramme (`grunnmur`, 460444
 
 | # | Funn | Bedre måte | Verdi |
 |---|---|---|---|
-| K1 | Går videre automatisk etter **0,93 s**, også ved feil. Boksen med riktig svar rekker knapt å bli lest (dysleksi). | Ved feil: vent på «Neste» (som i vanlige øvelser), eller minst 2,5 s. Ved riktig: 0,9 s er greit. Endrer tempo, ikke læringsmåte. Avklar med hovedøkt. | Høy |
+| K1 | Går videre automatisk etter **0,93 s**, også ved feil. Boksen med riktig svar rekker knapt å bli lest (dysleksi). | **Vedtatt (nr. 21):** ved feil venter spillet på «Neste». Ved riktig: 0,9 s som i dag. | Høy |
 | K2 | Kategoriknapper 162×53–74 px midt på skjermen. Bra for tommelen. | Behold. | – |
 | K3 | Kategorier som ikke er valgt blir svært bleke etter svar (lav kontrast), med vilje. | Greit, siden de er inaktive. | – |
 | K4 | Avbryt spør «Vil du avslutte øvelsen? Svarene du har gitt er lagret.» Det er feil for spill. | Se F1. | Middels |
-| K5 | Ingen rekord. | Rekord (forslag: % riktige eller riktige på rad). Ikke vedtatt; spør Peter. | Lav |
+| K5 | Ingen rekord. | **Vedtatt (nr. 20):** rekord = prosent riktige i runden. | Middels |
 
 ## Kryssord
 
@@ -102,7 +102,7 @@ Merk: Kategorisortering er allerede flyttet til felles ramme (`grunnmur`, 460444
 | S4 | Skrivefeltet står under rutenettet (y≈530–660). Med Android-tastatur blir enten feltet eller den valgte ruta skjult. | Kompakt: skrivefelt rett under hodet, eller vis valgt rute med tallet i feltet («Rute: 23 → skriv …»). Test på Android. | Høy |
 | S5 | Ukjent ord («quatorze» i 1–9) gir bare risting. Ingen tekst om hvorfor. | Kort tekst: «Det ordet finnes ikke i 1–9.» | Middels |
 | S6 | Celler 35×35 px (under 44, men 9×9 får ikke plass ellers på 375 px). Markering av rad, kolonne og like tall er tydelig. | Behold størrelsen. Det veies opp av S4 og tydelig markering. | – |
-| S7 | Runden er lang. | Valgfri **mini-sudoku 6×6** (tall 1–6, ca. 20 ruter) som kortere runde. Tallordøvingen er den samme. Ny variant, så Peter bør si ja. | Middels |
+| S7 | Runden er lang. | ~~Mini-sudoku 6×6~~ **Avslått (nr. 19).** Tallsudoku beholdes. Lengden løses med bedre bruk: S1, S2, S3, S4, S5, lyd for tallord. | – |
 | S8 | Ferdig-skjermen er enkel, uten tid. | Tid og rekord per vanskelighet (vedtatt), pakke C. | Middels |
 
 ## Hva dette betyr for pakkene
@@ -112,10 +112,12 @@ Merk: Kategorisortering er allerede flyttet til felles ramme (`grunnmur`, 460444
 | Spillskall (`grunnmur`) | F1 (avbryt-spørsmål med spilltekst, også Android tilbake), F2 (navn på «Hjem»-knapp), F3 (tom bank i alle spill), hodeknapper ≥ 44 px (S1). |
 | A: Memory, Tidspress, Kategorisortering | M1, M2, M3, M4, M6. T1 (vedtatt), T2 (feilretting), T4. K1 (avklares: vent på «Neste» ved feil), K4. |
 | B: Kryssord | X1, X2, X3, X4, X5, X6, X8. |
-| C: Tallsudoku | S1, S2, S3, S4, S5, S8. S7 kun hvis Peter vil. |
+| C: Tallsudoku | S1, S2, S3, S4, S5, S8, lyd for tallord, robust «Fortsett». Ingen ny variant. |
 | Nye spill (spec) | Skrivefelt og tastatur må ikke ligge under Android-tastaturet. Spillene bruker eget skjermtastatur. Svarknapper i nedre halvdel. Ved feil: vent på «Neste», eller minst 2,5 s før automatisk videre. Lange norske tekster kuttes ved «/». Avbryt-spørsmål fra skallet. |
 
-## Spørsmål til Peter (via hovedøkt)
-1. Kategorisortering: skal den vente på «Neste» når du svarer feil, så du rekker å lese riktig svar? (I dag går den videre etter under 1 sekund.)
-2. Tallsudoku: vil du ha en kortere **mini-sudoku (6×6)** som tillegg? Du skriver fortsatt tallordene, bare færre ruter.
-3. Kategorisortering: skal den ha rekord, og i så fall hva (prosent riktige, eller flest riktige på rad)?
+## Peters svar (beslutninger.md nr. 19–21)
+- Mini-sudoku 6×6: **nei**. Tallsudoku beholdes, og bruken forbedres (S1–S5, S8, lyd).
+- Kategorisortering: rekord = **prosent riktige** i runden.
+- Kategorisortering: **venter på «Neste» ved feil**.
+- Dra i stedet for trykk: behold trykk.
+- Spillskallet (`grunnmur`) får: avbryt-spørsmål med «Runden blir ikke lagret.» (også Androids tilbake-knapp), riktig navn på «Hjem»-knappen, tom-bank-melding, hodeknapper ≥ 44 px, highscore-hook, start- og resultatskjerm.
