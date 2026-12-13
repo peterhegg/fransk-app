@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import BottomNav from "../components/BottomNav.jsx";
 import { checkQuizAnswer, logDailyAnswer, logGrammarSession } from "../utils.jsx";
 import { formLabels, langCode } from "../content.js";
@@ -105,6 +105,12 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
   }, [isComplete, sessionDone]);
 
   useFocusPrimary(retry.stage === "done" && !!activeCell, attempt);
+
+  // The finished message and «Neste ord» sit under the table, below the fold.
+  const completeRef = useRef(null);
+  useEffect(() => {
+    if (isComplete && !activeCell) completeRef.current?.scrollIntoView?.({ block: "center" });
+  }, [isComplete, activeCell]);
 
   const handleCellTap = (type, idx, form) => {
     if (mode === "learn") {
@@ -322,7 +328,7 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
         ))}
 
         {isComplete && (
-          <div style={{ textAlign: "center", padding: "28px 0 16px" }}>
+          <div ref={completeRef} style={{ textAlign: "center", padding: "28px 0 16px" }}>
             <div style={{ fontSize: 44 }}>🎉</div>
             <div style={{ fontFamily: "var(--font-display)", fontStyle: "italic", fontSize: 20, color: "var(--cream)", marginTop: 10 }}>Alle former riktige!</div>
             <div style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 4 }}>{totalCells} av {totalCells} mestret</div>
