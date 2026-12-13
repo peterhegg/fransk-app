@@ -2,20 +2,18 @@
 
 Se på bildene. Si **ja** eller **nei** for hver skjerm. Skriv gjerne hva du vil endre.
 
-- **Før** = appen du bruker nå (`main`). **Etter** = den nye versjonen (`gjennomgang`, 49b7840).
+- **Før** = appen du bruker nå (`main`). **Etter** = den nye versjonen (`gjennomgang` med siste rettelser).
 - Alle ord er falske testord. AI-svarene i bildene er også falske.
 - Lyd, mikrofon og ekte AI er ikke testet her.
 - Bildene er fra en skjerm på 375×812, ikke fra telefonen din.
 
 ## Se på dette først
 
-1. **Min egen setning:** etter en feil ligger skrivefeltet skjult bak «Sjekk svar». Du må rulle. Dette bør rettes. (Skjerm 12)
-2. **Hjem:** rettet. Søkefeltet ligger nå rett under overskriften. Er det greit? (Skjerm 01)
-3. **Ordbanken:** toppfeltet tar over halve skjermen. «+ Legg til» får egen linje. (Skjerm 03)
-4. **Tysk:** rettet. Hilsenen er nå standardtysk («Guten Abend»). (Skjerm 30)
-5. **Lyst tema:** «Poeng» og «Tid» er røde. Det ligner på «Feil». (Skjerm 19 og 20)
-6. **Du er kommentatoren:** de franske setningene er ikke sjekket av en som har fransk som morsmål. (Skjerm 10)
-7. **Øv:** ord deles i de smale kortene («Kjenn-skap»). Er det tungt å lese? (Skjerm 02)
+Dette må du bestemme:
+
+1. **Rød farge:** i fransk lys modus er hovedknapper og fremdriftslinje røde. Rødt kan ligne «feil». Vil du beholde det? (Se skjerm 04 og 05)
+2. **Franske setninger:** setningene i «Du er kommentatoren» er ikke sjekket av en som har fransk som morsmål. Vil du bruke dem som de er? (Skjerm 10)
+3. **Ord i Ordbanken:** appen retter kjente feil i ordene du har lagret (oversettelse, lydskrift, former). Andre ord endres ikke. Er det greit?
 
 ## Del 1: Før og etter
 
@@ -45,9 +43,9 @@ Se på bildene. Si **ja** eller **nei** for hver skjerm. Skriv gjerne hva du vil
 
 ### 02 Øv
 
-**Nytt:** Større skrift. Flere øvelser i radene (lenger ned og til siden).
+**Nytt:** Større skrift. Flere øvelser i radene. Ord deles ikke lenger midt i. Nivåkortene er like brede som de andre.
 
-**Se etter:** Teksten fyller nesten hele de små kortene.
+**Se etter:** Du ser to nivåkort og litt av det tredje. Rull til siden for å se det.
 
 |  | Før | Etter |
 |---|---|---|
@@ -56,7 +54,7 @@ Se på bildene. Si **ja** eller **nei** for hver skjerm. Skriv gjerne hva du vil
 
 ### 03 Ordbanken
 
-**Nytt:** Søk og «Velg flere». Kategorier i vanlig skrift. «Kopier» og «Nullstill» ligger nederst i lista.
+**Nytt:** Søk og «Velg flere». Lavere toppfelt. Kategorier i vanlig skrift. «Kopier» og «Nullstill» ligger nederst i lista.
 
 **Se etter:** Søk viser bare treff. «Velg flere» lar deg flytte ord til en annen kategori. Du kan **ikke** dra ord for å sortere dem, verken før eller nå.
 
@@ -187,7 +185,7 @@ Disse finnes ikke i appen du bruker nå (unntatt 20 og 21, som er bygget om).
 
 **Nytt:** Skriv en setning med to ord. AI retter den. Så skriver du den riktig en gang til, eller hopper over.
 
-**Se etter:** Skrivefeltet for nytt forsøk er skjult bak knappen. Hver sjekk koster ett AI-kall og krever nett.
+**Se etter:** Skrivefeltet for nytt forsøk synes nå over knappen. Hver sjekk koster ett AI-kall og krever nett.
 
 |  | Etter |
 |---|---|
@@ -264,7 +262,7 @@ Disse finnes ikke i appen du bruker nå (unntatt 20 og 21, som er bygget om).
 
 **Nytt:** En etappe med 15 blandede oppgaver. Med klokke (+5 s per feil) eller rolig uten klokke.
 
-**Se etter:** Er resultatet lett å lese? Navnet står to ganger på startbildet.
+**Se etter:** Er resultatet lett å lese? Bare «Feil» er rødt.
 
 |  | Start | Resultat |
 |---|---|---|
@@ -273,7 +271,7 @@ Disse finnes ikke i appen du bruker nå (unntatt 20 og 21, som er bygget om).
 
 ### 20 Tidspress (resultat)
 
-**Nytt:** Nytt resultatbilde. Ved feil vises riktig svar i ett sekund.
+**Nytt:** Nytt resultatbilde. Ved feil vises riktig svar i ett sekund. Bare «Feil» er rødt.
 
 **Se etter:** Du ser ikke hvilke ord du bommet på.
 
@@ -308,9 +306,9 @@ Disse finnes ikke i appen du bruker nå (unntatt 20 og 21, som er bygget om).
 
 ### 31 Øv
 
-**Nytt:** Større tekst. Nye spill lenger ned i lista.
+**Nytt:** Større tekst. Nye spill lenger ned i lista. Ord deles ikke lenger midt i.
 
-**Se etter:** Kortene under «Ordforråd» er fulle av tekst.
+**Se etter:** Du ser to nivåkort og litt av det tredje under «Ordforråd».
 
 |  | Etter |
 |---|---|

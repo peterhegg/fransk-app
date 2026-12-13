@@ -31,12 +31,11 @@ function recommendationInput({ okt, words, grammarWords, isFrench }) {
   };
 }
 
-const LEVEL_IDS = new Set(["glose-tier-0", "glose-tier-1-2", "glose-tier-3-4"]);
 
 function ExerciseCard({ id, label, sub, big, onClick }) {
   const img = exerciseImage(id);
   return (
-    <li className={big ? "ex-item ex-item--big" : LEVEL_IDS.has(id) ? "ex-item ex-item--level" : "ex-item"}>
+    <li className={big ? "ex-item ex-item--big" : "ex-item"}>
       <button className="ex-card press" onClick={onClick}>
         {img && <img src={img} alt="" loading="lazy" decoding="async" width={700} height={440} />}
         <span className="ex-card-text">

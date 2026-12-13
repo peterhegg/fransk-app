@@ -24,6 +24,15 @@ describe("dyslexia rules in design-system.css", () => {
     }
   });
 
+  it("never breaks a word on a practice card", () => {
+    for (const selector of [".ex-card-title", ".ex-card-sub"]) {
+      const rule = css.split("\n").find((line) => line.startsWith(selector + " {"));
+      expect(rule).toContain("hyphens: none");
+      expect(rule).toContain("overflow-wrap: normal");
+    }
+    expect(css).not.toContain(".ex-item--level {");
+  });
+
   it("keeps the shared text sizes readable", () => {
     const root = css.slice(0, css.indexOf("--line-height-tight"));
     const rem = name => Number(root.match(new RegExp(`--font-size-${name}: +([\\d.]+)rem`))?.[1]);
