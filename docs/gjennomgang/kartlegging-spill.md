@@ -73,7 +73,7 @@ Sjekkliste = `REGLER.md` §7. ✅ = OK, ⚠️ = delvis, ❌ = mangler.
 | 4 | Fremdrift/resultat | ❌ | Ingen telling under spill. Ingen resultatskjerm, bare tittel «🎉 Perfekt!». |
 | 5 | Tekst | ⚠️ | «→ Bortover / ↓ Nedover», «Sjekk svar», «Nytt ↺». OK, men forkortelsen «bokst.». |
 | 6 | Lys/mørk | ⚠️ | Valgt rute `rgba(230,211,168,0.22)` hardkodet krem (svak i lys modus). Ellers tokens. |
-| 7 | fr/de-CH | ⚠️ | Artikkel- og tegnregler per språk (bra). Men skrivefeltet fjerner alle tegn utenom fransk alfabet: tysk `ß` kan ikke skrives (sjelden i sveitsisk, men tillatt i ordutvalget). AI-prompt sier «fransk kryssord». Fransk `œ` filtreres bort (ord som `sœur` utelates). |
+| 7 | fr/de-CH | ⚠️ | Artikkel- og tegnregler per språk (bra). Tysk (de-CH) bruker alltid «ss», aldri «ß»: `ß` skal **ikke** legges til i skrivefeltet; fjern heller `ß` fra tysk tegnregel i ordutvalget. AI-prompt sier «fransk kryssord». Fransk `œ` filtreres bort (ord som `sœur` utelates). |
 | 8 | Lyd/dysleksi | ❌ | Ingen lyd. Små tall. |
 | 9 | Data | ✅ | `logDailyAnswer("vocab")` per riktig ord (teller i dagsmål). |
 | – | Highscore | ❌ | Ingen. |
@@ -140,8 +140,8 @@ Ingen endrer læringsmåte uten Peters ja (merket **LM**).
 | Pakke | Innhold | Modell |
 |---|---|---|
 | A. Memory + Tidspress + Kategorisortering | Over til spillskall; tekst fra språkfil; trykk-for-lyd; tokens (lys modus Kategorisortering); highscore Memory og Kategorisortering; tom-bank-melding. **LM:** Tidspress viser riktig svar 1 s ved feil; Kategorisortering skjuler norsk til etter svar; Memory starter klokka ved første trykk. | Sonnet medium |
-| B. Kryssord | Spillskall, fremdrift («4/8 ord»), resultatskjerm, større tall/celler, `ß`-støtte, prompt fra språkfil, highscore. **LM:** prøv igjen én gang per feil ord før fasit. | Sonnet medium |
-| C. Tallsudoku (vernet) | **Fiks brett 3** og sjekk fullført mot reglene (alle rader/kolonner/bokser gyldige), ikke fast fasit. Flere brett (generator eller 10–20 kontrollerte). Tallord til språkfil. Lyd for tallord. Fremdrift («31/50 fylt»), tid og rekord per vanskelighet. Fast plassholder. «Fasit» → «Tallene». Læringsmåten (skrive tallord) uendret. | Sonnet medium (Opus for generator/unikhetssjekk) |
+| B. Kryssord | Spillskall, fremdrift («4/8 ord»), resultatskjerm, større tall/celler, prompt fra språkfil, highscore (tid). **LM:** prøv igjen én gang per feil ord før fasit. | Sonnet medium |
+| C. Tallsudoku (vernet) | **Gjort:** brett 3 rettet og fullført sjekkes mot reglene (commit 73dc7c7, `sudokuLogic.test.js`). Resten: Flere brett (generator eller 10–20 kontrollerte). Tallord til språkfil. Lyd for tallord. Fremdrift («31/50 fylt»), tid og rekord per vanskelighet. Fast plassholder. «Fasit» → «Tallene». Læringsmåten (skrive tallord) uendret. | Sonnet medium (Opus for generator/unikhetssjekk) |
 | D. Nye spill | Etter Peters valg fra `spillforslag.md`. Spec med `product-management:write-spec` først. | Opus medium design → Sonnet bygg |
 
 ## Åpne spørsmål til Peter (via hovedøkt)
@@ -151,3 +151,10 @@ Ingen endrer læringsmåte uten Peters ja (merket **LM**).
 3. Kryssord: prøv igjen én gang per feil ord før fasiten vises?
 4. Highscore: hva er «rekord» i Memory (raskest tid eller færrest feil), Kryssord og Sudoku (tid per vanskelighet)?
 5. Sudoku-fiksen (ugyldig brett) er ren feilretting. Kan den tas før resten, uten å vente på spillskallet?
+
+## Avklart av hovedøkt (2026-12-13)
+
+- Tallsudoku-bugfiks gjort: brett 3 rettet, «fullført» sjekkes mot reglene, gamle lagrede brett repareres ved «Fortsett». Test viser gyldig, løsbar fasit for alle brett og vanskelighetsgrader.
+- Tysk: alltid «ss», aldri «ß». Ingen ß-støtte i Kryssord.
+- Rekord inntil Peter sier noe annet: Memory = tid, Kryssord = tid, Sudoku = tid per vanskelighetsgrad, Tidspress = poeng som i dag.
+- Spec for Lyttejakt og Galgespill (+ kort om Hør tallet): `spec-nye-spill.md`. Læringsmåte-spørsmålene og valg av nye spill tar hovedøkt til Peter.
