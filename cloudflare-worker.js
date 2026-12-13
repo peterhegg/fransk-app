@@ -201,7 +201,7 @@ async function handleVoice(body, env, ctx, corsHeaders) {
     response = await callAnthropic(env, {
       model: LOCKED_MODEL,
       max_tokens: 400,
-      system: VOICE_SYSTEMS[language] || VOICE_SYSTEM,
+      system: Object.hasOwn(VOICE_SYSTEMS, language) ? VOICE_SYSTEMS[language] : VOICE_SYSTEM,
       messages,
     });
   } catch {
@@ -842,7 +842,7 @@ async function sendPush(sub, payload, env) {
 // Only real push services may be stored — otherwise the hourly cron would POST
 // to attacker-chosen hosts.
 const PUSH_HOSTS = [
-  /(^|\.)googleapis\.com$/,
+  /^fcm\.googleapis\.com$/,
   /(^|\.)push\.services\.mozilla\.com$/,
   /(^|\.)push\.apple\.com$/,
   /(^|\.)notify\.windows\.com$/,
@@ -1177,6 +1177,9 @@ async function handleRequest(request, env, ctx) {
       }
       body = JSON.parse(raw);
     } catch {
+      return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+    if (!body || typeof body !== "object") {
       return new Response(JSON.stringify({ error: "Invalid JSON" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 

@@ -93,6 +93,27 @@ describe("push subscribe", () => {
 });
 
 describe("malformed input", () => {
+  it("answers 400, not 500, for a JSON null body", async () => {
+    for (const path of ["/", "/voice"]) {
+      const res = await worker.fetch(post(path, null), makeEnv(), ctx);
+      expect(res.status).toBe(400);
+    }
+    expect(upstream).not.toHaveBeenCalled();
+  });
+  it("keeps the French tutor prompt when /voice gets a prototype key as language", async () => {
+    for (const language of ["constructor", "toString", "__proto__"]) {
+      upstream.mockClear();
+      await worker.fetch(post("/voice", { userMessage: "Bonjour", language }), makeEnv(), ctx);
+      expect(JSON.parse(upstream.mock.calls[0][1].body).system).toContain("française");
+    }
+  });
+  it("only stores push endpoints on the FCM host, not any googleapis.com host", async () => {
+    const keys = { p256dh: "p", auth: "a" };
+    const bad = await worker.fetch(post("/push/subscribe", { endpoint: "https://storage.googleapis.com/bucket/x", keys }), makeEnv(), ctx);
+    expect(bad.status).toBe(400);
+    const good = await worker.fetch(post("/push/subscribe", { endpoint: "https://fcm.googleapis.com/fcm/send/abc", keys }), makeEnv(), ctx);
+    expect(good.status).toBe(200);
+  });
   it("ignores null entries in history and messages", async () => {
     const res = await worker.fetch(post("/voice", { userMessage: "Hi", history: [null, { role: "user", content: "a" }] }), makeEnv(), ctx);
     expect(res.status).toBe(200);
