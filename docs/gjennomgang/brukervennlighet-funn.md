@@ -6,7 +6,7 @@ Mål-rekkefølgen var den eneste lista med pil opp/ned. Den har nå dra-håndtak
 
 | # | Hvor | Slik gjør Peter i dag | Bedre |
 |---|---|---|---|
-| 1 | `src/screens/WordsScreen.jsx` (ordliste), `src/components/WordDetailModal.jsx` | Flytte ord til annen kategori: åpne ett ord, velge kategori, lagre. Om igjen for hvert ord (26 ord ligger i «Andre ord»). | «Velg flere»: huk av ord, ett trykk «Flytt til …». |
+| 1 | `src/screens/WordsScreen.jsx` (ordliste), `src/components/WordDetailModal.jsx` | Flytte ord til annen kategori: åpne ett ord, velge kategori, lagre. Om igjen for hvert ord (26 ord ligger i «Andre ord»). | «Velg flere»: huk av ord, ett trykk «Flytt til …». Peter har sagt ja (beslutning 16). |
 | 2 | `src/screens/HomeScreen.jsx` (søketreff) | Lydknapp 30×30 px inne i en rad som selv åpner ordet. Lett å bomme. | 44×44 px. |
 | 3 | `src/screens/WordsScreen.jsx` (`CategoryManager`) | «Endre», «✕», «OK» er ca. 28 px høye, og slett ligger tett på endre. | Minst 44 px og mer luft mellom. |
 | 4 | `src/components/WordDetailModal.jsx` (kategorivalg) | Kategoribrikkene er ca. 26 px høye. Velg, så eget trykk på «Lagre kategori». | 44 px brikker; lagre ved valg. |
