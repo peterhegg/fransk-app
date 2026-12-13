@@ -54,6 +54,14 @@ describe("WordDetailModal edit", () => {
     expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ id: 1, fr: "le cheval" }));
   });
 
+  it("does not save an empty word", () => {
+    click("Rediger");
+    type("le chat", "   ");
+    click("Lagre");
+    expect(onSave).not.toHaveBeenCalled();
+    expect([...container.querySelectorAll("button")].find(b => b.textContent.trim() === "Lagre").disabled).toBe(true);
+  });
+
   it("saves other fields when the word itself is unchanged", () => {
     click("Rediger");
     type("katten", "pusen");

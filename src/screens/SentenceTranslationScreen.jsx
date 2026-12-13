@@ -178,7 +178,7 @@ export default function SentenceTranslationScreen({
       <Header onBack={onBack} />
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32, textAlign: "center" }}>
         <div style={{ fontSize: 14, color: "var(--text-subtle)", lineHeight: 1.8 }}>
-          {error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør Dagens øvelse – glose for å lære dine første ord."
+          {error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør «Dagens fem gloser» for å lære dine første ord."
             : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
             : "Kunne ikke hente setninger. Prøv igjen."}
         </div>

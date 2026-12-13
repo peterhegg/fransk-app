@@ -113,6 +113,8 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
   };
 
   const saveWord = () => {
+    // Same rule as "Legg til": the word itself is required.
+    if (!editFr.trim()) return;
     if (isDuplicateEdit(words, word, editFr)) { setEditError("Ordet finnes allerede."); return; }
     onSave(withPickedCat({ ...word, fr: editFr.trim(), no: editNo.trim(), phonetic: editPhonetic.trim(), frAccepted, noAccepted }));
   };
@@ -198,8 +200,8 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
                   style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontFamily: "var(--font-body)", fontSize: 14, minHeight: 44, cursor: "pointer" }}>
                   Avbryt
                 </button>
-                <button onClick={saveWord}
-                  style={{ flex: 2, background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14, minHeight: 44, cursor: "pointer" }}>
+                <button onClick={saveWord} disabled={!editFr.trim()}
+                  style={{ flex: 2, background: editFr.trim() ? "var(--cream)" : "var(--track)", border: "none", borderRadius: 12, color: editFr.trim() ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14, minHeight: 44, cursor: editFr.trim() ? "pointer" : "default" }}>
                   Lagre
                 </button>
               </div>
