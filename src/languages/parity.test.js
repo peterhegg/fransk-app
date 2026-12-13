@@ -160,10 +160,10 @@ describe("én felles kode for alle språk", () => {
     "App.jsx": 10, "exercises.jsx": 5,
     "components/DagensExerciseScreen.jsx": 2, "components/PronunciationCoach.jsx": 1,
     "components/StreakTaptModal.jsx": 1, "components/WordDetailModal.jsx": 1,
-    "screens/ByggSetningenScreen.jsx": 1, "screens/ChatScreen.jsx": 5, "screens/DagensRettelseScreen.jsx": 7,
+    "screens/ChatScreen.jsx": 5, "screens/DagensRettelseScreen.jsx": 7,
     "screens/FormExerciseScreen.jsx": 1, "screens/GrammatikkTeoriScreen.jsx": 22, "screens/InterviewScreen.jsx": 2,
     "screens/KryssordScreen.jsx": 1, "screens/LyttedetektivScreen.jsx": 1, "screens/MemoryMatchScreen.jsx": 1,
-    "screens/SaySentenceScreen.jsx": 5, "screens/SayWordScreen.jsx": 1, "screens/SentenceTranslationScreen.jsx": 1,
+    "screens/SaySentenceScreen.jsx": 5, "screens/SayWordScreen.jsx": 1,
     "screens/TidspressScreen.jsx": 3, "screens/TourKommentarScreen.jsx": 1, "screens/VoiceScreen.jsx": 1,
     "screens/WordsScreen.jsx": 2,
   };
