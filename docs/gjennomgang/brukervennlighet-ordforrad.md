@@ -7,9 +7,9 @@ Ikke testet: ekte telefon, ekte skjermtastatur, ekte berøringsgester, mikrofon.
 ## Ordbanken
 
 ### 1. Finne et ord (størst gevinst)
-- **I dag:** 24 seksjoner, lukket: ca. 3 skjermer. Tour de France er nr. 22 (ca. 2 skjermer ned). Alt åpent: ca. 22 000 px (ca. 36 skjermer). Ett bestemt ord krever at Peter husker kategorien, åpner den og blar.
-- **Bedre:** søkefelt øverst (norsk og fransk/tysk). Billig tillegg: senest brukte kategorier (TdF) øverst.
-- **Verdi:** høy. Søk er ny funksjon, **trenger Peters ja**. Ikke bygd.
+- **I dag:** 24 seksjoner, lukket: ca. 3 skjermer. Tour de France er nr. 22 (ca. 2 skjermer ned). Alt åpent: ca. 22 000 px (ca. 36 skjermer). I Ordbanken krever ett bestemt ord at Peter husker kategorien, åpner den og blar. Hjem har allerede søk (ord eller tema) som åpner ordkortet, men Ordbanken har det ikke.
+- **Bedre:** samme søkefelt øverst i Ordbanken. Billig tillegg: senest brukte kategorier (TdF) øverst.
+- **Verdi:** høy. Søk i Ordbanken er ny funksjon der, **trenger Peters ja**. Ikke bygd.
 
 ### 2. Flytte ord til annen kategori
 - **I dag:** Banken → Ordbanken → åpne kategori → bla → trykk ord → «Endre» → bla i arket → velg kategori → bla → «Lagre kategori». Ca. 7 trykk + 3 runder blaing per ord. 23 ord = ca. 160 trykk. Arket vokser til 1034 px, «Lagre kategori» ligger under skjermkanten.
@@ -66,4 +66,4 @@ Hovedskjermen i Ordbanken har ingen knapper under 44 px. «✕» ber om bekrefte
 1. Tilbake lukker bare arket (5).
 2. Treffflater (4).
 3. Kategori lagres ved trykk (2.1).
-4. Krever Peters ja: søk (1), «Velg flere» (2.2), Enter til neste felt (8), direkte sjekk (6).
+4. Krever Peters ja: søk i Ordbanken (1), «Velg flere» (2.2), Enter til neste felt (8), direkte sjekk (6).
