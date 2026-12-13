@@ -19,7 +19,10 @@ const [FIRST_EXAMPLE, SECOND_EXAMPLE] = VOCAB_LIST;
 const exampleLine = (v) => `✓ ${v.fr} = ${v.no}${v.phonetic ? ` (${v.phonetic})` : ""}`;
 
 function loadCustomCats() {
-  try { return JSON.parse(localStorage.getItem(CUSTOM_CATS_KEY) || "[]"); } catch { return []; }
+  try {
+    const cats = JSON.parse(localStorage.getItem(CUSTOM_CATS_KEY) || "[]");
+    return Array.isArray(cats) ? cats.filter(c => typeof c === "string") : [];
+  } catch { return []; }
 }
 
 function saveCustomCats(cats) {

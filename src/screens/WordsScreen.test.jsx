@@ -89,3 +89,19 @@ describe("WordsScreen import", () => {
     expect(current).toEqual(start);
   });
 });
+
+describe("WordsScreen stored custom categories", () => {
+  it("opens with a broken custom category list instead of crashing", () => {
+    act(() => root.unmount());
+    for (const bad of ["null", '{"a":1}', "[null, 5]"]) {
+      localStorage.setItem("fransk-custom-cats", bad);
+      root = createRoot(container);
+      act(() => { root.render(<Harness />); });
+      expect(container.textContent).toContain("Andre ord (2)");
+      act(() => root.unmount());
+    }
+    localStorage.removeItem("fransk-custom-cats");
+    root = createRoot(container);
+    act(() => { root.render(<Harness />); });
+  });
+});
