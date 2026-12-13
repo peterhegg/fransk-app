@@ -28,7 +28,7 @@ export const FR_GRAMMAR_LESSONS = [
       },
       {
         type: "tip",
-        body: "Uttalen er lurere enn den ser ut! «Parle», «parles» og «parlent» uttales likt (parlø). Bare skrivingen er forskjellig.",
+        body: "Uttalen er lurere enn den ser ut! «Parle», «parles» og «parlent» uttales likt (parl). Bare skrivingen er forskjellig.",
       },
       {
         type: "text",
@@ -37,7 +37,7 @@ export const FR_GRAMMAR_LESSONS = [
         items: [
           "Noe som skjer nå: «Je mange.» (Jeg spiser akkurat nå.)",
           "En vane eller noe man gjør regelmessig: «Je mange du pain chaque matin.» (Jeg spiser brød hver morgen.)",
-          "En allmen sannhet: «Paris est la capitale de la France.» (Paris er Frankrikes hovedstad.)",
+          "En allmenn sannhet: «Paris est la capitale de la France.» (Paris er Frankrikes hovedstad.)",
         ],
       },
       {
@@ -246,7 +246,7 @@ export const FR_GRAMMAR_LESSONS = [
       },
       {
         type: "note",
-        body: "Et triks: For -er-verb mister «tu»-formen sitt «s» i impératif. Ikke «tu parles», men «Parle !». Unntaket: «Parles-en!» (Snakk om det!) — da kommer -s tilbake foran en pronomen.",
+        body: "Et triks: For -er-verb mister «tu»-formen sitt «s» i impératif. Ikke «tu parles», men «Parle !». Unntaket: «Parles-en!» (Snakk om det!) — da kommer -s tilbake foran «en» og «y».",
       },
       {
         type: "tip",
@@ -328,7 +328,7 @@ export const FR_GRAMMAR_LESSONS = [
         heading: "Noen mønstre å lære",
         items: [
           "Ord som slutter på -tion, -sion, -ure er nesten alltid femininum: la nation, la question, la nature",
-          "Ord som slutter på -ment, -eur (ting) er nesten alltid maskulin: le mouvement, le moteur",
+          "Ord som slutter på -ment, -eur (maskiner og apparater) er nesten alltid maskulin: le mouvement, le moteur",
           "Ord som slutter på -eur (person) kan være begge: le professeur (lærer, hankjønn) — men la professeure finnes!",
           "Mange ord er uforutsigbare — lær kjønnet sammen med ordet, alltid.",
         ],
@@ -346,7 +346,7 @@ export const FR_GRAMMAR_LESSONS = [
     color: "#fcd34d",
     title: "Artikler",
     subtitle: "le, la, un, une, du, de la",
-    tutorIntro: "Artikler er de lille ordene foran substantiv. Fransk har tre typer — og én av dem finnes knapt i norsk. La oss gå gjennom dem én etter én.",
+    tutorIntro: "Artikler er de små ordene foran substantiv. Fransk har tre typer — og én av dem finnes knapt i norsk. La oss gå gjennom dem én etter én.",
     sections: [
       {
         type: "text",
@@ -381,7 +381,7 @@ export const FR_GRAMMAR_LESSONS = [
       },
       {
         type: "note",
-        body: "Etter nekting (ne...pas) forsvinner artikkelen og erstattes med «de»: «Je mange du pain» → «Je ne mange pas de pain.» (Jeg spiser ikke brød.)",
+        body: "Etter nekting (ne...pas) forsvinner den ubestemte og partitive artikkelen og erstattes med «de»: «Je mange du pain» → «Je ne mange pas de pain.» (Jeg spiser ikke brød.)",
       },
     ],
   },
@@ -428,7 +428,7 @@ export const FR_GRAMMAR_LESSONS = [
       },
       {
         type: "tip",
-        body: "Lydlig tip: Feminumsendingen -e gjør at den foregående konsonanten uttales. «grand» (grå) vs. «grande» (grand) — den siste d-en hørres.",
+        body: "Lydlig tips: Femininumsendingen -e gjør at den foregående konsonanten uttales. «grand» (grå) vs. «grande» (gråd) — den siste d-en høres.",
       },
     ],
   },
@@ -478,7 +478,7 @@ export const FR_GRAMMAR_LESSONS = [
       },
       {
         type: "warning",
-        heading: "Tre triks med avoir",
+        heading: "Noen triks med avoir",
         body: "Avoir brukes i noen uttrykk der norsk bruker «å være»:",
         items: [
           "J'ai faim. = Jeg er sulten. (ha sult)",
