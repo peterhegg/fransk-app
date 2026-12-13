@@ -3,10 +3,10 @@ import BottomNav from "../components/BottomNav.jsx";
 import { checkQuizAnswer, logDailyAnswer, logGrammarSession } from "../utils.jsx";
 import { formLabels, langCode } from "../content.js";
 import {
-  ExerciseFrame, EmptyState, AnswerInput, FeedbackBox, AnswerLine, SpeakableWord, PrimaryButton, useRetryOnce,
+  ExerciseFrame, EmptyState, AnswerInput, FeedbackBox, AnswerLine, SpeakableWord, PrimaryButton, ActionBar, useRetryOnce,
   instruction, FEEDBACK_TEXT, BUTTON_TEXT,
 } from "../components/frame/index.js";
-import NextButton from "./NextButton.jsx";
+import { useFocusPrimary } from "./useFocusPrimary.js";
 import { personLabel } from "./verbPerson.js";
 
 // French defaults; the active language may override (e.g. German tenses + komp/sup).
@@ -104,6 +104,8 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
     }
   }, [isComplete, sessionDone]);
 
+  useFocusPrimary(retry.stage === "done" && !!activeCell, attempt);
+
   const handleCellTap = (type, idx, form) => {
     if (mode === "learn") {
       speak?.(form, 0.85);
@@ -181,7 +183,6 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
   const answerField = (value, onChange, onSubmit, key) => (
     <>
       <AnswerInput key={key} value={value} onChange={onChange} onSubmit={onSubmit} placeholder="Skriv bøyningsformen…" label={prompt} lang={langCode} />
-      <PrimaryButton onClick={onSubmit} disabled={!value.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
     </>
   );
 
@@ -207,7 +208,6 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
               </AnswerLine>
             )}
           </FeedbackBox>
-          <NextButton onClick={handleNext}>{BUTTON_TEXT.next}</NextButton>
         </>
       )}
       {retry.stage !== "done" && (
@@ -219,14 +219,18 @@ export default function BoyningsTabellScreen({ words, grammarWords = [], onBack,
     </div>
   );
 
+  const primary = retry.stage === "answer" ? { label: BUTTON_TEXT.check, onClick: handleSubmit, disabled: !input.trim() }
+    : retry.stage === "retry" ? { label: BUTTON_TEXT.check, onClick: submitSecond, disabled: !secondInput.trim() }
+    : { label: BUTTON_TEXT.next, onClick: handleNext };
+
   return (
     <ExerciseFrame
       title="Bøyningstabellen" icon="◑" onBack={onBack}
       progress={testing && totalCells > 0 ? { done: correctCount, total: totalCells } : null}
       answered={testing ? Object.keys(results).length : 0} confirmExit={!isComplete}
       instruction={testing && !isComplete ? instruction("fillTable") : null}
-      bottomNav={answerPanel || bottomNav}>
-      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "var(--ex-gap)" }}>
+      bottomNav={answerPanel ? <>{answerPanel}<ActionBar primary={primary} /></> : bottomNav}>
+      <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "var(--ex-gap)", paddingBottom: answerPanel ? 0 : 66 }}>
         {/* Word navigation */}
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
           <button onClick={() => setSelectedIdx(i => Math.max(0, i - 1))} disabled={selectedIdx === 0}

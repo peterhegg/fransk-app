@@ -2,15 +2,14 @@ import { useState } from "react";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import { touchStreak, shuffle, checkQuizAnswer, updateWordPoints, logWordAnswer, logDailyAnswer, loadAnswerCount, saveWords, loadUserProfile } from "../utils.jsx";
 import { langCode, formLabels } from "../content.js";
-import BottomNav from "../components/BottomNav.jsx";
 import { AutoPlayToggle } from "../components/AudioControls.jsx";
 import AiFeedback from "../components/AiFeedback.jsx";
 import {
   ExerciseFrame, Instruction, PromptCard, PromptText, Phonetic, EmptyState, AnswerInput,
-  FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, PrimaryButton, useRetryOnce,
+  FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, useRetryOnce,
   instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
-import NextButton from "./NextButton.jsx";
+import { useFocusPrimary } from "./useFocusPrimary.js";
 import { ARTICLE_SETS, extractArticle, hideArticleSound, hideGenderHint } from "./articleCards.js";
 import { personLabel } from "./verbPerson.js";
 
@@ -97,6 +96,7 @@ export function ArticleExerciseScreen({ words, grammarWords = [], onBack, speak,
   const result = checked ? (chosen === card.answer ? "correct" : "wrong") : "";
 
   useAutoSpeak(speak, card?.noun, autoPlay && !checked);
+  useFocusPrimary(checked && !done, attempt);
 
   const submit = (pick) => {
     if (checked || !card) return;
@@ -130,7 +130,7 @@ export function ArticleExerciseScreen({ words, grammarWords = [], onBack, speak,
       progress={card ? { done: answered, total } : null}
       answered={answered + missed} confirmExit={!finished}
       instruction={finished ? null : instruction("chooseArticle")}
-      bottomNav={<BottomNav screen={screen} showWords={showWords} onNav={onNav} />}>
+      primary={finished ? undefined : checked ? { label: queue.length <= 1 && result === "correct" ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next } : null}>
       {done && <ResultScreen stats={resultStats(total, missed)} primary={{ label: BUTTON_TEXT.finish, onClick: onBack }} />}
       {!card && <EmptyState icon="⬡" message="Ingen ord med artikkelformer ennå. Lær substantiver i Dagens øvelse." />}
       {!finished && (
@@ -149,15 +149,12 @@ export function ArticleExerciseScreen({ words, grammarWords = [], onBack, speak,
               ))}
             </div>
           ) : (
-            <>
-              <FeedbackBox kind={result} effectKey={attempt}>
-                {result === "wrong" && <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{chosen}</AnswerLine>}
-                <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
-                  <SpeakableWord text={card.full} speak={speak} />
-                </AnswerLine>
-              </FeedbackBox>
-              <NextButton onClick={next}>{queue.length <= 1 && result === "correct" ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next}</NextButton>
-            </>
+            <FeedbackBox kind={result} effectKey={attempt}>
+              {result === "wrong" && <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{chosen}</AnswerLine>}
+              <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong>
+                <SpeakableWord text={card.full} speak={speak} />
+              </AnswerLine>
+            </FeedbackBox>
           )}
         </>
       )}
@@ -179,6 +176,7 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
   const answering = retry.stage === "answer";
 
   useAutoSpeak(speak, card?.word?.fr, autoPlay && answering);
+  useFocusPrimary(retry.stage === "done" && !done, attempt);
 
   const check = (value) => checkQuizAnswer(value, { fr: card.form, no: card.form }, true, { strictParticles: true });
 
@@ -234,13 +232,17 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
   const effectKey = `${attempt}|${retry.stage}`;
   const placeholder = `Skriv ${tense.toLowerCase() || "bøyingsform"}…`;
 
+  const primary = retry.stage === "answer" ? { label: BUTTON_TEXT.check, onClick: submit, disabled: !input.trim() }
+    : retry.stage === "retry" ? { label: BUTTON_TEXT.check, onClick: submitSecond, disabled: !secondInput.trim() }
+    : { label: queue.length <= 1 && result !== "wrong" ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next };
+
   return (
     <ExerciseFrame
+      primary={finished ? undefined : primary}
       title="Bøyingstest" icon="⬡" onBack={onBack}
       right={<AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />}
       progress={card ? { done: answered, total } : null}
-      answered={answered + missed} confirmExit={!finished}
-      bottomNav={<BottomNav screen={screen} showWords={showWords} onNav={onNav} />}>
+      answered={answered + missed} confirmExit={!finished}>
       {done && <ResultScreen stats={resultStats(total, missed)} primary={{ label: BUTTON_TEXT.finish, onClick: onBack }} />}
       {!card && <EmptyState icon="⬡" message="Ingen verb med bøyingsformer ennå. Lær verb i Dagens øvelse." />}
       {!finished && (
@@ -263,7 +265,6 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
           {answering && (
             <>
               <AnswerInput key={attempt} value={input} onChange={setInput} onSubmit={submit} placeholder={placeholder} lang={langCode} />
-              <PrimaryButton onClick={submit} disabled={!input.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
             </>
           )}
           {retry.stage === "retry" && (
@@ -272,7 +273,6 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
                 <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={langCode}>{input}</AnswerLine>
               </FeedbackBox>
               <AnswerInput value={secondInput} onChange={setSecondInput} onSubmit={submitSecond} placeholder={placeholder} lang={langCode} />
-              <PrimaryButton onClick={submitSecond} disabled={!secondInput.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
             </>
           )}
           {retry.stage === "done" && (
@@ -298,7 +298,6 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
                   }}
                 />
               )}
-              <NextButton onClick={next}>{queue.length <= 1 && result !== "wrong" ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next}</NextButton>
             </>
           )}
         </>

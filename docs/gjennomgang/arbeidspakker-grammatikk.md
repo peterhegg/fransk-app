@@ -131,4 +131,9 @@ Sett i nettleser (375×812): fransk mørkt og lyst (Bøyingstest, Rettelse, Tabe
 ## Runde 2 (tysk i nettleser)
 - Sett i tysk lyst tema: Bøyingstest, Artikkeltest med resultatskjerm, Bøyningstabell, Dagens rettelse, Grammatikkbanken, Generert flervalg.
 - Generert flervalg: feil spørsmål kommer tilbake på slutten (lagt inn av grunnmur, nå med egen test).
-- Funn, gjenstår (G4): Generert flervalg bruker ikke felles ramme. I lyst tema er den avslåtte «Bekreft svar»-knappen nesten usynlig og oppgaveteksten liten (10 px).
+- Generert flervalg bruker nå felles ramme (kun utseende; «Bekreft svar» → «Sjekk svar»).
+
+## Runde 3 (fast knapp nederst)
+- Alle mine øvelser har «Sjekk svar»/«Neste» fast nederst. Bunnmenyen er skjult i Artikkeltest, Bøyingstest og Dagens rettelse, som i de andre øvelsene.
+- Til grunnmur: den faste knapperaden havner bak `BottomNav` på skjermer som ikke står i `EXERCISE_SCREENS` i `BottomNav.jsx`.
+- Gjenstår (G4): nivåinstruksen til AI i Generert flervalg er fransk også for tysk; like svaralternativer filtreres ikke.

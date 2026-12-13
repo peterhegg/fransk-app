@@ -6,15 +6,14 @@ import {
   shuffle} from "../utils.jsx";
 import { PROXY_URL } from "../constants.js";
 import { langCode, langNameNo } from "../content.js";
-import BottomNav from "../components/BottomNav.jsx";
 import { AutoPlayToggle, SpeakButton } from "../components/AudioControls.jsx";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import { tutorName } from "../hooks/useTutorPrefs.js";
 import {
   ExerciseFrame, Instruction, PromptCard, PromptText, Phonetic, EmptyState, AnswerInput, FeedbackBox, AnswerLine,
-  ResultScreen, SpeakableWord, PrimaryButton, GhostButton, useRetryOnce, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
+  ResultScreen, SpeakableWord, GhostButton, useRetryOnce, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
-import NextButton from "./NextButton.jsx";
+import { useFocusPrimary } from "./useFocusPrimary.js";
 
 const ICON = "✦";
 
@@ -59,6 +58,8 @@ export default function DagensRettelseScreen({
   useAutoSpeak(speak, card?.fr, autoPlay && !card?.reverse);
 
   useAutoSpeak(speak, card?.fr, retry.stage === "done" && autoPlay && !!card?.reverse && retry.result !== "wrong", 300);
+
+  useFocusPrimary(retry.stage === "done" && !done, attempt);
 
   const requestHint = () => {
     if (!card || !PROXY_URL || aiHintLoading || aiHint) return;
@@ -127,14 +128,18 @@ export default function DagensRettelseScreen({
   const answerLang = isReverse ? langCode : "no";
   const placeholder = isReverse ? `Skriv på ${langNameNo}…` : "Skriv på norsk…";
 
+  const primary = retry.stage === "answer" ? { label: BUTTON_TEXT.check, onClick: submit, disabled: !input.trim() }
+    : retry.stage === "retry" ? { label: BUTTON_TEXT.check, onClick: submitSecond, disabled: !secondInput.trim() }
+    : { label: queue.length <= 1 && result !== "wrong" ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next };
+
   return (
     <ExerciseFrame
+      primary={finished ? undefined : primary}
       title="Dagens rettelse" icon={ICON} onBack={onBack}
       right={<AutoPlayToggle autoPlay={autoPlay} onToggle={onToggleAutoPlay} />}
       progress={card ? { done: answered, total } : null}
       answered={stats.correct + stats.wrong} confirmExit={!finished}
-      instruction={finished ? null : instruction(isReverse ? "translateToTarget" : "translateToNorwegian")}
-      bottomNav={<BottomNav screen={screen} showWords={showWords} onNav={onNav} />}>
+      instruction={finished ? null : instruction(isReverse ? "translateToTarget" : "translateToNorwegian")}>
       {done && (
         <ResultScreen
           stats={[
@@ -163,7 +168,6 @@ export default function DagensRettelseScreen({
           {retry.stage === "answer" && (
             <>
               <AnswerInput key={attempt} value={input} onChange={setInput} onSubmit={submit} placeholder={placeholder} lang={answerLang} />
-              <PrimaryButton onClick={submit} disabled={!input.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
             </>
           )}
           {retry.stage === "retry" && (
@@ -172,7 +176,6 @@ export default function DagensRettelseScreen({
                 <AnswerLine label={FEEDBACK_TEXT.yourAnswer} lang={answerLang}>{input}</AnswerLine>
               </FeedbackBox>
               <AnswerInput value={secondInput} onChange={setSecondInput} onSubmit={submitSecond} placeholder={placeholder} lang={answerLang} />
-              <PrimaryButton onClick={submitSecond} disabled={!secondInput.trim()}>{BUTTON_TEXT.check}</PrimaryButton>
             </>
           )}
           {retry.stage === "done" && (
@@ -201,7 +204,6 @@ export default function DagensRettelseScreen({
                   )}
                 </div>
               )}
-              <NextButton onClick={next}>{queue.length <= 1 && result !== "wrong" ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next}</NextButton>
             </>
           )}
         </>

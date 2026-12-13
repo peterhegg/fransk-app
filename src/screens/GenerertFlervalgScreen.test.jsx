@@ -29,11 +29,11 @@ describe("GenerertFlervalgScreen", () => {
     await act(async () => {
       root.render(<GenerertFlervalgScreen words={words} grammarWords={[]} isOnline onBack={() => {}} speak={() => {}} onNav={() => {}} />);
     });
-    const answer = (option) => { click(option); click("Bekreft svar"); };
+    const answer = (option) => { click(option); click("Sjekk svar"); };
     answer("galt a1");
-    click("Neste →");
+    click("Neste");
     answer("riktig 2");
-    click("Neste →");
+    click("Neste");
     expect(container.textContent).toContain("spørsmål 1");
     answer("galt a1");
     click("Se resultat");

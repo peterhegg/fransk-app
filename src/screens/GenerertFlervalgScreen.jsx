@@ -3,8 +3,13 @@ import { SpeakButton } from "../components/AudioControls.jsx";
 import { useState, useRef, useEffect } from "react";
 import { shuffle, logDailyAnswer, loadUserProfile } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
+import { langCode } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
-import { revealOnMount } from "../reveal.js";
+import {
+  ExerciseFrame, PromptCard, PromptText, EmptyState, ChoiceGrid, FeedbackBox, FeedbackIcon, AnswerLine, ResultScreen,
+  SpeakableWord, GhostButton, instruction, BUTTON_TEXT, RESULT_TEXT, ROUND_TEXT, FEEDBACK_TEXT,
+} from "../components/frame/index.js";
+import { useFocusPrimary } from "./useFocusPrimary.js";
 import { useRoundProgress, requeueAtEnd, requeuesWrong, MAX_RETURNS } from "../components/frame/roundQueue.js";
 
 function levelInstructions(level) {
@@ -65,7 +70,6 @@ const questionKey = (q) => `${q.direction}|${q.prompt}`;
 export default function GenerertFlervalgScreen({
   words, grammarWords, isOnline, onBack, speak, speaking, screen, showWords, onNav,
 }) {
-  const lang = getActiveLang();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [questions, setQuestions] = useState([]);
@@ -73,7 +77,6 @@ export default function GenerertFlervalgScreen({
   const [selected, setSelected] = useState("");
   const [checked, setChecked] = useState(false);
   const [stats, setStats] = useState({ correct: 0, wrong: 0 });
-  const [history, setHistory] = useState([]);
   const [done, setDone] = useState(false);
   const abortRef = useRef(null);
 
@@ -138,14 +141,14 @@ export default function GenerertFlervalgScreen({
   const wrongNow = checked && !!current && selected !== current.correct;
   const comesBack = REQUEUE && wrongNow && (current._returns || 0) < MAX_RETURNS;
   const isLast = idx >= questions.length - 1 && !comesBack;
-  const position = Math.min(round.done + (checked ? 0 : 1), total);
+
+  useFocusPrimary(checked && !done, idx);
 
   const submit = () => {
-    if (!selected || !current) return;
+    if (!selected || !current || checked) return;
     const passed = selected === current.correct;
     setChecked(true);
     setStats(s => ({ correct: s.correct + (passed ? 1 : 0), wrong: s.wrong + (passed ? 0 : 1) }));
-    setHistory(h => [...h, passed ? "correct" : "wrong"]);
     logDailyAnswer("grammar");
   };
 
@@ -158,167 +161,87 @@ export default function GenerertFlervalgScreen({
     setSelected(""); setChecked(false);
   };
 
-  const navBar = (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 16px", borderBottom: "1px solid var(--border)", background: "var(--surface)", boxShadow: "var(--shadow-sm)" }}>
-      <button onClick={onBack} style={{ background: "none", border: "none", color: "var(--cream-deep)", fontSize: 14, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-      <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16, color: "var(--text)" }}>
-        <FlervalgIcon /> Generert flervalg
-      </div>
-      <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1 }}>{loading || !total ? "" : `${position}/${total}`}</div>
-    </div>
-  );
+  const frameProps = {
+    title: "Generert flervalg",
+    icon: <FlervalgIcon />,
+    onBack,
+    bottomNav: <BottomNav screen={screen} showWords={showWords} onNav={onNav} />,
+  };
 
   if (loading) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      {navBar}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32, textAlign: "center" }}>
-        <FlervalgIcon size={32} opacity={0.35} />
-        <div style={{ fontSize: 15, color: "var(--text-subtle)" }}>Genererer flervalgsoppgaver…</div>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+    <ExerciseFrame {...frameProps} primary={null}>
+      <EmptyState icon={<FlervalgIcon size={32} opacity={0.35} />} message="Genererer flervalgsoppgaver…" />
+    </ExerciseFrame>
   );
 
   if (error) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      {navBar}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, padding: 32, textAlign: "center" }}>
-        <div style={{ fontSize: 14, color: "var(--text-subtle)", lineHeight: 1.8 }}>
-          {error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør Dagens øvelse – glose for å lære dine første ord."
-            : error === "too-few" ? `Du trenger minst ${MIN_WORDS} ord i ordbanken for denne øvelsen. Gjør noen Dagens øvelser først.`
-            : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
-            : error === "parse" ? "Claude klarte ikke å generere oppgaver denne gangen. Prøv igjen — det hjelper av og til å prøve på nytt."
-            : "Nettverksfeil. Sjekk forbindelsen og prøv igjen."}
-        </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          {(error === "parse" || error === "network") && (
-            <button onClick={() => { setError(""); setLoading(true); fetchQuestions(); }}
-              style={{ background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontSize: 13, padding: "10px 20px", cursor: "pointer", fontFamily: "var(--font-body)" }}>Prøv igjen</button>
-          )}
-          <button onClick={onBack} style={{ background: "rgba(230,211,168,0.1)", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 12, color: "var(--cream)", fontSize: 13, cursor: "pointer", fontFamily: "var(--font-body)", minHeight: 44, padding: "0 8px" }}>← Tilbake</button>
-        </div>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+    <ExerciseFrame {...frameProps}
+      primary={error === "parse" || error === "network" ? { label: BUTTON_TEXT.tryAgain, onClick: () => { setError(""); setLoading(true); fetchQuestions(); } } : undefined}>
+      <EmptyState message={error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør Dagens øvelse – glose for å lære dine første ord."
+        : error === "too-few" ? `Du trenger minst ${MIN_WORDS} ord i ordbanken for denne øvelsen. Gjør noen Dagens øvelser først.`
+        : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
+        : error === "parse" ? "Claude klarte ikke å generere oppgaver denne gangen. Prøv igjen — det hjelper av og til å prøve på nytt."
+        : "Nettverksfeil. Sjekk forbindelsen og prøv igjen."} />
+      <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>
+    </ExerciseFrame>
   );
 
   if (done) return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      {navBar}
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, textAlign: "center", gap: 20 }}>
-        <div style={{ fontSize: 48 }}>🎯</div>
-        <div style={{ fontSize: 22, fontWeight: 600, color: "var(--text)" }}>Runden er ferdig!</div>
-        <div style={{ display: "flex", gap: 16 }}>
-          <div style={{ background: "rgba(0,184,148,0.10)", border: "1px solid rgba(0,184,148,0.35)", borderRadius: 16, padding: "18px 24px", textAlign: "center", minWidth: 90 }}>
-            <div style={{ fontSize: 26, fontWeight: 700, color: "var(--color-success)" }}>{stats.correct}</div>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1, marginTop: 4 }}>Riktige</div>
-          </div>
-          <div style={{ background: "rgba(225,112,85,0.08)", border: "1px solid rgba(225,112,85,0.3)", borderRadius: 16, padding: "18px 24px", textAlign: "center", minWidth: 90 }}>
-            <div style={{ fontSize: 26, fontWeight: 700, color: "var(--color-error)" }}>{stats.wrong}</div>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", letterSpacing: 1, marginTop: 4 }}>Feil</div>
-          </div>
-        </div>
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-          {history.map((h, i) => (
-            <div key={i} style={{ width: 10, height: 10, borderRadius: "50%", background: h === "correct" ? "var(--color-success)" : "var(--color-error)" }} />
-          ))}
-        </div>
-        <button onClick={onBack} className="btn-shine"
-          style={{ background: selected ? "var(--cream)" : "rgba(230,211,168,0.08)", border: "none", borderRadius: 14, color: selected ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 40px", cursor: "pointer", marginTop: 8 }}>
-          Tilbake til hjem
-        </button>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
+    <ExerciseFrame {...frameProps} confirmExit={false} progress={{ done: total, total }}>
+      <ResultScreen
+        stats={[{ label: RESULT_TEXT.correct, value: stats.correct, tone: "success" }, { label: RESULT_TEXT.wrong, value: stats.wrong, tone: "error" }]}
+        primary={{ label: BUTTON_TEXT.finish, onClick: onBack }} />
+    </ExerciseFrame>
+  );
+
+  const passed = checked && selected === current.correct;
+  const toNorwegian = current.direction === "fr-no";
+  const targetText = toNorwegian ? current.prompt : current.correct;
+  const answerLang = toNorwegian ? "no" : langCode;
+  const sound = (
+    <div style={{ display: "flex", gap: 12, justifyContent: "center", alignItems: "center" }}>
+      <SpeakButton onClick={() => speak(targetText)} />
+      <SpeakButton onClick={() => speak(targetText, 0.4)} slow />
     </div>
   );
 
-  const passed = checked && selected === current?.correct;
-
   return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 0 }}>
-      {navBar}
-      <div style={{ height: 3, background: "var(--border)" }}>
-        <div style={{ height: "100%", background: "var(--cream)", width: `${(position / total) * 100}%`, transition: "width 0.3s" }} />
-      </div>
+    <ExerciseFrame {...frameProps} progress={{ done: round.done, total }} answered={stats.correct + stats.wrong}
+      instruction={instruction(toNorwegian ? "translateToNorwegian" : "translateToTarget")}
+      primary={checked ? { label: isLast ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next } : { label: BUTTON_TEXT.check, onClick: submit, disabled: !selected }}>
+      {round.repeating && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)" }}>{ROUND_TEXT.repeatWrong}</div>}
+      <PromptCard>
+        {toNorwegian ? (
+          <>
+            <SpeakableWord text={current.prompt} speak={speak}><PromptText>{current.prompt}</PromptText></SpeakableWord>
+            {sound}
+          </>
+        ) : <PromptText>{current.prompt}</PromptText>}
+      </PromptCard>
 
-      <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "24px 16px", gap: 20 }}>
-        <div style={{ fontSize: 10, color: "var(--text-muted)", letterSpacing: 2 }}>
-          {current?.direction === "fr-no" ? "Oversett til norsk" : `Oversett til ${lang.label.toLowerCase()}`}
-        </div>
-
-        <div style={{ background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 16, padding: "28px 32px", textAlign: "center", width: "100%", maxWidth: 360, boxShadow: "var(--shadow-md)" }}>
-          <div style={{ fontSize: 22, color: "var(--text)", fontFamily: "var(--font-display)", lineHeight: 1.45, fontStyle: current?.direction === "fr-no" ? "italic" : "normal" }}>{current?.prompt}</div>
-        </div>
-
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, width: "100%", maxWidth: 360 }}>
-          {current?.options.map((opt, i) => {
-            let bg = "var(--surface)", border = "1px solid var(--border)", color = "var(--text)";
-            if (checked) {
-              if (opt === current.correct) { bg = "rgba(0,184,148,0.12)"; border = "2px solid var(--color-success)"; color = "var(--color-success)"; }
-              else if (opt === selected) { bg = "rgba(225,112,85,0.10)"; border = "2px solid var(--color-error)"; color = "var(--color-error)"; }
-            } else if (selected === opt) {
-              bg = "rgba(230,211,168,0.1)"; border = "1.5px solid var(--cream)";
-            }
-            const isFr = current?.direction !== "fr-no";
-            return (
-              <button key={i} onClick={() => !checked && setSelected(opt)}
-                style={{ background: bg, border, borderRadius: 14, padding: "14px 10px", cursor: checked ? "default" : "pointer", color, fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.35, textAlign: "center", fontStyle: isFr ? "italic" : "normal", transition: "all 0.15s ease" }}>
-                {opt}
-              </button>
-            );
-          })}
-        </div>
-
-        {!checked ? (
-          <button onClick={submit} disabled={!selected} className={selected ? "btn-shine" : ""}
-            style={{ background: selected ? "var(--cream)" : "rgba(230,211,168,0.08)", border: "none", borderRadius: 14, color: selected ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px", cursor: selected ? "pointer" : "default", width: "100%", maxWidth: 360 }}>
-            Bekreft svar
-          </button>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", maxWidth: 360, alignItems: "center" }}>
-            <div style={{
-              background: passed ? "rgba(0,184,148,0.10)" : "rgba(225,112,85,0.08)",
-              border: `1px solid ${passed ? "rgba(0,184,148,0.35)" : "rgba(225,112,85,0.3)"}`,
-              borderRadius: 12, padding: "14px 18px", width: "100%", textAlign: "center",
-            }}>
-              <div style={{ fontSize: 15, color: passed ? "var(--color-success)" : "var(--color-error)", fontWeight: "bold", marginBottom: passed ? 0 : 6 }}>
-                {passed ? "✓ Riktig!" : "Feil svar"}
-              </div>
-              {!passed && (
-                <div style={{ fontSize: 13, color: "var(--text-subtle)", marginBottom: 6 }}>
-                  Riktig: <strong style={{ color: "var(--text)", fontStyle: current.direction === "fr-no" ? "normal" : "italic" }}>{current.correct}</strong>
-                </div>
-              )}
-              {(() => {
-                const frText = current.direction === "fr-no" ? current.prompt : current.correct;
-                return (
-                  <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: passed ? 8 : 0, marginBottom: current.tip ? 8 : 0 }}>
-                    <button onClick={() => speak(frText)} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 18, cursor: "pointer" }}>🔊</button>
-                    <button onClick={() => speak(frText, 0.4)} style={{ background: "none", border: "none", color: "var(--text-subtle)", fontSize: 18, cursor: "pointer" }}>🐢</button>
-                  </div>
-                );
-              })()}
-              {current.tip && (
-                <div style={{ marginTop: 4, paddingTop: 8, borderTop: "1px solid var(--border)", textAlign: "left" }}>
-                  <div style={{ fontSize: 10, color: "var(--cream-deep)", letterSpacing: 2, marginBottom: 5 }}>Huskeregel</div>
-                  <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.65 }}>{current.tip}</div>
-                </div>
-              )}
-            </div>
-            <button ref={revealOnMount} onClick={next} className="btn-shine"
-              style={{ background: selected ? "var(--cream)" : "rgba(230,211,168,0.08)", border: "none", borderRadius: 14, color: selected ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 15, padding: "14px 40px", cursor: "pointer" }}>
-              {isLast ? "Se resultat" : "Neste →"}
-            </button>
+      {!checked ? (
+        <ChoiceGrid options={current.options} selected={selected} onSelect={setSelected} lang={answerLang} />
+      ) : (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, width: "100%" }}>
+            {current.options.map((opt, i) => {
+              const mark = opt === current.correct ? "correct" : opt === selected ? "wrong" : null;
+              return (
+                <button key={i} lang={answerLang} className="ex-option" data-mark={mark || undefined} disabled
+                  style={{ cursor: "default", color: "var(--text)", ...(mark && { background: `var(--fb-${mark}-bg)`, borderColor: `var(--fb-${mark}-border)`, fontWeight: 600 }) }}>
+                  {mark && <span style={{ color: `var(--fb-${mark})`, marginRight: 6, display: "inline-flex", verticalAlign: "middle" }}><FeedbackIcon kind={mark} /></span>}
+                  {opt}
+                </button>
+              );
+            })}
           </div>
-        )}
-
-        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
-          {history.map((h, i) => (
-            <div key={i} style={{ width: 8, height: 8, borderRadius: "50%", background: h === "correct" ? "var(--color-success)" : "var(--color-error)" }} />
-          ))}
-        </div>
-      </div>
-      <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
-    </div>
+          <FeedbackBox kind={passed ? "correct" : "wrong"} effectKey={idx}>
+            {!passed && <AnswerLine label={FEEDBACK_TEXT.correctAnswer} strong lang={answerLang}>{current.correct}</AnswerLine>}
+            {!toNorwegian && sound}
+            {current.tip && <div style={{ fontSize: "var(--ex-small-size)" }}><strong>Huskeregel:</strong> {current.tip}</div>}
+          </FeedbackBox>
+        </>
+      )}
+    </ExerciseFrame>
   );
 }
