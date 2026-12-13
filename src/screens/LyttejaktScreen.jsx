@@ -196,14 +196,15 @@ export default function LyttejaktScreen({ words, onBack, speak: appSpeak, speaki
   const g = useGameRecord("lyttejakt", { modes: MODES });
   const [stats, setStats] = useState(null);
   const pool = useMemo(() => lyttejaktPool(words, lang), [words, lang]);
+  const playable = useMemo(() => buildQuestions(pool, "words10"), [pool]);
 
   const bottomNav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
   const shell = { title: TEXT.title, icon: "🎧", onBack, bottomNav };
 
-  if (pool.length < LYTTEJAKT_MIN_WORDS) {
+  if (pool.length < LYTTEJAKT_MIN_WORDS || !playable.enough) {
     return (
       <GameShell {...shell} key="empty" confirmExit={false}>
-        <NotEnoughWords icon="🎧" have={pool.length} need={LYTTEJAKT_MIN_WORDS} onBack={onBack} />
+        <NotEnoughWords icon="🎧" have={Math.min(pool.length, playable.available ?? pool.length)} need={LYTTEJAKT_MIN_WORDS} onBack={onBack} />
       </GameShell>
     );
   }

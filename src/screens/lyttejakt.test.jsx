@@ -72,6 +72,14 @@ describe("Lyttejakt: start", () => {
     expect(onBack).toHaveBeenCalled();
   });
 
+  it("7 words with one shared meaning show the message instead of crashing", () => {
+    const same = ["le chat", "la chatte", "le matou", "le minou", "le félin", "le greffier", "le mistigri"]
+      .map((fr, i) => ({ id: i + 1, fr, no: "katten", points: 0 }));
+    render(screen(same));
+    expect(container.textContent).toContain("Du trenger minst 6 ord for å spille.");
+    expect(button("Start")).toBeUndefined();
+  });
+
   it("an empty bank says so", () => {
     render(screen([]));
     expect(container.textContent).toContain("Du har ingen ord her ennå.");
