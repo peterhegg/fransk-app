@@ -141,6 +141,12 @@ export function isSolved(board) {
   return board.length === 81 && board.every(v => v >= 1 && v <= 9) && computeConflicts(board).size === 0;
 }
 
+// A stored game is only resumed when it has a full board and clue list.
+export function isValidSave(save) {
+  const full = (cells) => Array.isArray(cells) && cells.length === 81 && cells.every(v => Number.isInteger(v) && v >= 0 && v <= 9);
+  return !!save && typeof save === "object" && full(save.clues) && full(save.board);
+}
+
 // Saves made before puzzle 3's solution was corrected can hold "lett" givens
 // copied from the wrong solution. Replace such givens with the correct value.
 export function repairSave(save) {

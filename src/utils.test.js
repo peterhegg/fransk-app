@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import {
   dateStr, todayStr, touchStreak, loadStreak, checkQuizAnswer,
-  applyAnswerToWord, selectExerciseWords, loadWords, saveUserProfile, DEFAULT_PROFILE,
+  applyAnswerToWord, selectExerciseWords, loadWords, saveWords, saveUserProfile, DEFAULT_PROFILE,
 } from "./utils.jsx";
 import { parseBackup } from "./backup.js";
 import { WORDS_KEY } from "./constants.js";
@@ -156,5 +156,18 @@ describe("checkQuizAnswer strictParticles", () => {
   });
   it("only applies to target-language answers", () => {
     expect(checkQuizAnswer("katten", { fr: "le chat", no: "katten" }, false, strict)).toBe("correct");
+  });
+});
+
+describe("loadWords on a new device", () => {
+  it("keeps words saved after the first empty load (no old migrations on new data)", () => {
+    expect(loadWords()).toEqual([]);
+    saveWords([
+      { id: 1, fr: "Je suis fatigué ce soir", no: "jeg er trøtt i kveld", points: 30 },
+      { id: 2, fr: "vélo", no: "sykkel", points: 10, cat: "Mine ord" },
+    ]);
+    const after = loadWords();
+    expect(after.map(w => w.fr)).toEqual(["Je suis fatigué ce soir", "vélo"]);
+    expect(after[1].cat).toBe("Mine ord");
   });
 });

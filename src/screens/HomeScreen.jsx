@@ -7,6 +7,8 @@ import OnboardingScreen from "./OnboardingScreen.jsx";
 import { MODES, DAGENS_GLOSE_KEY, MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
 import { GRAMMAR_TOPICS, VOCAB_GOALS, VOCAB_CAT_ORDER, VOCAB_CAT_MAP, ORDMESTER_GOALS, dateLocale, greeting, brand, modeImages as MODE_IMAGES, goalImages } from "../content.js";
 import { canVibrate } from "../components/frame/effects.js";
+import SortableList from "../components/SortableList.jsx";
+import ExitConfirm from "../components/frame/ExitConfirm.jsx";
 import { todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, DEFAULT_PROFILE, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, getOrCreateWidgetUUID, applyReadingMode } from "../utils.jsx";
 import { PROXY_URL } from "../constants.js";
 import BottomNav from "../components/BottomNav.jsx";
@@ -124,7 +126,8 @@ function getOrderedGoals(customOrder) {
   return [...ordered, ...missing];
 }
 
-function SheetModal({ onClose, children, style = {} }) {
+function SheetModal({ onClose, children, style = {}, dirty = false }) {
+  const [confirming, setConfirming] = useState(false);
   const [dragY, setDragY] = useState(0);
   const [animated, setAnimated] = useState(false);
   const dragStartY = useRef(null);
@@ -140,11 +143,16 @@ function SheetModal({ onClose, children, style = {} }) {
     };
   }, []);
 
+  const requestClose = () => { if (dirty) setConfirming(true); else onClose(); };
+
   useEffect(() => {
-    const onKey = (e) => { if (e.key === "Escape") onClose(); };
+    const onKey = (e) => {
+      if (e.key !== "Escape" || confirming) return;
+      if (dirty) setConfirming(true); else onClose();
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  }, [onClose, dirty, confirming]);
 
   useEffect(() => {
     const el = sheetRef.current;
@@ -170,14 +178,14 @@ function SheetModal({ onClose, children, style = {} }) {
   };
 
   const handleTouchEnd = () => {
-    if (dragY > 80) onClose();
-    else setDragY(0);
+    if (dragY > 80) requestClose();
+    if (dragY <= 80 || dirty) setDragY(0);
     dragStartY.current = null;
   };
 
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 500, display: "flex", flexDirection: "column", justifyContent: "flex-end" }}>
-      <div style={{ position: "absolute", inset: 0, background: "rgba(26,26,46,0.4)", backdropFilter: "blur(4px)" }} onClick={onClose} />
+      <div style={{ position: "absolute", inset: 0, background: "rgba(26,26,46,0.4)", backdropFilter: "blur(4px)" }} onClick={requestClose} />
       <div
         ref={sheetRef}
         role="dialog"
@@ -201,6 +209,10 @@ function SheetModal({ onClose, children, style = {} }) {
         <div style={{ width: 36, height: 4, background: "var(--border)", borderRadius: 99, margin: "16px auto 0", flexShrink: 0 }} />
         {children}
       </div>
+      {confirming && (
+        <ExitConfirm title="Forkaste endringer?" body="Endringene er ikke lagret." stayLabel="Behold" leaveLabel="Forkast"
+          onStay={() => setConfirming(false)} onLeave={onClose} />
+      )}
     </div>
   );
 }
@@ -210,48 +222,37 @@ function VocabGoalOrderModal({ onClose, onSave, words }) {
   const [order, setOrder] = useState(initialOrder);
   const wordCountByGoal = getWordCountByGoal(words);
 
-  const move = (i, dir) => {
-    const next = [...order];
-    const j = i + dir;
-    if (j < 0 || j >= next.length) return;
-    [next[i], next[j]] = [next[j], next[i]];
-    setOrder(next);
-  };
-
   const goalsMap = Object.fromEntries(VOCAB_GOALS.map(g => [g.id, g]));
 
   return (
-    <SheetModal onClose={onClose}>
+    <SheetModal onClose={onClose} dirty={order.join() !== initialOrder.join()}>
       <div style={{ padding: "16px 24px 8px", flexShrink: 0 }}>
         <div style={{ fontSize: 16, fontWeight: 600, color: "var(--text)" }}>Rekkefølge på læringsmål</div>
-        <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 4 }}>Flytt bolkene opp eller ned for å tilpasse læringsveien.</div>
+        <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 4 }}>Dra i ≡ for å flytte en bolk dit du vil.</div>
       </div>
-      <div style={{ flex: 1, overflowY: "auto", padding: "8px 16px", scrollbarWidth: "none" }}>
-        {order.map((id, i) => {
+      <SortableList
+        items={order}
+        onReorder={setOrder}
+        getLabel={id => goalsMap[id].label}
+        style={{ flex: 1, padding: "8px 16px", scrollbarWidth: "none" }}
+        renderItem={(id, i) => {
           const g = goalsMap[id];
-          if (!g) return null;
           const learned = wordCountByGoal[id] || 0;
           const done = learned >= g.target;
           return (
-            <div key={id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
+            <>
               <div style={{ width: 20, textAlign: "center", fontSize: 11, color: "var(--text-subtle)", flexShrink: 0 }}>{i + 1}</div>
-              <div style={{ flex: 1, lineHeight: 1.3 }}>
+              <div style={{ flex: 1, minWidth: 0, lineHeight: 1.3 }}>
                 <div style={{ fontSize: 13, color: "var(--text)" }}>{g.label}</div>
                 <div style={{ fontSize: 11, color: done ? "var(--color-success)" : "var(--text-subtle)", marginTop: 1 }}>
                   {learned > 0 ? `${learned} / ${g.target} ord` : `${g.target} ord`}
                   {done ? " ✓" : ""}
                 </div>
               </div>
-              <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
-                <button onClick={() => move(i, -1)} disabled={i === 0}
-                  style={{ background: i === 0 ? "var(--bg)" : "rgba(230,211,168,0.1)", border: "none", borderRadius: 8, width: 30, height: 30, cursor: i === 0 ? "default" : "pointer", fontSize: 14, color: i === 0 ? "var(--text-subtle)" : "var(--cream)", display: "flex", alignItems: "center", justifyContent: "center" }}>↑</button>
-                <button onClick={() => move(i, 1)} disabled={i === order.length - 1}
-                  style={{ background: i === order.length - 1 ? "var(--bg)" : "rgba(230,211,168,0.1)", border: "none", borderRadius: 8, width: 30, height: 30, cursor: i === order.length - 1 ? "default" : "pointer", fontSize: 14, color: i === order.length - 1 ? "var(--text-subtle)" : "var(--cream)", display: "flex", alignItems: "center", justifyContent: "center" }}>↓</button>
-              </div>
-            </div>
+            </>
           );
-        })}
-      </div>
+        }}
+      />
       <div style={{ padding: "12px 16px 40px", display: "flex", gap: 10, flexShrink: 0, borderTop: "1px solid var(--border)" }}>
         <button onClick={() => { resetGoalOrder(); onSave(null); }}
           style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontSize: 13, padding: "12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>
@@ -266,9 +267,12 @@ function VocabGoalOrderModal({ onClose, onSave, words }) {
   );
 }
 
-function OrdmesterEditModal({ onClose, onSave }) {
+export function OrdmesterEditModal({ onClose, onSave }) {
   const defaultGoals = loadOrdmesterGoals() || ORDMESTER_GOALS;
   const [goals, setGoals] = useState(defaultGoals.map(g => ({ ...g })));
+  const [removed, setRemoved] = useState([]);
+  const snapshot = (list) => JSON.stringify(list.map(g => [String(g.target), g.reward]));
+  const [initialSnapshot] = useState(() => snapshot(goals));
 
   const update = (i, field, val) => {
     setGoals(prev => prev.map((g, idx) => idx === i ? { ...g, [field]: field === "target" ? val : val } : g));
@@ -279,7 +283,17 @@ function OrdmesterEditModal({ onClose, onSave }) {
     setGoals(prev => [...prev, { target: maxTarget + 50, reward: "" }]);
   };
 
-  const removeGoal = (i) => setGoals(prev => prev.filter((_, idx) => idx !== i));
+  const removeGoal = (i) => {
+    setRemoved(prev => [...prev, { goal: goals[i], index: i }]);
+    setGoals(prev => prev.filter((_, idx) => idx !== i));
+  };
+
+  const undoRemove = () => {
+    const last = removed[removed.length - 1];
+    if (!last) return;
+    setRemoved(prev => prev.slice(0, -1));
+    setGoals(prev => [...prev.slice(0, last.index), last.goal, ...prev.slice(last.index)]);
+  };
 
   const handleSave = () => {
     const cleaned = goals
@@ -292,7 +306,7 @@ function OrdmesterEditModal({ onClose, onSave }) {
   };
 
   return (
-    <SheetModal onClose={onClose}>
+    <SheetModal onClose={onClose} dirty={snapshot(goals) !== initialSnapshot}>
       <div style={{ padding: "16px 24px 8px", flexShrink: 0 }}>
         <div style={{ fontSize: 16, fontWeight: 600, color: "var(--text)" }}>Tilpass Ordmestertelleren</div>
         <div style={{ fontSize: 12, color: "var(--text-subtle)", marginTop: 4 }}>Sett dine egne mål og belønninger.</div>
@@ -302,20 +316,21 @@ function OrdmesterEditModal({ onClose, onSave }) {
           <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 0", borderBottom: "1px solid var(--border)" }}>
             <div style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 4 }}>
               <input
-                type="number" min="1" value={g.target}
+                type="number" min="1" inputMode="numeric" value={g.target}
+                onFocus={e => e.target.select()}
                 onChange={e => update(i, "target", e.target.value)}
-                style={{ width: 70, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 8px", fontSize: 13, color: "var(--text)", fontFamily: "var(--font-body)", textAlign: "center", outline: "none" }}
+                style={{ width: 70, minHeight: 44, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 8px", fontSize: 13, color: "var(--text)", fontFamily: "var(--font-body)", textAlign: "center", outline: "none" }}
               />
               <span style={{ fontSize: 11, color: "var(--text-subtle)", whiteSpace: "nowrap" }}>ord</span>
             </div>
             <input
               type="text" placeholder="Belønning…" value={g.reward}
               onChange={e => update(i, "reward", e.target.value)}
-              style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 10px", fontSize: 13, color: "var(--text)", fontFamily: "var(--font-body)", outline: "none", minWidth: 0 }}
+              style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 10px", fontSize: 13, color: "var(--text)", fontFamily: "var(--font-body)", outline: "none", minWidth: 0, minHeight: 44 }}
             />
             {goals.length > 1 && (
-              <button onClick={() => removeGoal(i)}
-                style={{ background: "rgba(225,112,85,0.10)", border: "none", borderRadius: 8, width: 30, height: 30, cursor: "pointer", fontSize: 16, color: "var(--color-error)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>×</button>
+              <button onClick={() => removeGoal(i)} aria-label={`Slett målet ${g.target} ord`}
+                style={{ background: "rgba(225,112,85,0.10)", border: "none", borderRadius: 8, width: 44, height: 44, cursor: "pointer", fontSize: 16, color: "var(--color-error)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>×</button>
             )}
           </div>
         ))}
@@ -324,6 +339,15 @@ function OrdmesterEditModal({ onClose, onSave }) {
           + Legg til mål
         </button>
       </div>
+      {removed.length > 0 && (
+        <div role="status" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "8px 16px 0", flexShrink: 0, fontSize: 14, color: "var(--text-subtle)" }}>
+          Mål slettet
+          <button onClick={undoRemove}
+            style={{ minHeight: 44, padding: "0 20px", background: "var(--track)", border: "none", borderRadius: 10, color: "var(--cream)", fontSize: 14, fontWeight: 600, cursor: "pointer", fontFamily: "var(--font-body)" }}>
+            Angre
+          </button>
+        </div>
+      )}
       <div style={{ padding: "12px 16px 40px", display: "flex", gap: 10, flexShrink: 0, borderTop: "1px solid var(--border)" }}>
         <button onClick={() => { resetOrdmesterGoals(); onSave(); }}
           style={{ flex: 1, background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, color: "var(--text-subtle)", fontSize: 13, padding: "12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>
@@ -1299,14 +1323,14 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
               const tier = getWordTier(w.points || 0);
               return (
                 <div key={w.id || i} onClick={() => { setSelectedWord(w); setSearchOpen(false); }}
-                  style={{ borderBottom: i < searchResults.length - 1 ? "1px solid var(--border)" : "none", padding: "10px 16px", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: "var(--font-body)" }}>
+                  style={{ borderBottom: i < searchResults.length - 1 ? "1px solid var(--border)" : "none", padding: "6px 16px", cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", fontFamily: "var(--font-body)" }}>
                   <div>
                     <span style={{ fontSize: 15, fontStyle: "italic", color: "var(--text)", fontFamily: "var(--font-display)" }}>{w.fr}</span>
                     {w.no && <span style={{ fontSize: 13, color: "var(--text-subtle)", marginLeft: 8 }}>= {w.no}</span>}
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
-                    <button onClick={(e) => { e.stopPropagation(); speakFr(w.fr); }}
-                      style={{ background: "rgba(230,211,168,0.1)", border: "none", borderRadius: 8, width: 30, height: 30, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: 14, flexShrink: 0 }}>
+                    <button aria-label={`Lytt til ${w.fr}`} onClick={(e) => { e.stopPropagation(); speakFr(w.fr); }}
+                      style={{ background: "var(--track)", border: "none", borderRadius: 8, width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontSize: 14, flexShrink: 0 }}>
                       🔊
                     </button>
                     <span style={{ fontSize: 11, color: MASTERY_COLORS[tier] || "var(--text-subtle)", fontWeight: 500 }}>{MASTERY_LABELS[tier]}</span>
@@ -1443,6 +1467,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
       {selectedWord && (
         <WordDetailModal
           word={selectedWord}
+          words={words}
           onClose={() => setSelectedWord(null)}
           onSave={updated => {
             setWords(prev => prev.map(w => w.id === updated.id ? updated : w));

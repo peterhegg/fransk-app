@@ -88,6 +88,7 @@ export const RESULT_TEXT = {
   title: "Runden er ferdig!",
   correct: "Riktige",
   wrong: "Feil",
+  wrongWords: "Ord du bommet på",
   empty: "Ingen ord å øve på ennå.",
 };
 
