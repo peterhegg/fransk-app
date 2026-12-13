@@ -45,7 +45,7 @@ export default function AiFeedback({ isOnline, resetKey, buildPrompt, label = "�
     return (
       <button
         onClick={request}
-        style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 14px", minHeight: 44, fontSize: 12, color: "var(--text-subtle)", cursor: "pointer", fontFamily: "var(--font-body)", ...style }}
+        style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, padding: "7px 14px", minHeight: 44, fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", cursor: "pointer", fontFamily: "var(--font-body)", ...style }}
       >
         {label}
       </button>
@@ -53,18 +53,18 @@ export default function AiFeedback({ isOnline, resetKey, buildPrompt, label = "�
   }
 
   return (
-    <div style={{ background: "rgba(230,211,168,0.04)", border: "1px solid rgba(230,211,168,0.14)", borderRadius: 12, padding: "12px 16px", width: "100%", maxWidth: 360, ...style }}>
+    <div style={{ background: "var(--accent-bg)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px 16px", width: "100%", maxWidth: 360, ...style }}>
       {loading ? (
-        <div style={{ fontSize: 12, color: "var(--text-subtle)", opacity: 0.7, textAlign: "center" }}>🤔 Analyserer…</div>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", textAlign: "center" }}>🤔 Analyserer…</div>
       ) : (
         <>
           {hint.forklaring && (
-            <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.65, marginBottom: hint.huskeregel ? 8 : 0 }}>{hint.forklaring}</div>
+            <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", lineHeight: 1.65, marginBottom: hint.huskeregel ? 8 : 0 }}>{hint.forklaring}</div>
           )}
           {hint.huskeregel && (
             <>
-              <div style={{ fontSize: 10, color: "var(--cream-deep)", letterSpacing: 2, marginBottom: 4 }}>Huskeregel</div>
-              <div style={{ fontSize: 13, color: "var(--text)", lineHeight: 1.65, fontStyle: "italic" }}>{hint.huskeregel}</div>
+              <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontWeight: 600, marginBottom: 4 }}>Huskeregel</div>
+              <div style={{ fontSize: "var(--ex-body-size)", color: "var(--text)", lineHeight: 1.65, fontStyle: "italic" }}>{hint.huskeregel}</div>
             </>
           )}
         </>
