@@ -19,6 +19,10 @@ Alle sessions leser denne filen. Det som står her er Peters eget ja/nei. Alt so
 | 12 | Nye spill som skal bygges først | **Lyttejakt, Galgespill, Hør tallet og Tour-spurt.** De 6 andre forslagene bygges ikke nå. Spec for Lyttejakt og Galgespill finnes (`spec-nye-spill.md`); Hør tallet og Tour-spurt trenger kort spec. Bygges etter at grunnmurens spillskall er inne. |
 | 13 | Lagrede ord som deler samme interne id (19 av 277 i Peters bank) | **Rett opp, med sikkerhetskopi.** Gjort: `repairDuplicateIds` kjører ved innlasting, lagrer først kopi under nøkkelen `<ordbank-nøkkel>-id-repair-backup`, beholder alle ord og poeng, endrer bare id på senere duplikater. Gjelder ordbank og grammatikkbank. Testet. |
 | 14 | Prøv igjen én gang: hvordan teller forsøk 2? (Peters svar direkte til grunnmur) | **Forsøk 2 teller som et vanlig svar så lenge forsøk 1 teller:** poeng, repetisjon og daglig mål. Kø-rekkefølge, fremdrift og stats følger forsøk 1 (ett kort = ett svar). Av i flervalg og i vernede øvelser, på der man skriver svaret. |
+| 15 | Søkefelt i ordbanken (ny funksjon) | **Ja.** Enkelt søkefelt øverst (fransk eller norsk). Ingenting fjernes. |
+| 16 | Flytte ord mellom kategorier | **Ja: «Velg flere» + «Flytt til».** Ikke dra-til-kategori. |
+| 17 | Flervalg: knapper | **Faste knapper på samme sted, fortsatt 3 trykk** (velg, Sjekk svar, Neste). Ikke sjekk-med-en-gang. |
+| 18 | Ordstokken: sjekk | **Legg til «Sjekk»-knapp.** Rettelse av bokstaver før Sjekk. Samme resultat ellers. |
 | 8 | Tysk grammatikk (4 temaer mot 22 på fransk, fransk teori i tysk) | **Rett først, bygg ut etterpå.** Først: ingen fransk tekst i tysk. Flere tyske temaer og teori kommer som eget stort arbeid i fase 3, etter at alt annet er inne. |
 
 ## Peters generelle krav
