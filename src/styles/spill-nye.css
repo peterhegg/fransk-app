@@ -1,0 +1,63 @@
+/* New games: Lyttejakt and Galgespill. Colours come from design tokens only.
+   Playing and selected = --color-info (never --cream: it is red in light French mode, and red means wrong).
+   Right = --fb-correct*, wrong = --fb-wrong*, always together with a check or cross icon. */
+
+/* ── Lyttejakt ── */
+.lj-stage { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.lj-controls { display: flex; align-items: center; justify-content: center; gap: 20px; }
+.lj-play {
+  width: 88px; height: 88px; flex: none; padding: 0; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  background-color: var(--surface-solid); color: var(--color-info); border: 3px solid var(--color-info);
+}
+.lj-play[data-playing="true"] { box-shadow: 0 0 0 7px var(--color-info-bg); }
+/* The pulse only runs when the animation switch (profile) is on: data-animate. */
+.lj-play[data-playing="true"][data-animate="true"] { animation: lj-pulse 1.1s ease-in-out infinite; }
+@keyframes lj-pulse { 0%, 100% { box-shadow: 0 0 0 4px var(--color-info-bg); } 50% { box-shadow: 0 0 0 12px var(--color-info-bg); } }
+@media (prefers-reduced-motion: reduce) { .lj-play[data-playing="true"][data-animate="true"] { animation: none; } }
+.lj-slow {
+  min-height: 48px; min-width: 96px; padding: 0 16px; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background-color: var(--surface-solid); color: var(--text); border: 1.5px solid var(--text-muted); border-radius: var(--radius-control);
+  font-family: var(--font-body); font-size: var(--ex-body-size); font-weight: 600; line-height: var(--ex-line);
+}
+.lj-play:focus-visible, .lj-slow:focus-visible, .lj-opt:focus-visible { outline: 3px solid var(--color-info); outline-offset: 2px; }
+.lj-status { min-height: 1.4em; line-height: var(--ex-line); font-size: var(--ex-small-size); color: var(--text-subtle); text-align: center; }
+
+.lj-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.lj-opt {
+  position: relative; min-height: 64px; padding: 10px 8px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px; text-align: center;
+  background-color: var(--surface-solid); color: var(--text); border: 2px solid var(--text-muted); border-radius: var(--radius-control);
+  font-family: var(--font-body); font-size: 1.25rem; font-weight: 600; line-height: var(--ex-line); overflow-wrap: anywhere;
+}
+div.lj-opt { padding: 0; }
+.lj-opt-speak { width: 100%; min-height: 64px; padding: 6px 6px; justify-content: center; font-size: inherit; font-weight: inherit; line-height: inherit; text-align: center; }
+/* The check or cross sits in the corner so the word keeps the full width of the button. */
+.lj-state-icon { position: absolute; top: 6px; left: 8px; display: flex; pointer-events: none; }
+/* Locked until the word has been played: plain, dashed, no hover. */
+.lj-opt[data-state="locked"] { color: var(--text-subtle); border-style: dashed; cursor: default; }
+.lj-opt[data-state="correct"] {
+  background-image: linear-gradient(var(--fb-correct-bg), var(--fb-correct-bg));
+  border-color: var(--fb-correct-border); color: var(--fb-correct); cursor: default;
+}
+.lj-opt[data-state="wrong"] {
+  background-image: linear-gradient(var(--fb-wrong-bg), var(--fb-wrong-bg));
+  border-color: var(--fb-wrong-border); color: var(--fb-wrong); cursor: default;
+}
+.lj-opt[data-state="dim"] { color: var(--text-subtle); border-color: var(--border); cursor: default; }
+.lj-next-slot { min-height: var(--ex-touch); margin-bottom: 8px; }
+
+/* Result: the buttons first, then the words of the round (tap for sound). */
+.sn-actions { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.lj-missed { width: 100%; text-align: left; }
+.lj-missed p { margin: 0; text-align: center; font-size: var(--ex-body-size); color: var(--text-muted); }
+.lj-missed h3 { margin: 0 0 6px; font-size: var(--ex-small-size); font-weight: 600; color: var(--text-subtle); text-align: center; }
+.lj-missed ul + h3 { margin-top: 16px; }
+.lj-missed ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.lj-missed li {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px;
+  padding: 0 12px; background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius-control);
+  font-size: var(--ex-body-size); color: var(--text);
+}
+.lj-missed li > span { color: var(--text-subtle); font-size: var(--ex-small-size); text-align: right; }
