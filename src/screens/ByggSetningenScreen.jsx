@@ -114,13 +114,13 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
       .map(d => d.replace(/^[«""''`]+|[.!?,;:»""''`]+$/g, "").trim())
       .filter(Boolean)
       .slice(0, 3);
-    const germanTarget = lang.id === "de-CH" && dir === "no-fr";
-    const nouns = germanTarget
+    const capitalTarget = lang.capitalizeNouns && dir === "no-fr";
+    const nouns = capitalTarget
       ? germanNouns([...words, ...(grammarWords || []), ...Object.values(lang.staticVocab).filter(Array.isArray).flat()])
       : null;
     const allTiles = [
-      ...correctWords.map((w, j) => ({ id: `${i}-c${j}`, word: germanTarget ? germanTileWord(w, j, nouns) : w.toLowerCase(), distractor: false })),
-      ...distractors.map((w, j) => ({ id: `${i}-d${j}`, word: germanTarget ? w : w.toLowerCase(), distractor: true })),
+      ...correctWords.map((w, j) => ({ id: `${i}-c${j}`, word: capitalTarget ? germanTileWord(w, j, nouns) : w.toLowerCase(), distractor: false })),
+      ...distractors.map((w, j) => ({ id: `${i}-d${j}`, word: capitalTarget ? w : w.toLowerCase(), distractor: true })),
     ];
     setTiles(shuffle(allTiles));
     setPlaced([]);
