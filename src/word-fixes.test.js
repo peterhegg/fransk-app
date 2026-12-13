@@ -2,10 +2,11 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { loadWords, loadGrammarWords } from "./utils.jsx";
 import { WORDS_KEY, GRAMMAR_WORDS_KEY, STATIC_VOCAB, GRAMMAR_TOPICS } from "./constants.js";
 import { INTERVIEW_VOCAB } from "./interview/vocab.js";
-import { WORD_FIXES, GRAMMAR_FIXES } from "./word-fixes-data.js";
+import { DE_STATIC_VOCAB } from "./de_static_vocab.js";
+import { WORD_FIXES, GRAMMAR_FIXES, DE_FORM_FIXES } from "./word-fixes-data.js";
 import {
-  applyWordFixes, applyGrammarFixes, runPhoneticMigration,
-  PHONETIC_MIGRATION_KEY, PHONETIC_MIGRATION_VERSION, GRAMMAR_FIX_KEY,
+  applyWordFixes, applyGrammarFixes, applyGermanFormFixes, runPhoneticMigration,
+  PHONETIC_MIGRATION_KEY, PHONETIC_MIGRATION_VERSION, GRAMMAR_FIX_KEY, DE_FORM_FIX_KEY,
 } from "./phonetic-migration.js";
 
 const word = (id, fr, extra = {}) => ({
@@ -125,5 +126,57 @@ describe("migration run", () => {
     expect(loadWords()).toEqual([]);
     expect(loadGrammarWords()).toEqual([]);
     expect(entry("vrai").p).toBe("vræ");
+  });
+});
+
+describe("Norwegian verb glosses", () => {
+  // Preterites that are spelled like the infinitive.
+  const SAME_AS_INFINITIVE = new Set(["måtte", "ville", "kunne"]);
+  for (const [lang, list] of [["French", STATIC_VOCAB], ["Swiss German", DE_STATIC_VOCAB]]) {
+    it(`are inflected in the ${lang} list`, () => {
+      const bad = [];
+      for (const e of Object.values(list).flat()) {
+        const inf = /^å ([^ /]+)/.exec(e.no)?.[1];
+        if (!inf) continue;
+        for (const [, type, gloss] of e.forms || []) {
+          const words = gloss.replace(/ \(.*$/, "").split(" ");
+          if (type === "pc" && words[1] === "har" && words[2] === inf && inf !== "måtte") bad.push(`${e.fr} ${gloss}`);
+          if (type === "imp" && words[1] === inf && !SAME_AS_INFINITIVE.has(inf)) bad.push(`${e.fr} ${gloss}`);
+          if (type === "pr" && /^(spørrer|måtter)$/.test(words[1])) bad.push(`${e.fr} ${gloss}`);
+        }
+      }
+      expect(bad).toEqual([]);
+    });
+  }
+});
+
+describe("Swiss German stored words", () => {
+  const forms = [["ich habe verstanden", "pc", "jeg har forstå"], ["ich verstand", "imp", "min egen tekst"]];
+  const stored = () => [word(1, "verstehen", { forms }), word(2, "Haus", { no: "huset" })];
+
+  it("fixes a known wrong gloss, keeps edits and progress", () => {
+    const before = stored();
+    const after = applyGermanFormFixes(before);
+    expect(after[0].forms).toEqual([["ich habe verstanden", "pc", "jeg har forstått"], ["ich verstand", "imp", "min egen tekst"]]);
+    expectKept(after[0], before[0]);
+    expect(after[0].phonetic).toBe(before[0].phonetic);
+    expect(after[1]).toBe(before[1]);
+  });
+
+  it("runs once and leaves the French migration key alone", () => {
+    const saved = [];
+    const words = stored();
+    const out = runPhoneticMigration(words, { langId: "de-CH", save: (w) => saved.push(w) });
+    expect(out).not.toBe(words);
+    expect(localStorage.getItem(DE_FORM_FIX_KEY)).toBe("1");
+    expect(localStorage.getItem(PHONETIC_MIGRATION_KEY)).toBe(null);
+    expect(runPhoneticMigration(words, { langId: "de-CH", save: (w) => saved.push(w) })).toBe(words);
+    expect(saved).toHaveLength(1);
+  });
+
+  it("changes nothing in current list words and lists no current value as wrong", () => {
+    const words = Object.values(DE_STATIC_VOCAB).flat().map((e, i) => word(i + 1, e.fr, { forms: e.forms }));
+    expect(applyGermanFormFixes(words)).toBe(words);
+    expect(Object.keys(DE_FORM_FIXES).length).toBeGreaterThan(50);
   });
 });
