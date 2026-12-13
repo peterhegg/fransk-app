@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { exportBackup, parseBackup, restoreBackup } from "./backup.js";
+import { loadWords, loadGrammarWords } from "./utils.jsx";
 
 const APP_DATA = {
   "fransk-laering-ord-v2": "[1]",
@@ -112,5 +113,55 @@ describe("backup", () => {
   it("writes nothing when restore gets a non-string value", () => {
     expect(() => restoreBackup({ theme: "light", "fransk-streak": 1 })).toThrow();
     expect(dump()).toEqual({});
+  });
+});
+
+describe("restoring a backup made before the word migrations", () => {
+  const WORDS = "fransk-laering-ord-v2";
+  const base = { level: 2, nextReview: 5, added: 1, points: 7.5, goal: "core", cat: "Mine ord", catLocked: true, forms: [["x", "n", "y"]] };
+  const stored = [
+    { ...base, id: 1, fr: "porte", no: "døren", phonetic: "gammel" },
+    { ...base, id: 2, fr: "connaître", no: "å kjenne", phonetic: "konætr" },
+  ];
+  const grammar = [{ ...base, id: 3, fr: "je suis", no: "jeg er", phonetic: "sjø swi" }];
+  const flags = {
+    "fransk-wb-migration": "6",
+    "fransk-phonetic-migration": "3",
+    "fransk-grammar-fix-migration": "1",
+    "fransk-paren-repair": "1",
+  };
+  const restore = (data) => restoreBackup(parseBackup(file(data)));
+
+  it("migrates the restored words and keeps points, goals, ids and categories", () => {
+    fill({ ...flags, "fransk-streak": "kept" });
+    restore({ [WORDS]: JSON.stringify(stored), "fransk-grammar-words": JSON.stringify(grammar) });
+    const words = loadWords();
+    expect(words[0]).toEqual({ ...stored[0], no: "døren / gaten (på flyplass)", phonetic: "port" });
+    expect(words[1]).toEqual({ ...stored[1], no: "å kjenne (noen/noe)" });
+    expect(loadGrammarWords()).toEqual([{ ...grammar[0], phonetic: "sjə swi" }]);
+    expect(localStorage.getItem("fransk-wb-migration")).toBe("6");
+    expect(localStorage.getItem("fransk-streak")).toBe("kept");
+  });
+
+  it("keeps the migration state a backup brings, so later edits survive", () => {
+    fill(flags);
+    restore({ ...flags, [WORDS]: JSON.stringify(stored), "fransk-grammar-words": JSON.stringify(grammar) });
+    expect(loadWords()).toEqual(stored);
+    expect(loadGrammarWords()).toEqual(grammar);
+  });
+
+  it("only reopens the migrations for the word lists in the backup", () => {
+    const current = { ...flags, "de-CH:fransk-de-form-fix-migration": "2", "de-CH:fransk-paren-repair": "1" };
+    fill(current);
+    restore({ "fransk-grammar-words": "[]" });
+    const { "fransk-grammar-fix-migration": _, ...rest } = current;
+    expect(dump()).toEqual({ ...rest, "fransk-grammar-words": "[]" });
+  });
+
+  it("reopens the German migrations for restored German words", () => {
+    const current = { ...flags, "de-CH:fransk-de-form-fix-migration": "2", "de-CH:fransk-paren-repair": "1" };
+    fill(current);
+    restore({ ["de-CH:" + WORDS]: "[]" });
+    expect(dump()).toEqual({ ...flags, ["de-CH:" + WORDS]: "[]" });
   });
 });

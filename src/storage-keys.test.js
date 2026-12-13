@@ -15,7 +15,7 @@ const DYNAMIC = {
   "utils.jsx": ["backupKey", "stashKey"],
   "wordbank/paren-repair.js": ["backupKey"], // WORDS_KEY + "-paren-repair-backup"
   "storage-namespace.js": ["nk("],
-  "backup.js": ["k"],
+  "backup.js": ["k", "flag"], // flag: the MIGRATION_FLAGS values
 };
 
 const sources = [
