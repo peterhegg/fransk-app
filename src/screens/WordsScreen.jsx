@@ -1,13 +1,20 @@
 import { useState } from "react";
 import { MASTERY_LABELS, MASTERY_COLORS, SR_INTERVALS, WORDS_KEY, MASTERY_POINTS, DAGENS_GLOSE_KEY } from "../constants.js";
-import { VOCAB_CAT_ORDER, VOCAB_LIST, VOCAB_CAT_MAP, STATIC_VOCAB } from "../content.js";
+import { VOCAB_CAT_ORDER, VOCAB_LIST, VOCAB_CAT_MAP, STATIC_VOCAB, langCode } from "../content.js";
 import { getWordTier } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
-import WordDetailModal, { getCatForWord } from "../components/WordDetailModal.jsx";
+import WordDetailModal from "../components/WordDetailModal.jsx";
+import { FALLBACK_CAT, getCatForWord, listCategories, moveCategory } from "../wordbank/categories.js";
+import { getActiveLang } from "../languages/index.js";
+import { speak as ttsSpeak } from "../tts.js";
 
 const CAT_TO_GOAL = { "Tour de France": "tdf" };
 
 const CUSTOM_CATS_KEY = "fransk-custom-cats";
+
+const LANG_NAME = getActiveLang().label;
+const [FIRST_EXAMPLE, SECOND_EXAMPLE] = VOCAB_LIST;
+const exampleLine = (v) => `✓ ${v.fr} = ${v.no}${v.phonetic ? ` (${v.phonetic})` : ""}`;
 
 function loadCustomCats() {
   try { return JSON.parse(localStorage.getItem(CUSTOM_CATS_KEY) || "[]"); } catch { return []; }
@@ -22,57 +29,59 @@ function WordCard({ w, onClick }) {
   const tier = getWordTier(pts);
   const isMastered = tier === 5;
   return (
-    <div onClick={onClick} style={{ background: "var(--surface)", border: `1px solid ${isMastered ? "rgba(230,211,168,0.4)" : "var(--border)"}`, borderRadius: 10, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: onClick ? "pointer" : "default" }}>
+    <div onClick={onClick} style={{ background: "var(--surface)", border: `1px solid ${isMastered ? "var(--cream)" : "var(--border)"}`, borderRadius: 10, padding: "10px 14px", display: "flex", justifyContent: "space-between", alignItems: "center", cursor: onClick ? "pointer" : "default" }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ color: "var(--color-success)", marginRight: 6 }}>✓</span>
-        <span style={{ fontSize: 14, color: "var(--text)" }}>{w.fr}</span>
-        {w.no && <span style={{ color: "var(--text-subtle)", fontSize: 13 }}> = {w.no}</span>}
-        {w.phonetic && <span style={{ color: "var(--text-muted)", fontSize: 12 }}> ({w.phonetic})</span>}
+        <span lang={langCode} style={{ fontSize: 17, color: "var(--text)" }}>{w.fr}</span>
+        {w.no && <span style={{ color: "var(--text-subtle)", fontSize: 15 }}> = {w.no}</span>}
+        {w.phonetic && <span style={{ color: "var(--text-subtle)", fontSize: 14 }}> ({w.phonetic})</span>}
       </div>
       <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 2, flexShrink: 0, marginLeft: 8 }}>
-        <div style={{ fontSize: 10, color: isMastered ? "var(--cream)" : MASTERY_COLORS[tier], letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap", fontWeight: isMastered ? "bold" : "normal" }}>
-          {isMastered ? "★ mestret" : MASTERY_LABELS[tier]}
+        <div style={{ fontSize: 13, color: "var(--text)", whiteSpace: "nowrap", fontWeight: isMastered ? "bold" : "normal" }}>
+          <span style={{ color: MASTERY_COLORS[tier] }}>{isMastered ? "★" : "●"}</span> {MASTERY_LABELS[tier]}
         </div>
-        <div style={{ fontSize: 10, color: "var(--text-subtle)", letterSpacing: 0.5 }}>{pts} / {MASTERY_POINTS} pts</div>
+        <div style={{ fontSize: 13, color: "var(--text-subtle)" }}>{pts} / {MASTERY_POINTS} poeng</div>
       </div>
+      <button aria-label={`Hør ${w.fr}`} onClick={e => { e.stopPropagation(); ttsSpeak(w.fr, { rate: 0.9 }); }}
+        style={{ background: "none", border: "1px solid var(--border)", borderRadius: 10, width: 44, height: 44, flexShrink: 0, marginLeft: 8, cursor: "pointer", fontSize: 18 }}>
+        🔊
+      </button>
     </div>
   );
 }
 
-function CatManageModal({ onClose, customCats, onSave, words, setWords }) {
-  const [cats, setCats] = useState(customCats);
+function CatManageModal({ onClose, customCats, onChange, words, setWords }) {
   const [newCatName, setNewCatName] = useState("");
   const [renamingCat, setRenamingCat] = useState(null);
   const [renameValue, setRenameValue] = useState("");
+  const [message, setMessage] = useState("");
 
   const builtInCats = VOCAB_CAT_ORDER;
-  const allCats = [...builtInCats, ...cats.filter(c => !builtInCats.includes(c))];
+  const allCats = listCategories(words, customCats);
 
   const addCat = () => {
     const name = newCatName.trim();
-    if (!name || allCats.includes(name)) return;
-    const next = [...cats, name];
-    setCats(next);
-    setNewCatName("");
+    if (!name) return;
+    if (allCats.includes(name)) { setMessage("Navnet finnes allerede."); return; }
+    onChange([...customCats, name]);
+    setNewCatName(""); setMessage("");
   };
 
-  const startRename = (cat) => { setRenamingCat(cat); setRenameValue(cat); };
+  const startRename = (cat) => { setRenamingCat(cat); setRenameValue(cat); setMessage(""); };
 
   const confirmRename = (oldName) => {
     const newName = renameValue.trim();
     if (!newName || newName === oldName) { setRenamingCat(null); return; }
-    setWords(prev => prev.map(w => getCatForWord(w) === oldName ? { ...w, cat: newName } : w));
-    setCats(prev => prev.map(c => c === oldName ? newName : c).filter(c => !builtInCats.includes(c) || c === newName));
-    setRenamingCat(null);
+    if (allCats.includes(newName)) { setMessage("Navnet finnes allerede."); return; }
+    setWords(prev => moveCategory(prev, oldName, newName));
+    onChange([...customCats.filter(c => c !== oldName), newName]);
+    setRenamingCat(null); setMessage("");
   };
 
   const deleteCat = (cat) => {
-    setWords(prev => prev.map(w => getCatForWord(w) === cat ? { ...w, cat: "Andre ord" } : w));
-    setCats(prev => prev.filter(c => c !== cat));
-  };
-
-  const save = () => {
-    onSave(cats.filter(c => !VOCAB_CAT_ORDER.includes(c)));
+    const count = words.filter(w => getCatForWord(w) === cat).length;
+    if (count && !window.confirm(`Slette «${cat}»? ${count} ord flyttes til «${FALLBACK_CAT}».`)) return;
+    setWords(prev => moveCategory(prev, cat, FALLBACK_CAT));
+    onChange(customCats.filter(c => c !== cat));
   };
 
   const inputStyle = { background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 14, padding: "8px 12px", outline: "none", flex: 1 };
@@ -100,10 +109,10 @@ function CatManageModal({ onClose, customCats, onSave, words, setWords }) {
                   <>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 14, color: "var(--text)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{cat}</div>
-                      <div style={{ fontSize: 11, color: "var(--text-subtle)" }}>{count} ord{isBuiltIn ? " · innebygd" : ""}</div>
+                      <div style={{ fontSize: 13, color: "var(--text-subtle)" }}>{count} ord{isBuiltIn ? " · innebygd" : ""}</div>
                     </div>
-                    <button onClick={() => startRename(cat)} style={{ background: "rgba(230,211,168,0.1)", border: "none", borderRadius: 8, color: "var(--cream)", fontSize: 12, padding: "6px 10px", cursor: "pointer", fontFamily: "var(--font-body)", whiteSpace: "nowrap", flexShrink: 0 }}>Endre</button>
-                    {cat !== "Andre ord" && (
+                    <button onClick={() => startRename(cat)} style={{ background: "var(--track)", border: "none", borderRadius: 8, color: "var(--cream)", fontSize: 12, padding: "6px 10px", cursor: "pointer", fontFamily: "var(--font-body)", whiteSpace: "nowrap", flexShrink: 0 }}>Endre</button>
+                    {cat !== FALLBACK_CAT && (!isBuiltIn || count > 0) && (
                       <button onClick={() => deleteCat(cat)} style={{ background: "none", border: "1px solid rgba(225,112,85,0.4)", borderRadius: 8, color: "var(--color-error)", fontSize: 12, padding: "6px 10px", cursor: "pointer", fontFamily: "var(--font-body)", flexShrink: 0 }}>✕</button>
                     )}
                   </>
@@ -116,13 +125,15 @@ function CatManageModal({ onClose, customCats, onSave, words, setWords }) {
             <div style={{ fontSize: 12, color: "var(--text-subtle)", marginBottom: 8 }}>Legg til ny kategori</div>
             <div style={{ display: "flex", gap: 8 }}>
               <input value={newCatName} onChange={e => setNewCatName(e.target.value)} onKeyDown={e => e.key === "Enter" && addCat()} placeholder="Kategorinavn…" style={inputStyle} />
-              <button onClick={addCat} disabled={!newCatName.trim()} style={{ background: newCatName.trim() ? "var(--cream)" : "rgba(230,211,168,0.08)", border: "none", borderRadius: 8, color: newCatName.trim() ? "var(--bg)" : "var(--text-subtle)", fontSize: 13, padding: "8px 14px", cursor: newCatName.trim() ? "pointer" : "default", fontFamily: "var(--font-body)", whiteSpace: "nowrap" }}>+ Legg til</button>
+              <button onClick={addCat} disabled={!newCatName.trim()} style={{ background: newCatName.trim() ? "var(--cream)" : "var(--track)", border: "none", borderRadius: 8, color: newCatName.trim() ? "var(--bg)" : "var(--text-subtle)", fontSize: 13, padding: "8px 14px", cursor: newCatName.trim() ? "pointer" : "default", fontFamily: "var(--font-body)", whiteSpace: "nowrap" }}>+ Legg til</button>
             </div>
           </div>
         </div>
 
-        <button onClick={save} style={{ marginTop: 16, width: "100%", background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14, padding: "12px", cursor: "pointer" }}>
-          Lagre
+        {message && <div role="status" style={{ marginTop: 10, fontSize: 14, color: "var(--color-error)" }}>{message}</div>}
+
+        <button onClick={onClose} style={{ marginTop: 16, width: "100%", background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14, padding: "12px", cursor: "pointer" }}>
+          Ferdig
         </button>
       </div>
     </div>
@@ -135,6 +146,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
   const [addFr, setAddFr] = useState("");
   const [addNo, setAddNo] = useState("");
   const [addPhonetic, setAddPhonetic] = useState("");
+  const [addMessage, setAddMessage] = useState("");
   const [importText, setImportText] = useState("");
   const [importResult, setImportResult] = useState(null);
   const [copied, setCopied] = useState(false);
@@ -144,7 +156,8 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
   const [customCats, setCustomCats] = useState(loadCustomCats);
   const [catManageOpen, setCatManageOpen] = useState(false);
 
-  const allCats = [...VOCAB_CAT_ORDER, ...customCats.filter(c => !VOCAB_CAT_ORDER.includes(c))];
+  const allCats = listCategories(words, customCats);
+  const changeCustomCats = (cats) => { setCustomCats(cats); saveCustomCats(cats); };
 
   const toggleSection = (cat) => setOpenSections(prev => {
     const next = new Set(prev);
@@ -154,6 +167,8 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
 
   const addWord = () => {
     if (!addFr.trim()) return;
+    if (words.some(w => w.fr === addFr.trim())) { setAddMessage("Ordet finnes allerede."); return; }
+    setAddMessage("");
     const nw = { id: Date.now() + Math.random(), fr: addFr.trim(), no: addNo.trim(), phonetic: addPhonetic.trim(), level: 0, nextReview: Date.now() + SR_INTERVALS[0] * 86400000, added: Date.now() };
     setWords(prev => prev.some(w => w.fr === nw.fr) ? prev : [...prev, nw]);
     setAddFr(""); setAddNo(""); setAddPhonetic(""); setAddOpen(false);
@@ -307,7 +322,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
     onClearWords?.();
   };
 
-  const panelBg = "rgba(230,211,168,0.04)";
+  const panelBg = "var(--track)";
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100dvh", background: "var(--app-bg)", fontFamily: "var(--font-body)", color: "var(--text)", paddingBottom: 66 }}>
@@ -321,18 +336,18 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "0 16px 12px" }}>
           <button onClick={() => setCatManageOpen(true)}
-            style={{ background: "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 12px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>Kategorier</button>
+            style={{ background: "none", border: "1px solid var(--border)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 12px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>Kategorier</button>
           <button onClick={() => { setImportOpen(o => !o); setAddOpen(false); }}
-            style={{ background: importOpen ? "rgba(230,211,168,0.18)" : "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 12px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>↑ Import/eksport</button>
+            style={{ background: importOpen ? "var(--track)" : "none", border: "1px solid var(--border)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 12px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>↑ Import/eksport</button>
           <button onClick={() => { setAddOpen(o => !o); setImportOpen(false); }}
-            style={{ background: addOpen ? "rgba(230,211,168,0.18)" : "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 12px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>+ Legg til</button>
+            style={{ background: addOpen ? "var(--track)" : "none", border: "1px solid var(--border)", borderRadius: 8, color: "var(--cream-deep)", fontSize: 13, padding: "5px 12px", minHeight: 44, whiteSpace: "nowrap", cursor: "pointer", fontFamily: "var(--font-body)" }}>+ Legg til</button>
         </div>
       </div>
 
       {importOpen && (
         <div style={{ background: panelBg, borderBottom: "1px solid var(--border)", padding: "14px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
-          <div style={{ fontSize: 12, color: "var(--text-subtle)", lineHeight: 1.5 }}>Format: <em>✓ bonjour = hallo (bånsjur) [pts:42] [cat:Hilsener]</em> — tagene er valgfrie</div>
-          <textarea placeholder={"✓ bonjour = hallo (bånsjur) [pts:42] [cat:Hilsener]\n✓ merci = takk (merssi)"} value={importText} onChange={e => { setImportText(e.target.value); setImportResult(null); }} rows={5}
+          <div style={{ fontSize: 14, color: "var(--text-subtle)", lineHeight: 1.5 }}>Ett ord per linje: <em>{exampleLine(FIRST_EXAMPLE)}</em></div>
+          <textarea placeholder={`${exampleLine(FIRST_EXAMPLE)}\n${exampleLine(SECOND_EXAMPLE)}`} value={importText} onChange={e => { setImportText(e.target.value); setImportResult(null); }} rows={5}
             style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 13, padding: "10px 12px", outline: "none", resize: "vertical" }} />
           {importResult !== null && (
             <div style={{ fontSize: 13, fontWeight: "bold", color: (importResult.added + importResult.updated) > 0 ? "var(--color-success)" : "var(--cream-deep)" }}>
@@ -345,16 +360,16 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
             </div>
           )}
           <button onClick={importWords} disabled={!importText.trim()} className={importText.trim() ? "btn-shine" : ""}
-            style={{ background: importText.trim() ? "var(--cream)" : "rgba(230,211,168,0.08)", border: "none", borderRadius: 14, color: importText.trim() ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 14, padding: "10px", cursor: importText.trim() ? "pointer" : "default" }}>
+            style={{ background: importText.trim() ? "var(--cream)" : "var(--track)", border: "none", borderRadius: 14, color: importText.trim() ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 14, padding: "10px", cursor: importText.trim() ? "pointer" : "default" }}>
             Importer ord
           </button>
           <div style={{ borderTop: "1px solid var(--border)", paddingTop: 8, display: "flex", flexDirection: "column", gap: 6 }}>
             <button onClick={downloadStaticVocab}
-              style={{ background: "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: 13, padding: "8px 14px", cursor: "pointer", textAlign: "left" }}>
+              style={{ background: "none", border: "1px solid var(--border)", borderRadius: 8, color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: 13, padding: "8px 14px", cursor: "pointer", textAlign: "left" }}>
               ↓ Last ned app-vokabular
             </button>
             <button onClick={downloadWords}
-              style={{ background: "none", border: "1px solid rgba(230,211,168,0.3)", borderRadius: 8, color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: 13, padding: "8px 14px", cursor: "pointer", textAlign: "left" }}>
+              style={{ background: "none", border: "1px solid var(--border)", borderRadius: 8, color: "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: 13, padding: "8px 14px", cursor: "pointer", textAlign: "left" }}>
               ↓ Last ned min ordbank
             </button>
           </div>
@@ -363,12 +378,13 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
 
       {addOpen && (
         <div style={{ background: panelBg, borderBottom: "1px solid var(--border)", padding: "14px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
-          <input placeholder="Fransk ord *" value={addFr} onChange={e => setAddFr(e.target.value)} style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 14, padding: "8px 12px", outline: "none" }} />
+          <input placeholder={`Ord på ${LANG_NAME.toLowerCase()} *`} lang={langCode} value={addFr} onChange={e => { setAddFr(e.target.value); setAddMessage(""); }} style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 14, padding: "8px 12px", outline: "none" }} />
           <input placeholder="Norsk oversettelse" value={addNo} onChange={e => setAddNo(e.target.value)} style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 14, padding: "8px 12px", outline: "none" }} />
-          <input placeholder="Uttale (f.eks. bånsjur)" value={addPhonetic} onChange={e => setAddPhonetic(e.target.value)} onKeyDown={e => e.key === "Enter" && addWord()}
+          <input placeholder={`Uttale (f.eks. ${FIRST_EXAMPLE.phonetic})`} value={addPhonetic} onChange={e => setAddPhonetic(e.target.value)} onKeyDown={e => e.key === "Enter" && addWord()}
             style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 14, padding: "8px 12px", outline: "none" }} />
+          {addMessage && <div role="status" style={{ fontSize: 14, color: "var(--color-error)" }}>{addMessage}</div>}
           <button onClick={addWord} disabled={!addFr.trim()} className={addFr.trim() ? "btn-shine" : ""}
-            style={{ background: addFr.trim() ? "var(--cream)" : "rgba(230,211,168,0.08)", border: "none", borderRadius: 14, color: addFr.trim() ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 14, padding: "10px", cursor: addFr.trim() ? "pointer" : "default" }}>
+            style={{ background: addFr.trim() ? "var(--cream)" : "var(--track)", border: "none", borderRadius: 14, color: addFr.trim() ? "var(--bg)" : "var(--text-subtle)", fontFamily: "var(--font-body)", fontWeight: "500", fontSize: 14, padding: "10px", cursor: addFr.trim() ? "pointer" : "default" }}>
             Lagre ord
           </button>
         </div>
@@ -378,7 +394,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
         {words.length === 0 ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", height: "30vh" }}>
             <div style={{ fontSize: 40, opacity: 0.3, marginBottom: 16 }}>◎</div>
-            <p style={{ color: "var(--text-subtle)", textAlign: "center", lineHeight: 1.9 }}>Ingen ord lagret ennå.<br />Øv på Gloseøvelse, så lagres ordene automatisk her.</p>
+            <p style={{ color: "var(--text-subtle)", textAlign: "center", lineHeight: 1.9 }}>Ingen ord lagret ennå.<br />Gjør «Dagens fem gloser», så kommer ordene hit.</p>
           </div>
         ) : (
           <>
@@ -388,7 +404,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
                 const active = filterTier === i;
                 return (
                   <button key={i} onClick={() => setFilterTier(active ? null : i)}
-                    style={{ background: active ? MASTERY_COLORS[i] + "22" : "none", border: `1px solid ${active ? MASTERY_COLORS[i] : "transparent"}`, borderRadius: 20, padding: "3px 12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 11, letterSpacing: 1, textTransform: "uppercase", color: active ? MASTERY_COLORS[i] : "var(--text-subtle)" }}>
+                    style={{ background: active ? MASTERY_COLORS[i] + "22" : "none", border: `1px solid ${active ? MASTERY_COLORS[i] : "transparent"}`, borderRadius: 20, padding: "3px 12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 13, color: active ? MASTERY_COLORS[i] : "var(--text-subtle)" }}>
                     <span style={{ color: MASTERY_COLORS[i] }}>●</span> {label} ({count})
                   </button>
                 );
@@ -408,7 +424,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
                 return (
                   <div key={cat}>
                     <button onClick={() => toggleSection(cat)}
-                      style={{ width: "100%", background: "none", border: "none", borderBottom: "1px solid var(--border)", padding: "6px 0", minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", fontFamily: "var(--font-body)", color: "var(--text-subtle)", fontSize: 12, letterSpacing: 1.5, textTransform: "uppercase", marginBottom: open ? 8 : 0 }}>
+                      style={{ width: "100%", background: "none", border: "none", borderBottom: "1px solid var(--border)", padding: "6px 0", minHeight: 44, display: "flex", justifyContent: "space-between", alignItems: "center", cursor: "pointer", fontFamily: "var(--font-body)", color: "var(--text-subtle)", fontSize: 14, letterSpacing: 1, textTransform: "uppercase", marginBottom: open ? 8 : 0 }}>
                       <span>{cat} <span style={{ color: "var(--text-muted)" }}>({catWords.length})</span></span>
                       <span style={{ fontSize: 10, color: "var(--text-muted)" }}>{open ? "▾" : "▸"}</span>
                     </button>
@@ -425,27 +441,26 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
             </div>
           </>
         )}
+        {words.length > 0 && (
+          <div style={{ paddingBottom: 24, display: "flex", flexDirection: "column", gap: 10 }}>
+            <button onClick={copyWords}
+              style={{ background: copied ? "var(--color-success)" : "none", border: `1px solid ${copied ? "var(--color-success)" : "var(--track)"}`, borderRadius: 8, color: copied ? "white" : "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: 15, padding: "12px 20px", cursor: "pointer", width: "100%", transition: "all 0.3s", fontWeight: copied ? "bold" : "normal" }}>
+              {copied ? "✓ Kopiert!" : "Kopier ordlisten min"}
+            </button>
+            <button onClick={clearWords}
+              style={{ background: "none", border: "1px solid rgba(225,112,85,0.4)", borderRadius: 8, color: "var(--color-error)", fontFamily: "var(--font-body)", fontSize: 15, padding: "12px 20px", cursor: "pointer", width: "100%" }}>
+              Nullstill ordbanken
+            </button>
+          </div>
+        )}
       </div>
-
-      {words.length > 0 && (
-        <div style={{ padding: "0 16px 24px", display: "flex", flexDirection: "column", gap: 10 }}>
-          <button onClick={copyWords}
-            style={{ background: copied ? "var(--color-success)" : "none", border: `1px solid ${copied ? "var(--color-success)" : "rgba(230,211,168,0.3)"}`, borderRadius: 8, color: copied ? "white" : "var(--cream-deep)", fontFamily: "var(--font-body)", fontSize: 13, padding: "10px 20px", cursor: "pointer", width: "100%", transition: "all 0.3s", fontWeight: copied ? "bold" : "normal" }}>
-            {copied ? "✓ Kopiert!" : "Kopier ordlisten min"}
-          </button>
-          <button onClick={clearWords}
-            style={{ background: "none", border: "1px solid rgba(225,112,85,0.4)", borderRadius: 8, color: "var(--color-error)", fontFamily: "var(--font-body)", fontSize: 13, padding: "10px 20px", cursor: "pointer", width: "100%" }}>
-            Nullstill ordbanken
-          </button>
-        </div>
-      )}
 
       <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
 
       {selectedWord && (
         <WordDetailModal
           word={selectedWord}
-          extraCats={customCats}
+          extraCats={allCats}
           onClose={() => setSelectedWord(null)}
           onSave={updated => {
             setWords(prev => prev.map(w => w.id === updated.id ? updated : w));
@@ -462,12 +477,8 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
           customCats={customCats}
           words={words}
           setWords={setWords}
+          onChange={changeCustomCats}
           onClose={() => setCatManageOpen(false)}
-          onSave={(newCats) => {
-            setCustomCats(newCats);
-            saveCustomCats(newCats);
-            setCatManageOpen(false);
-          }}
         />
       )}
     </div>
