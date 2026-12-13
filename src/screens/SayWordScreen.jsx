@@ -135,7 +135,7 @@ export default function SayWordScreen({ words, onBack, speak, speaking, screen, 
       {header}
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: 32, textAlign: "center", gap: 16 }}>
         <div style={{ fontSize: 36, opacity: 0.3 }}>🎙</div>
-        <p style={{ color: "var(--text-subtle)", lineHeight: 1.9 }}>Ingen ord i ordbanken ennå.<br />Gjør Dagens øvelse – glose for å lære dine første ord.</p>
+        <p style={{ color: "var(--text-subtle)", lineHeight: 1.9 }}>Ingen ord i ordbanken ennå.<br />Gjør «Dagens fem gloser» for å lære dine første ord.</p>
       </div>
       <BottomNav screen={screen} showWords={showWords} onNav={onNav} />
     </div>

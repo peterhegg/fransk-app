@@ -177,7 +177,7 @@ export default function GenerertFlervalgScreen({
   if (error) return (
     <ExerciseFrame {...frameProps}
       primary={error === "parse" || error === "network" ? { label: BUTTON_TEXT.tryAgain, onClick: () => { setError(""); setLoading(true); fetchQuestions(); } } : undefined}>
-      <EmptyState message={error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør Dagens øvelse – glose for å lære dine første ord."
+      <EmptyState message={error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør «Dagens fem gloser» for å lære dine første ord."
         : error === "too-few" ? `Du trenger minst ${MIN_WORDS} ord i ordbanken for denne øvelsen. Gjør noen Dagens øvelser først.`
         : error === "offline" ? "Ingen internettforbindelse — Claude er ikke tilgjengelig."
         : error === "parse" ? "Claude klarte ikke å generere oppgaver denne gangen. Prøv igjen — det hjelper av og til å prøve på nytt."

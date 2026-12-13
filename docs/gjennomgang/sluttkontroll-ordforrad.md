@@ -34,12 +34,12 @@ Ekte telefon, skjermtastatur, vibrasjon, faktisk lyd. Ikke alle kombinasjoner av
 7. Fransk/tysk: samme oppsett, tester grønne.
 8. Trykk-for-lyd og lydskrift: ja.
 9. Tester, lint, bygg grønne; ingen lagringsnøkler endret.
-10. Forslag: sperre «Lagre» ved tomt ord.
+10. Forslag: ingen nye.
 11. Brukervennlighet: se `brukervennlighet-ordforrad.md`.
 
-## Funn (ikke rettet)
-- «Rediger» lar deg lagre et tomt ord (mitt område, liten fiks).
-- Tom-bank-teksten sier «Dagens øvelse – glose», kortet heter «Dagens fem gloser» (App.jsx og flere skjermer, utenfor mitt område).
+## Funn (rettet etter sluttkontrollen)
+- Rettet: «Rediger» lagrer ikke lenger et tomt ord.
+- Rettet: tom-bank-teksten sier nå «Dagens fem gloser».
 
 ## Skjermbilder
 `skjermbilder/ordforrad-*.jpg` (oppdiktede ord): Dagens og Flervalg før/etter; Ordbanken, Velg flere, resultat i Gloser og ordkort (de-CH) etter.

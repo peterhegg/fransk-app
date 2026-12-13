@@ -72,12 +72,11 @@ const fr = {
   id: "fr",
   label: "Fransk",
   nameEn: "French",
-  nameNo: "fransk",
-  accentsOptional: true, // profile switch «Aksenter må stemme» (é ≠ e) is offered
-  articles: ["le", "la", "les", "l'", "un", "une", "des"], // stripped when looking words up          // Norwegian name, lower case, used in instructions ("Oversett til fransk.")
+  nameNo: "fransk",          // Norwegian name, lower case, used in instructions ("Oversett til fransk.")
   promptName: "French",     // language name used in AI prompts
   capitalizeNouns: false,   // nouns keep a capital letter in word and letter tiles
   articlePattern: /^(le |la |les |l'|un |une )/i,
+  accentsOptional: true,    // profile switch «Aksenter må stemme (é ≠ e)» is offered
   wordLetterPattern: /^[a-záàâäéèêëíìîïóòôöúùûüç]+$/,
   flag: "🇫🇷",
   brand: "L'Atelier",

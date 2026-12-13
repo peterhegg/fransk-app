@@ -150,7 +150,7 @@ export default function TranslationExerciseScreen({
   const effectKey = `${cardKey}|${retry.stage}`;
   const primary = retry.stage === "answer" ? { label: BUTTON_TEXT.check, onClick: submit, disabled: !input.trim() }
     : retry.stage === "retry" ? { label: BUTTON_TEXT.check, onClick: submitSecond, disabled: !secondInput.trim() }
-    : { label: isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: isLastCard ? () => setShowResult(true) : next };
+    : { label: isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: isLastCard ? () => setShowResult(true) : next, enter: true };
 
   return (
   <>
