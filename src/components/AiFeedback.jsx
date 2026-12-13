@@ -39,8 +39,11 @@ export default function AiFeedback({ isOnline, resetKey, buildPrompt, label = "ð
         if (controller.signal.aborted) return;
         if (r.ok === false) { setError(apiErrorText(data, r.status)); return; }
         const text = data.content?.find(b => b.type === "text")?.text || "";
-        const match = text.match(/\{[\s\S]*?\}/);
-        if (match) setHint(JSON.parse(match[0]));
+        const start = text.indexOf("{"), end = text.lastIndexOf("}");
+        const parsed = start >= 0 && end > start ? JSON.parse(text.slice(start, end + 1)) : null;
+        const asText = (v) => (typeof v === "string" ? v : "");
+        const next = { forklaring: asText(parsed?.forklaring), huskeregel: asText(parsed?.huskeregel) };
+        if (next.forklaring || next.huskeregel) setHint(next);
         else setError(NO_ANSWER_MSG);
       })
       .catch(() => { if (!controller.signal.aborted) setError(NO_ANSWER_MSG); })

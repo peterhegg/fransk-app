@@ -29,4 +29,17 @@ describe("AiFeedback errors", () => {
     const c = await ask(Promise.resolve({ ok: false, status: 429, json: async () => ({}) }));
     expect(c.querySelector("[role=alert]").textContent).toBe("Daglig grense er nådd.");
   });
+
+  const reply = (text) => Promise.resolve({ ok: true, json: async () => ({ content: [{ type: "text", text }] }) });
+
+  it("shows a hint whose text contains a closing brace", async () => {
+    const c = await ask(reply('{"forklaring":"Bruk {le} foran hankjønn.","huskeregel":"le = han"}'));
+    expect(c.textContent).toContain("Bruk {le} foran hankjønn.");
+    expect(c.textContent).toContain("le = han");
+  });
+
+  it("never renders non-text fields from the AI as content", async () => {
+    const c = await ask(reply('{"forklaring":{"x":1},"huskeregel":["a"]}'));
+    expect(c.querySelector("[role=alert]").textContent).toBe("Fikk ikke svar. Prøv igjen.");
+  });
 });
