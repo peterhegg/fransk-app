@@ -102,6 +102,11 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
     if (current) speak(current.fr, rate);
   }, [current, speak, rate]);
 
+  // Declared first: the flag must be cleared before the auto-play effect reads it.
+  useEffect(() => {
+    hasSpokenRef.current = false;
+  }, [idx]);
+
   useEffect(() => {
     if (phase === "play" && current && !hasSpokenRef.current) {
       hasSpokenRef.current = true;
@@ -109,10 +114,6 @@ export default function LyttedetektivScreen({ words, grammarWords, onBack, speak
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- auto-play once per new round; hasSpokenRef gates repeats
   }, [phase, idx]);
-
-  useEffect(() => {
-    hasSpokenRef.current = false;
-  }, [idx]);
 
   const startOrd = () => {
     const pool = shuffle([...words, ...(grammarWords || [])]);
