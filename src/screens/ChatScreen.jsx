@@ -122,7 +122,7 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
         <div style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 16 }}>
           <span style={{ color: "var(--cream)" }}>{mode?.icon}</span><span>{mode?.label}</span>
         </div>
-        <button onClick={onShowWords} style={{ background: "none", border: "1px solid rgba(230,211,168,0.25)", borderRadius: 20, color: "var(--cream-deep)", fontSize: 12, padding: "4px 12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>◈ {words.length}</button>
+        <button onClick={onShowWords} style={{ background: "none", border: "1px solid rgba(230,211,168,0.25)", borderRadius: 20, color: "var(--cream-deep)", fontSize: 12, padding: "4px 12px", minHeight: 44, minWidth: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>◈ {words.length}</button>
       </div>
 
       {!isOnline && (
