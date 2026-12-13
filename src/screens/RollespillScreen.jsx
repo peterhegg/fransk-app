@@ -128,11 +128,19 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
-    const res = await proxyFetch({
+    let res;
+    try {
+      res = await proxyFetch({
         max_tokens: 600,
         system: systemPrompt(sc, profile, words, lang),
         messages: history,
       }, { signal: controller.signal });
+    } catch (e) {
+      // proxyFetch's own timeout also rejects with AbortError. Only our abort
+      // means the player left; a timeout must reach the error state.
+      if (e.name === "AbortError" && !controller.signal.aborted) throw new Error("timeout", { cause: e });
+      throw e;
+    }
     const data = await res.json();
     if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { userText: apiErrorText(data, res.status) });
     const text = data.content?.find(b => b.type === "text")?.text || "";
