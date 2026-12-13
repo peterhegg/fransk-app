@@ -327,6 +327,15 @@ function runWordBankMigrations(words) {
   return result;
 }
 
+// An empty bank has nothing to migrate. Mark the old word bank migrations done so
+// they never run on words saved later (a text import on a new device would lose
+// sentence entries and user categories, and get "à" added). The phonetic
+// migration is left alone on purpose: it should still fix imported old phonetics.
+function markWordBankMigrationsDone() {
+  if (getActiveLang().id !== "fr") return;
+  try { if (!localStorage.getItem(WB_MIGRATION_KEY)) localStorage.setItem(WB_MIGRATION_KEY, String(WB_MIGRATION_VERSION)); } catch {}
+}
+
 // Keep an unparseable value under a side key so a later save of the empty
 // fallback can't destroy the only copy of the user's data.
 // One-time copy of the stored value before ids are repaired, never overwritten.
@@ -363,6 +372,7 @@ export function loadWords() {
       const arr = JSON.parse(old);
       if (Array.isArray(arr)) return arr.map((w, i) => ({ id: Date.now() + i, fr: w, no: "", phonetic: "", level: 0, nextReview: Date.now(), added: Date.now() }));
     }
+    markWordBankMigrationsDone();
     return [];
   } catch { stashCorrupt(WORDS_KEY, s); return []; }
 }
