@@ -375,3 +375,36 @@ describe("source rules", () => {
     expect(code).not.toMatch(/fransk|tysk|french|german/i);
   });
 });
+
+describe("Kryssord records per board size", () => {
+  const OLD = JSON.stringify({ score: 90, at: 1 });
+  const solve = () => {
+    render(BANK.slice(0, 5));
+    const words = rows().length;
+    expect(words).toBeLessThan(8);
+    tick(20_000);
+    fill();
+    click(button("Sjekk svar"));
+    return words;
+  };
+
+  it("a smaller crossword gets its own record and leaves the old one as it was", () => {
+    localStorage.setItem("fransk-game-record-kryssord", OLD);
+    const words = solve();
+    expect(localStorage.getItem("fransk-game-record-kryssord")).toBe(OLD);
+    expect(loadRecord("kryssord", String(words)).score).toBe(20);
+    expect(text()).toContain("Ny rekord!");
+    expect(text()).toContain(`Rekorden gjelder kryssord med ${words} ord.`);
+  });
+
+  it("a round with wrong words shows the record for its own size", () => {
+    localStorage.setItem("fransk-game-record-kryssord", OLD);
+    render(BANK.slice(0, 5));
+    const words = rows().length;
+    localStorage.setItem(`fransk-game-record-kryssord-${words}`, JSON.stringify({ score: 42, at: 1 }));
+    fill((hint) => (hint === hintOf(rows()[0]) ? "" : answerOf(hint)));
+    click(button("Sjekk svar"));
+    expect(text()).toContain("Rekord: 0:42");
+    expect(text()).not.toContain("Rekord: 1:30");
+  });
+});

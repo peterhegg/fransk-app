@@ -7,11 +7,11 @@ import AiFeedback from "../components/AiFeedback.jsx";
 import { Dock } from "../components/GameUI.jsx";
 import {
   GameShell, ResultScreen, NotEnoughWords, Instruction, AnswerInput, AnswerLine, PrimaryButton, SpeakableWord,
-  FeedbackIcon, ExitConfirm, effectPrefs, useBackHandler, useGameClock, useGameRecord, formatScore,
+  FeedbackIcon, ExitConfirm, effectPrefs, useBackHandler, useGameClock, useGameRecord, sizeMode, loadRecord, formatScore,
   BUTTON_TEXT, EXIT_TEXT, FEEDBACK_TEXT, GAME_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
 import {
-  MIN_WORDS, eligibleWords, makeCrossword, wordOrder, filledCount, anyTyped, isFilled, nextUnfilledId, stepId,
+  MIN_WORDS, MAX_WORDS, eligibleWords, makeCrossword, wordOrder, filledCount, anyTyped, isFilled, nextUnfilledId, stepId,
   wordForCell, cellLetter, sanitizeTyped, checkAnswers, isPerfect, shownTyped, buildExplainPrompt, cellSizeFor,
 } from "./kryssordLogic.js";
 import { recordSubtitle } from "./spillALogic.js";
@@ -32,6 +32,7 @@ const TEXT = {
   nextWord: "Neste ord",
   perfect: "Perfekt!",
   recordNote: "Tiden blir rekord bare når alle ordene er riktige.",
+  recordSize: (words) => `Rekorden gjelder kryssord med ${words} ord.`,
 };
 
 // The visible area: the visual viewport shrinks when the on-screen keyboard opens.
@@ -210,7 +211,7 @@ export default function KryssordScreen({ words, onBack, isOnline, speak, screen,
     for (let i = 0; i < res.correct; i++) logDailyAnswer("vocab");
     onGameComplete?.();
     setStats(res);
-    if (isPerfect(res)) g.finish(res.seconds);   // the time is a record only when every word is right
+    if (isPerfect(res)) g.finish(res.seconds, sizeMode(res.total, MAX_WORDS));   // the time is a record only when every word is right
   };
   const again = () => { setStats(null); regenerate(); g.again(); };
 
@@ -229,7 +230,7 @@ export default function KryssordScreen({ words, onBack, isOnline, speak, screen,
     return (
       <GameShell {...shell} key="result" confirmExit={false}>
         <ResultScreen icon={perfect ? "🎉" : "🎯"} title={perfect ? TEXT.perfect : undefined} unit="seconds"
-          record={perfect ? g.result ?? undefined : { isRecord: false, previous: g.record }}
+          record={perfect ? g.result ?? undefined : { isRecord: false, previous: loadRecord("kryssord", sizeMode(stats.total, MAX_WORDS))?.score ?? null }}
           subtitle={perfect ? recordSubtitle(g.result, "seconds") : TEXT.recordNote}
           stats={[
             { label: RESULT_TEXT.correct, value: stats.correct, tone: "success" },
@@ -237,7 +238,9 @@ export default function KryssordScreen({ words, onBack, isOnline, speak, screen,
             { label: GAME_TEXT.time, value: formatScore(stats.seconds, "seconds"), tone: "neutral" },
           ]}
           primary={{ label: BUTTON_TEXT.playAgain, onClick: again }}
-          secondary={{ label: GAME_TEXT.home, onClick: () => onNav("home") }} />
+          secondary={{ label: GAME_TEXT.home, onClick: () => onNav("home") }}>
+          <p style={{ margin: 0, fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>{TEXT.recordSize(stats.total)}</p>
+        </ResultScreen>
         {!perfect && <WrongWords wrongWords={stats.wrongWords} speak={speak} />}
         {!perfect && (
           <AiFeedback isOnline={isOnline} resetKey={board.id} style={{ maxWidth: "100%", minHeight: 44, fontSize: "var(--ex-small-size)", padding: "10px 16px" }}

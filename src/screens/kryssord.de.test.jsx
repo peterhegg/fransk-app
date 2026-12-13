@@ -22,6 +22,7 @@ localStorage.setItem("sprakappen-lang", "de-CH");
 const { default: KryssordScreen } = await import("./KryssordScreen.jsx");
 const { langNameNo, langCode } = await import("../content.js");
 const { loadRecord } = await import("../components/frame/gameRecord.js");
+const { rawStorage } = await import("../storage-namespace.js");
 
 const BANK = [
   ["der Hund", "hunden"], ["das Haus", "huset"], ["der Mann", "mannen"], ["die Frau", "kvinnen"], ["das Brot", "brødet"],
@@ -123,5 +124,19 @@ describe("Kryssord in German (de-CH)", () => {
     expect(prompt).toContain("tysk kryssord");
     expect(prompt).toContain("Standard German as written in Switzerland");
     expect(prompt).not.toMatch(/fransk|french/i);
+  });
+});
+
+describe("Kryssord record per board size in German", () => {
+  it("is stored under the German prefix for the smaller size", () => {
+    render(BANK.slice(0, 5));
+    const words = rows().length;
+    expect(words).toBeLessThan(8);
+    act(() => { vi.advanceTimersByTime(20_000); });
+    fill(answerOf);
+    click(button("Sjekk svar"));
+    expect(rawStorage.getItem(`de-CH:fransk-game-record-kryssord-${words}`)).toContain("score");
+    expect(rawStorage.getItem(`fransk-game-record-kryssord-${words}`)).toBeNull();
+    expect(container.textContent).toContain(`Rekorden gjelder kryssord med ${words} ord.`);
   });
 });

@@ -16,6 +16,7 @@ localStorage.setItem("sprakappen-lang", "de-CH");
 const { default: MemoryMatchScreen } = await import("./MemoryMatchScreen.jsx");
 const { default: TidspressScreen } = await import("./TidspressScreen.jsx");
 const { langNameNo, langCode } = await import("../content.js");
+const { rawStorage } = await import("../storage-namespace.js");
 
 const BANK = [
   ["das Haus", "huset"], ["der Mann", "mannen"], ["die Frau", "kvinnen"], ["das Brot", "brødet"],
@@ -83,5 +84,18 @@ describe("Memory and Tidspress in German (de-CH)", () => {
     expect(container.textContent).toContain("Du trenger minst 4 ord for å spille. Nå har du 3.");
     render(<TidspressScreen words={BANK.slice(0, 7)} onBack={() => {}} speak={() => {}} onNav={() => {}} />);
     expect(container.textContent).toContain("Du trenger minst 8 ord for å spille. Nå har du 7.");
+  });
+});
+
+describe("Memory record per board size in German", () => {
+  it("is stored under the German prefix for the smaller size", () => {
+    localStorage.clear();
+    render(<MemoryMatchScreen words={BANK.slice(0, 5)} onBack={() => {}} speak={() => {}} onNav={() => {}} />);
+    act(() => { vi.advanceTimersByTime(3000); });
+    for (let p = 0; p < 5; p++) [...container.querySelectorAll(`button[data-pair="${p}"]`)].forEach(click);
+    act(() => { vi.advanceTimersByTime(1000); });
+    expect(rawStorage.getItem("de-CH:fransk-game-record-memory-5")).toContain("score");
+    expect(rawStorage.getItem("fransk-game-record-memory-5")).toBeNull();
+    expect(container.textContent).toContain("Rekorden gjelder brett med 5 par.");
   });
 });

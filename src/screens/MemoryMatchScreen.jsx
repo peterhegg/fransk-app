@@ -3,10 +3,10 @@ import { logGameSession } from "../utils.jsx";
 import { langCode } from "../content.js";
 import BottomNav from "../components/BottomNav.jsx";
 import {
-  GameShell, ResultScreen, NotEnoughWords, Instruction, FeedbackIcon, effectPrefs, useGameRecord, useFeedbackEffects, useGameClock,
+  GameShell, ResultScreen, NotEnoughWords, Instruction, FeedbackIcon, effectPrefs, useGameRecord, sizeMode, useFeedbackEffects, useGameClock,
   formatScore, instruction, BUTTON_TEXT, GAME_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
-import { memoryPool, memoryRound, recordSubtitle, memoryTokens, memoryColumns, MEMORY_MIN_PAIRS } from "./spillALogic.js";
+import { memoryPool, memoryRound, recordSubtitle, memoryTokens, memoryColumns, MEMORY_MIN_PAIRS, MEMORY_MAX_PAIRS } from "./spillALogic.js";
 import { restartable } from "./speakAgain.js";
 
 const FLIP_DELAY = 900;
@@ -224,7 +224,9 @@ export default function MemoryMatchScreen({ words, onBack, speak, screen, showWo
               { label: RESULT_TEXT.wrong, value: stats.mistakes, tone: "error" },
             ]}
             primary={{ label: BUTTON_TEXT.playAgain, onClick: g.again }}
-            secondary={{ label: GAME_TEXT.home, onClick: () => onNav("home") }} />
+            secondary={{ label: GAME_TEXT.home, onClick: () => onNav("home") }}>
+            <p style={{ margin: 0, fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>Rekorden gjelder brett med {stats.pairs} par.</p>
+          </ResultScreen>
         </div>
       </GameShell>
     );
@@ -232,6 +234,6 @@ export default function MemoryMatchScreen({ words, onBack, speak, screen, showWo
 
   return (
     <MemoryRound key={g.round} words={words} speak={speak} shell={shell}
-      onDone={(s) => { setStats(s); g.finish(s.seconds); }} />
+      onDone={(s) => { setStats(s); g.finish(s.seconds, sizeMode(s.pairs, MEMORY_MAX_PAIRS)); }} />
   );
 }

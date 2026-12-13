@@ -4,6 +4,10 @@ import { useState } from "react";
 // prefixes the key for every language but French. Games never touch word points.
 export const recordKey = (gameId, mode) => `fransk-game-record-${gameId}${mode ? `-${mode}` : ""}`;
 
+// Games whose board can be smaller than usual (Memory, Kryssord) keep one record
+// per size. The usual size keeps the plain key, so records saved before stay put.
+export const sizeMode = (size, usual) => (size === usual ? null : String(size));
+
 // better: "higher" (points, words in a row) or "lower" (time in seconds).
 export function isBetter(score, previous, better = "higher") {
   if (typeof score !== "number" || !Number.isFinite(score)) return false;
@@ -73,7 +77,8 @@ export function useGameRecord(gameId, { modes = [null], better = "higher", start
   return {
     phase, mode, setMode, record, result, round,
     start: () => { setResult(null); setRound(r => r + 1); setPhase("play"); },
-    finish: (score) => { const r = submitScore(gameId, mode, score, better); setResult(r); setPhase("result"); return r; },
+    // scoreMode: when the mode is only known at the end of the round (board size).
+    finish: (score, scoreMode = mode) => { const r = submitScore(gameId, scoreMode, score, better); setResult(r); setPhase("result"); return r; },
     again: () => { setResult(null); setRound(r => r + 1); setPhase("play"); },
     toStart: () => { setResult(null); setPhase("start"); },
   };

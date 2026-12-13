@@ -479,3 +479,48 @@ describe("Tidspress", () => {
     expect(container.textContent).not.toContain("Runden blir ikke lagret.");
   });
 });
+
+describe("Memory records per board size", () => {
+  const playBoard = (pairs, ms = 5000) => {
+    memory(BANK.slice(0, pairs));
+    tick(ms);
+    for (let p = 0; p < pairs; p++) cards().filter(c => c.dataset.pair === String(p)).forEach(click);
+    tick(1000);
+  };
+  const stored = (suffix) => localStorage.getItem(`fransk-game-record-memory${suffix}`);
+  const OLD = JSON.stringify({ score: 1, at: 1 });
+
+  it("a smaller board gets its own record and leaves the old one as it was", () => {
+    localStorage.setItem("fransk-game-record-memory", OLD);
+    playBoard(5);
+    expect(stored("")).toBe(OLD);
+    expect(JSON.parse(stored("-5")).score).toBeGreaterThan(1);
+    expect(container.textContent).toContain("Ny rekord!");
+    expect(container.textContent).toContain("Rekorden gjelder brett med 5 par.");
+  });
+
+  it("shows the record for the size just played", () => {
+    localStorage.setItem("fransk-game-record-memory", JSON.stringify({ score: 100, at: 1 }));
+    localStorage.setItem("fransk-game-record-memory-5", OLD);
+    playBoard(5);
+    expect(container.textContent).toContain("Rekord: 0:01");
+    expect(container.textContent).not.toContain("Rekord: 1:40");
+  });
+
+  it("8 pairs keeps using the old key", () => {
+    localStorage.setItem("fransk-game-record-memory", OLD);
+    playBoard(8);
+    expect(container.textContent).toContain("Rekord: 0:01");
+    expect(container.textContent).toContain("Rekorden gjelder brett med 8 par.");
+    expect(stored("-8")).toBeNull();
+  });
+
+  it.each(["{{", "null", "7", '{"score":"fort"}', '{"score":-3}'])("treats the broken value %s as no record", (broken) => {
+    localStorage.setItem("fransk-game-record-memory", OLD);
+    localStorage.setItem("fransk-game-record-memory-5", broken);
+    playBoard(5);
+    expect(container.textContent).toContain("Ny rekord!");
+    expect(JSON.parse(stored("-5")).score).toBeGreaterThan(0);
+    expect(stored("")).toBe(OLD);
+  });
+});

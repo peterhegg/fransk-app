@@ -153,6 +153,7 @@ if (g.phase === "result") return (
 // spill: <Runde key={g.round} … onDone={score => g.finish(score)} />
 ```
 - Rekordtyper: `better: "higher"` + `unit: "points"` (Tidspress) eller `"percent"` (Kategorisortering), `better: "lower"` + `unit: "seconds"` (Memory, Kryssord, Sudoku per vanskelighet som `mode`).
+- Brett med ulik størrelse (Memory par, Kryssord ord): `finish(score, sizeMode(size, vanlig))`. Vanlig størrelse (8) beholder nøkkelen uten tillegg, mindre brett får `-<størrelse>`. Vis hvilken størrelse rekorden gjelder.
 - Lik score er ikke ny rekord. Gammel rekord leses før lagring, så «Ny rekord!»/«Rekord: …» blir riktig.
 - Tidspress: `useGameRecord("tidspress")` leser `fransk-tidspress-highscore` første gang og kopierer den til ny nøkkel. Gammel nøkkel blir stående.
 - «Hjem» på resultatskjermen: `secondary={{ label: GAME_TEXT.home, onClick: () => onNav("home") }}` (går til Hjem, ikke Øv).
