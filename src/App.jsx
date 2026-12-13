@@ -1099,7 +1099,7 @@ export default function App() {
   );
 
   if (screen === "kryssord") return (
-    <KryssordScreen words={gloseWords} onBack={backToHub} isOnline={isOnline} screen={screen} showWords={showWords} onNav={handleNav} onGameComplete={maybeTouchStreak} />
+    <KryssordScreen words={gloseWords} onBack={backToHub} isOnline={isOnline} speak={speak} screen={screen} showWords={showWords} onNav={handleNav} onGameComplete={maybeTouchStreak} />
   );
 
   if (screen === "historiediktat") return (
