@@ -5,6 +5,7 @@ import { shuffle, logDailyAnswer, logSentenceAnswer, loadUserProfile } from "../
 import { getActiveLang } from "../languages/index.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { revealOnMount } from "../reveal.js";
+import { checkSentenceAnswer } from "./sentence-check.js";
 
 function levelInstructions(level) {
   const l = level || "A1/A2";
@@ -40,53 +41,6 @@ NIVÅKRAV (${lvl}): ${lvlInstr}
 
 Svar KUN med en gyldig JSON-array, ingen markdown:
 [{"no":"norsk setning","fr":"korrekt ${lang.label.toLowerCase()} oversettelse"}]`;
-}
-
-function normalizeSentence(s) {
-  return s
-    .trim()
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[.,!?;:«»"""]/g, " ")
-    .replace(/[''`]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function wordLevenshtein(a, b) {
-  const m = a.length, n = b.length;
-  const dp = Array.from({ length: m + 1 }, (_, i) =>
-    Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0))
-  );
-  for (let i = 1; i <= m; i++)
-    for (let j = 1; j <= n; j++)
-      dp[i][j] = a[i - 1] === b[j - 1] ? dp[i - 1][j - 1] : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
-  return dp[m][n];
-}
-
-function checkSentenceAnswer(input, correctFr) {
-  const inp = normalizeSentence(input);
-  const cor = normalizeSentence(correctFr);
-
-  if (inp === cor) return { result: "correct", explanation: "" };
-
-  const inpWords = inp.split(" ").filter(Boolean);
-  const corWords = cor.split(" ").filter(Boolean);
-  const tol = (w) => Math.max(1, Math.floor(w.length / 5));
-
-  const missing = corWords.filter(cw => !inpWords.some(iw => iw === cw || wordLevenshtein(iw, cw) <= tol(cw)));
-  const extra = inpWords.filter(iw => !corWords.some(cw => iw === cw || wordLevenshtein(iw, cw) <= tol(cw)));
-  const matchRatio = (corWords.length - missing.length) / Math.max(corWords.length, 1);
-
-  const parts = [];
-  if (missing.length) parts.push(`Mangler: «${missing.join(" ")}»`);
-  if (extra.length) parts.push(`Ekstra ord: «${extra.join(" ")}»`);
-  if (!parts.length) parts.push("Feil rekkefølge på ordene");
-  const explanation = parts.join(" · ");
-
-  if (matchRatio >= 0.85) return { result: "close", explanation };
-  return { result: "wrong", explanation };
 }
 
 export default function SentenceTranslationScreen({
