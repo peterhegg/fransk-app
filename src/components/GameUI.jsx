@@ -19,7 +19,7 @@ export function GameHeader({ onBack, backLabel = "Tilbake", title, icon, right }
       padding: "calc(env(safe-area-inset-top, 20px) + 16px) 16px 10px", gap: 8, flexShrink: 0,
     }}>
       <button onClick={onBack} className="press" style={{
-        background: "none", border: "none", color: "var(--text-subtle)", fontSize: 14,
+        background: "none", border: "none", color: "var(--text-subtle)", fontSize: "var(--ex-small-size)",
         cursor: "pointer", fontFamily: "var(--font-body)", padding: "0 4px",
         minWidth: 64, minHeight: 44, textAlign: "left", whiteSpace: "nowrap",
       }}>← {backLabel}</button>
@@ -54,12 +54,12 @@ export function GameProgress({ total, current, style }) {
 export function CountPill({ children, tone = "subtle" }) {
   const color = tone === "success" ? "var(--color-success)" : tone === "streak" ? "var(--color-streak)"
     : tone === "accent" ? "var(--cream)" : "var(--text-subtle)";
-  return <span style={{ fontSize: 13, fontWeight: 600, color, fontFamily: "var(--font-body)", whiteSpace: "nowrap" }}>{children}</span>;
+  return <span style={{ fontSize: "var(--ex-small-size)", fontWeight: 600, color, fontFamily: "var(--font-body)", whiteSpace: "nowrap" }}>{children}</span>;
 }
 
 export function PromptLabel({ children, style }) {
-  return <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase",
-    letterSpacing: 1.4, fontFamily: "var(--font-body)", fontWeight: 600, ...style }}>{children}</div>;
+  return <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", textTransform: "uppercase",
+    letterSpacing: 0.8, fontFamily: "var(--font-body)", fontWeight: 600, ...style }}>{children}</div>;
 }
 
 export function Card({ children, feature, style, className = "" }) {
@@ -71,18 +71,18 @@ export function Card({ children, feature, style, className = "" }) {
 
 export function PrimaryButton({ children, onClick, disabled, style }) {
   return <button onClick={onClick} disabled={disabled} className="press" style={{
-    padding: "15px 22px", background: disabled ? "var(--surface)" : "var(--cream)",
+    minHeight: "var(--ex-touch)", padding: "15px 22px", background: disabled ? "var(--surface)" : "var(--cream)",
     color: disabled ? "var(--text-subtle)" : "var(--on-accent)", border: "none",
-    borderRadius: "var(--radius-control)", fontSize: 15, fontWeight: 700,
+    borderRadius: "var(--radius-control)", fontSize: "var(--ex-body-size)", fontWeight: 700,
     cursor: disabled ? "not-allowed" : "pointer", fontFamily: "var(--font-body)", letterSpacing: 0.2, ...style,
   }}>{children}</button>;
 }
 
 export function GhostButton({ children, onClick, style }) {
   return <button onClick={onClick} className="press" style={{
-    padding: "15px 22px", background: "var(--surface)", color: "var(--text)",
+    minHeight: "var(--ex-touch)", padding: "15px 22px", background: "var(--surface)", color: "var(--text)",
     border: "1px solid var(--border)", borderRadius: "var(--radius-control)",
-    fontSize: 15, fontWeight: 500, cursor: "pointer", fontFamily: "var(--font-body)", ...style,
+    fontSize: "var(--ex-body-size)", fontWeight: 500, cursor: "pointer", fontFamily: "var(--font-body)", ...style,
   }}>{children}</button>;
 }
 
@@ -98,7 +98,7 @@ export function OptionButton({ children, state = "idle", onClick, align = "cente
   }[state] || {};
   const anim = state === "correct" ? "fb-anim-correct" : state === "wrong" ? "fb-anim-wrong" : "";
   return <button onClick={onClick} disabled={state !== "idle"} className={`press ${anim}`} style={{
-    padding: "15px 14px", borderRadius: "var(--radius-control)", border: `2px solid ${map.bd}`,
+    minHeight: 44, padding: "15px 14px", borderRadius: "var(--radius-control)", border: `2px solid ${map.bd}`,
     background: map.bg, color: map.fg, fontFamily: "var(--font-body)", fontWeight: 500,
     cursor: state === "idle" ? "pointer" : "default", textAlign: align, lineHeight: 1.35,
     transition: "background var(--duration-normal), border-color var(--duration-normal), color var(--duration-normal)", ...style,
@@ -114,8 +114,8 @@ export function Chip({ children, tone = "idle", onClick, style }) {
     wrong:   { bg: "var(--fb-wrong-bg)",   bd: "var(--fb-wrong-border)",   fg: "var(--fb-wrong)" },
   }[tone] || {};
   return <button onClick={onClick} className="press" style={{
-    padding: "9px 13px", borderRadius: "var(--radius-chip)", border: `1.5px solid ${map.bd}`,
-    background: map.bg, color: map.fg, fontFamily: "var(--font-body)", fontSize: 15, fontWeight: 500,
+    minHeight: 44, minWidth: 44, padding: "9px 13px", borderRadius: "var(--radius-chip)", border: `1.5px solid ${map.bd}`,
+    background: map.bg, color: map.fg, fontFamily: "var(--font-body)", fontSize: "var(--ex-small-size)", fontWeight: 500,
     cursor: "pointer", lineHeight: 1, transition: "all var(--duration-normal)", ...style,
   }}>{children}</button>;
 }
@@ -127,7 +127,7 @@ export function StatCard({ label, value, tone = "accent" }) {
     padding: "16px 18px", textAlign: "center", minWidth: 82,
   }}>
     <div style={{ fontSize: 26, fontWeight: 700, color, fontFamily: "var(--font-body)", lineHeight: 1 }}>{value}</div>
-    <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.8, marginTop: 6 }}>{label}</div>
+    <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 6 }}>{label}</div>
   </div>;
 }
 
@@ -141,7 +141,7 @@ export function GameResult({ icon, title, subtitle, stats = [], primary, seconda
         <div style={{ fontSize: 60, lineHeight: 1, animation: "celebrate 0.5s var(--ease-spring) both" }}>{icon}</div>
         <div style={{ textAlign: "center" }}>
           <div style={{ fontFamily: "var(--font-display)", fontSize: 30, fontWeight: 500, color: "var(--text)", letterSpacing: "-0.5px" }}>{title}</div>
-          {subtitle && <div style={{ fontSize: 13, color: "var(--text-subtle)", marginTop: 8, fontFamily: "var(--font-body)", lineHeight: 1.5, maxWidth: 300 }}>{subtitle}</div>}
+          {subtitle && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 8, fontFamily: "var(--font-body)", lineHeight: 1.5, maxWidth: 300 }}>{subtitle}</div>}
         </div>
         {stats.length > 0 && (
           <div className="stagger" style={{ display: "flex", gap: 10, flexWrap: "wrap", justifyContent: "center" }}>
@@ -167,7 +167,7 @@ export function LoadingState({ icon, label = "Laster…", bottomNav }) {
       <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16 }}>
         {icon && <div style={{ fontSize: 50 }}>{icon}</div>}
         <div style={{ width: 34, height: 34, border: "3px solid var(--border)", borderTopColor: "var(--cream)", borderRadius: "50%", animation: "spin 0.8s linear infinite" }} />
-        <div style={{ fontSize: 13, color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>{label}</div>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>{label}</div>
       </div>
       {bottomNav}
     </div>
@@ -205,8 +205,8 @@ export function AudioButton({ playing, onClick, onSlow }) {
       {onSlow && (
         <button onClick={onSlow} className="press" style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3,
           background: "var(--surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-control)",
-          padding: "10px 13px", cursor: "pointer", color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>
-          <span style={{ fontSize: 17 }}>🐢</span><span style={{ fontSize: 10 }}>Sakte</span>
+          minWidth: "var(--ex-touch)", minHeight: "var(--ex-touch)", padding: "10px 13px", cursor: "pointer", color: "var(--text-subtle)", fontFamily: "var(--font-body)" }}>
+          <span style={{ fontSize: 17 }}>🐢</span><span style={{ fontSize: "var(--ex-small-size)" }}>Sakte</span>
         </button>
       )}
     </div>
