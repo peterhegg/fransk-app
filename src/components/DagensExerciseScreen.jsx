@@ -111,7 +111,9 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
         </>
       ) : (
         <>
-          <div onFocus={handleFocus} style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10 }}>
+          <div onFocus={handleFocus} style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10 }}
+            // Enter in an empty field also moves to the other one (AnswerInput only submits text).
+            onKeyDown={e => { if (e.key === "Enter" && !e.target.value.trim()) (e.target === inputRef.current ? frRef : inputRef).current?.focus(); }}>
             <AnswerInput inputRef={inputRef} value={noInput} onChange={setNoInput} lang="no" placeholder="Skriv på norsk…"
               onSubmit={() => frInput.trim() ? submit() : frRef.current?.focus()} />
             <AnswerInput inputRef={frRef} value={frInput} onChange={setFrInput} lang={langCode} placeholder={`Skriv på ${langNameNo}…`} autoFocus={false}

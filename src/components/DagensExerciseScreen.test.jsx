@@ -36,6 +36,10 @@ describe("Dagens gloser, copy phase", () => {
     for (let round = 1; round <= 2; round++) {
       expect(container.textContent).toContain(`Ord 1 av 1 · runde ${round} av 2`);
       const [no, fr] = container.querySelectorAll("input");
+      enter(no);
+      expect(document.activeElement).toBe(fr);
+      enter(fr);
+      expect(document.activeElement).toBe(no);
       type(no, "katten");
       enter(no);
       expect(document.activeElement).toBe(fr);
