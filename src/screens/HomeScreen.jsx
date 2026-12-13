@@ -5,7 +5,7 @@ import { tutorVisible } from "../hooks/useTutorPrefs.js";
 import { usePushSubscription, syncPushSubscription, sendTestPush } from "../hooks/usePushSubscription.js";
 import OnboardingScreen from "./OnboardingScreen.jsx";
 import { MODES, DAGENS_GLOSE_KEY, MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
-import { GRAMMAR_TOPICS, VOCAB_GOALS, VOCAB_CAT_ORDER, VOCAB_CAT_MAP, ORDMESTER_GOALS, dateLocale, greeting, brand, modeImages as MODE_IMAGES, goalImages } from "../content.js";
+import { GRAMMAR_TOPICS, VOCAB_GOALS, VOCAB_CAT_ORDER, VOCAB_CAT_MAP, ORDMESTER_GOALS, dateLocale, greeting, brand, modeImages as MODE_IMAGES, goalImages, accentTolerant } from "../content.js";
 import { canVibrate } from "../components/frame/effects.js";
 import SortableList from "../components/SortableList.jsx";
 import ExitConfirm from "../components/frame/ExitConfirm.jsx";
@@ -715,16 +715,19 @@ function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggle
           ))}
         </div>
 
-        <div style={{ marginBottom: 18, background: "var(--bg)", borderRadius: 14, padding: "12px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <div>
-            <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>STAVING</div>
-            <div style={{ fontSize: 13, color: "var(--text)", marginTop: 2 }}>Aksenter må stemme (é ≠ e)</div>
+        {/* Only languages with an accent-tolerant check show this switch. */}
+        {accentTolerant && (
+          <div style={{ marginBottom: 18, background: "var(--bg)", borderRadius: 14, padding: "12px 14px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <div>
+              <div style={{ fontSize: 11, color: "var(--text-subtle)", textTransform: "uppercase", letterSpacing: 0.5 }}>STAVING</div>
+              <div style={{ fontSize: 13, color: "var(--text)", marginTop: 2 }}>Aksenter må stemme (é ≠ e)</div>
+            </div>
+            <button className="switch-hit" role="switch" aria-checked={!!profile.strictAccents} aria-label="Aksenter må stemme" onClick={() => set("strictAccents", !profile.strictAccents)}
+              style={{ width: 44, height: 26, borderRadius: 13, background: profile.strictAccents ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
+              <div style={{ position: "absolute", top: 3, left: profile.strictAccents ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
+            </button>
           </div>
-          <button className="switch-hit" role="switch" aria-checked={!!profile.strictAccents} aria-label="Aksenter må stemme" onClick={() => set("strictAccents", !profile.strictAccents)}
-            style={{ width: 44, height: 26, borderRadius: 13, background: profile.strictAccents ? "rgba(90,154,240,0.65)" : "var(--border)", border: "none", cursor: "pointer", position: "relative", flexShrink: 0 }}>
-            <div style={{ position: "absolute", top: 3, left: profile.strictAccents ? 21 : 3, width: 20, height: 20, borderRadius: "50%", background: "white", transition: "left 0.2s" }} />
-          </button>
-        </div>
+        )}
 
         <div style={{ marginBottom: 18, background: "var(--bg)", borderRadius: 14, padding: "12px 14px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
