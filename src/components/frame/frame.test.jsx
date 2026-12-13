@@ -25,6 +25,7 @@ const { submitScore, loadRecord, recordKey, isBetter, formatScore } = await impo
 const { default: GameStart } = await import("./GameStart.jsx");
 const { default: GameShell } = await import("./GameShell.jsx");
 const { handleBackPress } = await import("./backGuard.js");
+const { default: BottomNav } = await import("../BottomNav.jsx");
 const { pickGameWords } = await import("./gameWords.js");
 const { default: NotEnoughWords } = await import("./NotEnoughWords.jsx");
 const { default: ResultScreen } = await import("./ResultScreen.jsx");
@@ -466,5 +467,20 @@ describe("Enter moves on", () => {
     click("Tilbake");
     pressEnter();
     expect(onNext).not.toHaveBeenCalled();
+  });
+});
+
+describe("bottom menu and button row", () => {
+  it("hides the bottom menu while the button row shows, on any screen", () => {
+    const nav = <BottomNav screen="boying-ovelse" showWords={false} onNav={() => {}} />;
+    render(<ExerciseFrame title="Bøyingstest" onBack={() => {}} bottomNav={nav} primary={{ label: "Sjekk svar", onClick: () => {} }}><p>x</p></ExerciseFrame>);
+    expect(container.textContent).not.toContain("Hjem");
+    expect(container.querySelector("[data-action-bar]")).toBeTruthy();
+  });
+  it("shows the menu with room for it when there is no button row", () => {
+    const nav = <BottomNav screen="boying-ovelse" showWords={false} onNav={() => {}} />;
+    render(<ExerciseFrame title="Bøyingstest" onBack={() => {}} bottomNav={nav}><p>x</p></ExerciseFrame>);
+    expect(container.textContent).toContain("Hjem");
+    expect(container.firstChild.style.paddingBottom).toContain("84px");
   });
 });
