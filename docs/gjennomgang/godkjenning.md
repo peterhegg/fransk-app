@@ -10,9 +10,9 @@ Se på bildene. Si **ja** eller **nei** for hver skjerm. Skriv gjerne hva du vil
 ## Se på dette først
 
 1. **Min egen setning:** etter en feil ligger skrivefeltet skjult bak «Sjekk svar». Du må rulle. Dette bør rettes. (Skjerm 12)
-2. **Hjem:** teksten er større. Søkefeltet havner under skjermkanten. (Skjerm 01)
+2. **Hjem:** rettet. Søkefeltet ligger nå rett under overskriften. Er det greit? (Skjerm 01)
 3. **Ordbanken:** toppfeltet tar over halve skjermen. «+ Legg til» får egen linje. (Skjerm 03)
-4. **Tysk:** hilsenen er dialekt («Guete Abig»). Appen ber ellers om standardtysk. Hva vil du ha? (Skjerm 30)
+4. **Tysk:** rettet. Hilsenen er nå standardtysk («Guten Abend»). (Skjerm 30)
 5. **Lyst tema:** «Poeng» og «Tid» er røde. Det ligner på «Feil». (Skjerm 19 og 20)
 6. **Du er kommentatoren:** de franske setningene er ikke sjekket av en som har fransk som morsmål. (Skjerm 10)
 7. **Øv:** ord deles i de smale kortene («Kjenn-skap»). Er det tungt å lese? (Skjerm 02)
@@ -23,7 +23,7 @@ Se på bildene. Si **ja** eller **nei** for hver skjerm. Skriv gjerne hva du vil
 
 **Nytt:** Større skrift. Ingen overskrifter med bare store bokstaver. Mindre kursiv. «Lytt: Tour de France» heter «Hør: Tour de France». Læringsmål kan dras med ≡.
 
-**Se etter:** Får du plass til det du trenger uten å rulle mye? Søkefeltet ligger nå lenger ned.
+**Se etter:** Får du plass til det du trenger uten å rulle mye? Søkefeltet er flyttet opp, så du ser det uten å rulle.
 
 |  | Før | Etter |
 |---|---|---|
@@ -299,7 +299,7 @@ Disse finnes ikke i appen du bruker nå (unntatt 20 og 21, som er bygget om).
 
 **Nytt:** Større tekst. Overskrifter er ikke bare store bokstaver.
 
-**Se etter:** Hilsenen er dialekt («Guete Abig»).
+**Se etter:** Hilsenen er standardtysk. Søkefeltet ligger øverst.
 
 |  | Etter |
 |---|---|

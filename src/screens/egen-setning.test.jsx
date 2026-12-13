@@ -146,3 +146,47 @@ describe("Min egen setning", () => {
     expect(loadActivityLog()[0].sentences).toBe(5);
   });
 });
+
+describe("Min egen setning: the rewrite field stays visible", () => {
+  let scrolled;
+  beforeEach(() => {
+    scrolled = [];
+    Element.prototype.scrollIntoView = function (options) { scrolled.push({ node: this, options }); };
+  });
+  afterEach(() => { delete Element.prototype.scrollIntoView; });
+  const rewriteScrolls = () => scrolled.filter(s => s.node.hasAttribute("data-rewrite"));
+
+  it("scrolls the new field up inside the scroll area after a wrong answer and after a failed rewrite", async () => {
+    answer = reply("Je mange une pomme.", false);
+    await render(bank);
+    await type("je manger pomme");
+    await enter();
+    expect(rewriteScrolls()).toHaveLength(1);
+    expect(rewriteScrolls()[0].options).toEqual({ block: "end" });
+    const block = container.querySelector("[data-rewrite]");
+    expect(block.querySelector("textarea")).toBe(field());
+    // The button row is outside the scroll area, so it cannot cover the field.
+    expect(block.closest("main")).toBeTruthy();
+    expect(container.querySelector("[data-action-bar]").closest("main")).toBeNull();
+    await type("feil igjen");
+    expect(rewriteScrolls()).toHaveLength(1);
+    await enter();
+    expect(rewriteScrolls()).toHaveLength(2);
+  });
+
+  it("keeps the focused field in view when the screen keyboard resizes the view", async () => {
+    const viewport = new EventTarget();
+    Object.defineProperty(window, "visualViewport", { value: viewport, configurable: true });
+    try {
+      await render(bank);
+      const resize = () => act(async () => { viewport.dispatchEvent(new Event("resize")); });
+      await resize();
+      expect(scrolled).toHaveLength(0);
+      field().focus();
+      await resize();
+      expect(scrolled.at(-1)).toEqual({ node: field(), options: { block: "center" } });
+    } finally {
+      delete window.visualViewport;
+    }
+  });
+});

@@ -20,8 +20,17 @@ const EMPTY_CARD = { text: "", loading: false, error: "", verdict: null, rewrite
 const NOTE = { fontSize: "var(--ex-small-size)", lineHeight: "var(--ex-line)" };
 
 function SentenceField({ value, onChange, onSubmit, readOnly, label }) {
+  const ref = useRef(null);
+  // The screen keyboard shrinks the view, sometimes long after focus: keep the field in sight.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const keep = () => { if (document.activeElement === ref.current) ref.current.scrollIntoView?.({ block: "center" }); };
+    viewport?.addEventListener("resize", keep);
+    return () => viewport?.removeEventListener("resize", keep);
+  }, []);
   return (
     <textarea
+      ref={ref}
       rows={2}
       value={value}
       readOnly={readOnly}
@@ -55,6 +64,7 @@ export default function EgenSetningScreen({ words, grammarWords, isOnline, onBac
   const [correct, setCorrect] = useState(0);
   const [done, setDone] = useState(false);
   const requestRef = useRef(null);
+  const rewriteRef = useRef(null);
 
   useEffect(() => () => {
     requestRef.current?.abort();
@@ -62,6 +72,12 @@ export default function EgenSetningScreen({ words, grammarWords, isOnline, onBac
   }, []);
 
   const patch = (changes) => setCard(c => ({ ...c, ...changes }));
+
+  // The new field appears under a tall correction: scroll it up above the button row.
+  const needsRewrite = !!card.verdict && !card.verdict.correct && !card.verdict.unchanged && !card.rewritten && !card.skipped;
+  useEffect(() => {
+    if (needsRewrite) rewriteRef.current?.scrollIntoView?.({ block: "end" });
+  }, [needsRewrite, card.tries]);
 
   const nav = <BottomNav screen={screen} showWords={showWords} onNav={onNav} />;
   // No header icon: the title must fit next to «Tilbake» on a narrow phone.
@@ -101,7 +117,7 @@ export default function EgenSetningScreen({ words, grammarWords, isOnline, onBac
   const pair = tasks[idx];
   const { verdict } = card;
   const sentence = card.text.trim();
-  const rewriting = !!verdict && !verdict.correct && !verdict.unchanged && !card.rewritten && !card.skipped;
+  const rewriting = needsRewrite;
   const answered = idx + (verdict ? 1 : 0);
 
   const submit = async () => {
@@ -202,7 +218,7 @@ export default function EgenSetningScreen({ words, grammarWords, isOnline, onBac
       )}
 
       {rewriting && (
-        <>
+        <div ref={rewriteRef} data-rewrite style={{ width: "100%", flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--ex-gap)" }}>
           <div style={{ ...NOTE, textAlign: "center", fontWeight: 600 }}>{OWN_SENTENCE_TEXT.rewrite}</div>
           {card.problem && (
             <FeedbackBox kind="retry" effectKey={`${idx}|${card.tries}`}>
@@ -212,7 +228,7 @@ export default function EgenSetningScreen({ words, grammarWords, isOnline, onBac
           <SentenceField value={card.rewrite} label={OWN_SENTENCE_TEXT.rewrite} onSubmit={submitRewrite}
             onChange={rewrite => patch({ rewrite })} />
           <GhostButton onClick={() => patch({ skipped: true })}>{OWN_SENTENCE_TEXT.skip}</GhostButton>
-        </>
+        </div>
       )}
 
       {card.rewritten && <FeedbackBox kind="correct" title={OWN_SENTENCE_TEXT.rewritten} effectKey={`${idx}|rewritten`} />}
