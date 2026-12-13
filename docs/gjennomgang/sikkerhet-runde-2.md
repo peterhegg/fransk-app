@@ -2,7 +2,7 @@
 
 Gren: `claude/gj-sikkerhet-2`, kuttet fra `gjennomgang` 663027d og flettet med 849ae1b.
 Gjennomgått med fire Sonnet-subagenter, én per område. Hvert funn er sjekket på nytt før det ble rettet.
-Resultat: `npm test` 2035/2035 grønne, lint 0 feil, build grønn.
+Resultat: `npm test` 2154/2154 grønne, lint 0 feil, build grønn.
 
 ## Hva Peter må vite (kort)
 - **21 av ordene dine har mistet en parentes i oversettelsen.** «å kjenne (noen/noe)» ble for eksempel til «å kjenne». Feilen er rettet. Disse 21 ordene får ikke parentesen tilbake av seg selv, og det trengs en egen reparasjon (se nederst). Tallet er målt mot STATIC_VOCAB i `peters-ordbank-2026-12-13.txt`. Ord du har skrevet selv kan ikke måles.
@@ -64,5 +64,11 @@ Resultat: `npm test` 2035/2035 grønne, lint 0 feil, build grønn.
 - `5cbf288` `.gitignore`: testdata, worktrees, `settings.local.json`, `public/__*`
 - AiFeedback-parsing, nivåsjekk i Min egen setning, Lyttejakt-vakt, vakt for egne kategorier (én commit hver)
 
-## Forslag til reparasjon av de 21 ordene (ikke gjort)
-Legg til en engangsmigrering etter samme mønster som WORD_FIXES. Den skal sette `no` tilbake til STATIC_VOCAB-verdien bare når lagret `no` er **nøyaktig** lik STATIC-verdien uten parentes. Da blir ikke Peters egne endringer berørt. Må gå via hovedøkt (`utils.jsx` og `word-fixes`).
+## Reparasjon av de 21 ordene (bygget etter Peters ja)
+`src/wordbank/paren-repair.js`, kalt fra `loadWords`:
+- **Retter bare eksakte treff.** `no` settes tilbake til den innebygde teksten bare når lagret `no` er nøyaktig den innebygde teksten med én eller flere avsluttende parenteser kuttet. Kan teksten komme fra flere innebygde tekster, gjøres ingenting.
+- **Rører bare `no`.** Poeng, `goal`, `cat`, `catLocked`, `id`, `phonetic`, `forms` og Peters egne ord er urørt.
+- **Kjører én gang per språk.** Flagget er `fransk-paren-repair`, og de-CH får egen nøkkel via språk-proxyen. Fransk bruker STATIC_VOCAB, tysk bruker DE_STATIC_VOCAB.
+- **Tar sikkerhetskopi først.** Lagret tekst kopieres til `<ordnøkkel>-paren-repair-backup` før første endring, og en eksisterende kopi overskrives aldri.
+- **Testet** med falsk bank: kuttet ord, egne endringer, ikke-innebygde ord, riktige ord, tysk, ukjent språk, lagringsfeil og en full `loadWords`-runde.
+- **Peters testdata:** 21 av 394 ord blir rettet (bare telling).
