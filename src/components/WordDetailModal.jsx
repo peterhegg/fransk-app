@@ -1,13 +1,12 @@
 import { speak as ttsSpeak } from "../tts.js";
 import { useState, useRef, useEffect } from "react";
 import { MASTERY_COLORS, MASTERY_LABELS, MASTERY_POINTS } from "../constants.js";
-import { VOCAB_CAT_ORDER, VOCAB_CAT_MAP, GRAMMAR_TOPICS, formLabels } from "../content.js";
+import { VOCAB_CAT_ORDER, VOCAB_CAT_MAP, GRAMMAR_TOPICS, formLabels, langNameNo } from "../content.js";
 import { getWordTier } from "../utils.jsx";
 import { getCatForWord, withCategory } from "../wordbank/categories.js";
 import { isDuplicateEdit } from "../wordbank/duplicates.js";
-import { getActiveLang } from "../languages/index.js";
 
-const LANG_NAME = getActiveLang().label;
+const LANG_NAME = langNameNo.charAt(0).toUpperCase() + langNameNo.slice(1);
 
 function speakFr(text) {
   ttsSpeak(text, { rate: 0.9 });
@@ -153,12 +152,12 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
                 style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 14, padding: "10px 14px", outline: "none" }} />
 
               <div style={{ marginTop: 8, background: "var(--bg)", borderRadius: 12, padding: "12px 14px" }}>
-                <div style={{ fontSize: 11, color: "var(--cream-deep)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>Godkjente stavemåter ({LANG_NAME.toLowerCase()})</div>
+                <div style={{ fontSize: 11, color: "var(--cream-deep)", textTransform: "uppercase", letterSpacing: 0.5, marginBottom: 8 }}>Godkjente stavemåter ({langNameNo})</div>
                 {frAccepted.map((v, i) => (
                   <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
                     <span style={{ flex: 1, fontSize: 13, color: "var(--text)", fontStyle: "italic" }}>{v}</span>
                     <button onClick={() => setFrAccepted(a => a.filter((_, j) => j !== i))}
-                      style={{ background: "none", border: "none", color: "var(--color-error)", fontSize: 16, cursor: "pointer", lineHeight: 1, padding: "0 4px" }}>×</button>
+                      style={{ background: "none", border: "none", color: "var(--color-error)", fontSize: 18, cursor: "pointer", lineHeight: 1, width: 44, height: 44, flexShrink: 0 }}>×</button>
                   </div>
                 ))}
                 <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
@@ -167,7 +166,7 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
                     placeholder="Ny stavemåte…"
                     style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 13, padding: "7px 10px", outline: "none" }} />
                   <button onClick={() => { if (newFrAccepted.trim()) { setFrAccepted(a => [...a, newFrAccepted.trim()]); setNewFrAccepted(""); } }}
-                    style={{ background: "var(--track)", border: "none", borderRadius: 8, color: "var(--cream)", fontSize: 13, fontWeight: 600, padding: "7px 12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>+</button>
+                    style={{ background: "var(--track)", border: "none", borderRadius: 8, color: "var(--cream)", fontSize: 16, fontWeight: 600, width: 44, height: 44, flexShrink: 0, cursor: "pointer", fontFamily: "var(--font-body)" }}>+</button>
                 </div>
               </div>
 
@@ -177,7 +176,7 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
                   <div key={i} style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
                     <span style={{ flex: 1, fontSize: 13, color: "var(--text)" }}>{v}</span>
                     <button onClick={() => setNoAccepted(a => a.filter((_, j) => j !== i))}
-                      style={{ background: "none", border: "none", color: "var(--color-error)", fontSize: 16, cursor: "pointer", lineHeight: 1, padding: "0 4px" }}>×</button>
+                      style={{ background: "none", border: "none", color: "var(--color-error)", fontSize: 18, cursor: "pointer", lineHeight: 1, width: 44, height: 44, flexShrink: 0 }}>×</button>
                   </div>
                 ))}
                 <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
@@ -186,7 +185,7 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
                     placeholder="Ny stavemåte…"
                     style={{ flex: 1, background: "var(--surface)", border: "1px solid var(--border)", borderRadius: 8, color: "var(--text)", fontFamily: "var(--font-body)", fontSize: 13, padding: "7px 10px", outline: "none" }} />
                   <button onClick={() => { if (newNoAccepted.trim()) { setNoAccepted(a => [...a, newNoAccepted.trim()]); setNewNoAccepted(""); } }}
-                    style={{ background: "var(--track)", border: "none", borderRadius: 8, color: "var(--cream)", fontSize: 13, fontWeight: 600, padding: "7px 12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>+</button>
+                    style={{ background: "var(--track)", border: "none", borderRadius: 8, color: "var(--cream)", fontSize: 16, fontWeight: 600, width: 44, height: 44, flexShrink: 0, cursor: "pointer", fontFamily: "var(--font-body)" }}>+</button>
                 </div>
               </div>
 
@@ -253,7 +252,7 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
             </div>
             {!isGrammar && (
               <button onClick={() => setEditingCat(e => !e)}
-                style={{ background: "var(--track)", border: "none", borderRadius: 10, color: "var(--cream)", fontSize: 12, fontWeight: 500, padding: "6px 12px", cursor: "pointer", fontFamily: "var(--font-body)" }}>
+                style={{ background: "var(--track)", border: "none", borderRadius: 10, color: "var(--cream)", fontSize: 14, fontWeight: 500, padding: "0 14px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)" }}>
                 {editingCat ? "Avbryt" : "Endre"}
               </button>
             )}
@@ -263,15 +262,17 @@ export default function WordDetailModal({ word, onClose, onSave, onDelete, extra
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
                 {allCats.map(cat => (
                   <button key={cat} onClick={() => setSelectedCat(cat)}
-                    style={{ background: selectedCat === cat ? "var(--track)" : "var(--surface)", border: `1px solid ${selectedCat === cat ? "var(--cream)" : "var(--border)"}`, borderRadius: 20, padding: "5px 12px", cursor: "pointer", fontSize: 12, color: selectedCat === cat ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
+                    style={{ background: selectedCat === cat ? "var(--track)" : "var(--surface)", border: `1px solid ${selectedCat === cat ? "var(--cream)" : "var(--border)"}`, borderRadius: 22, padding: "0 14px", minHeight: 44, cursor: "pointer", fontSize: 14, color: selectedCat === cat ? "var(--cream)" : "var(--text)", fontFamily: "var(--font-body)", transition: "all 0.15s" }}>
                     {cat}
                   </button>
                 ))}
               </div>
-              <button onClick={save}
-                style={{ width: "100%", background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14, padding: "12px", cursor: "pointer" }}>
-                Lagre kategori
-              </button>
+              <div style={{ position: "sticky", bottom: -40, padding: "8px 0 16px", background: "var(--bg)" }}>{/* -40 cancels the sheet padding */}
+                <button onClick={save}
+                  style={{ width: "100%", minHeight: 48, background: "var(--cream)", border: "none", borderRadius: 12, color: "var(--bg)", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, cursor: "pointer" }}>
+                  Lagre kategori
+                </button>
+              </div>
             </>
           )}
         </div>
