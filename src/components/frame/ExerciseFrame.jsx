@@ -1,6 +1,8 @@
 import { useState } from "react";
 import ProgressBar from "./ProgressBar.jsx";
+import { useBackHandler } from "./backGuard.js";
 import ExitConfirm from "./ExitConfirm.jsx";
+import { PrimaryButton } from "./Buttons.jsx";
 import { BUTTON_TEXT } from "./instructions.js";
 
 // Top bar: back · icon + title · right slot (e.g. the auto-play toggle).
@@ -20,11 +22,31 @@ export function FrameTopBar({ title, icon, onBack, right, backLabel = BUTTON_TEX
 }
 
 // Back handler that asks "Vil du avslutte øvelsen?" once at least one answer is given.
-export function useExitConfirm(onBack, answered, enabled = true) {
+// Back (on screen or the phone's own button): asks only once an answer is given.
+// text: { title, body } — games pass GAME_EXIT_TEXT («Runden blir ikke lagret.»).
+export function useExitConfirm(onBack, answered, enabled = true, text = null) {
   const [open, setOpen] = useState(false);
   const requestBack = () => (enabled && answered > 0 ? setOpen(true) : onBack());
-  const dialog = open ? <ExitConfirm onStay={() => setOpen(false)} onLeave={() => { setOpen(false); onBack(); }} /> : null;
+  useBackHandler(() => {
+    if (open) { setOpen(false); return true; }
+    requestBack();
+    return true;
+  });
+  const dialog = open ? <ExitConfirm title={text?.title} body={text?.body} onStay={() => setOpen(false)} onLeave={() => { setOpen(false); onBack(); }} /> : null;
   return [requestBack, dialog];
+}
+
+// Fixed button row at the bottom (Peter's decision 17): «Sjekk svar», «Neste» and
+// «Se resultat» sit on the same spot in every state, so the thumb can rest there.
+// primary: { label, onClick, disabled } or null (keeps the space, no jump).
+export function ActionBar({ primary }) {
+  return (
+    <div data-action-bar style={{ flexShrink: 0, width: "100%", display: "flex", justifyContent: "center", padding: "10px 16px calc(12px + env(safe-area-inset-bottom, 0px))", borderTop: "1px solid var(--border)", background: "var(--app-bg)" }}>
+      <div style={{ width: "100%", maxWidth: "var(--ex-max-width)", minHeight: "var(--ex-touch)" }}>
+        {primary && <PrimaryButton onClick={primary.onClick} disabled={primary.disabled}>{primary.label}</PrimaryButton>}
+      </div>
+    </div>
+  );
 }
 
 // The one frame for ordinary exercises:
@@ -32,7 +54,7 @@ export function useExitConfirm(onBack, answered, enabled = true) {
 // progress: { done, total } (done = answered cards) or null for no line.
 export default function ExerciseFrame({
   title, icon, onBack, right, progress, instruction, answered = 0, confirmExit = true,
-  bottomNav, children,
+  bottomNav, primary, children,
 }) {
   const [requestBack, dialog] = useExitConfirm(onBack, answered, confirmExit);
   return (
@@ -45,6 +67,7 @@ export default function ExerciseFrame({
           {children}
         </div>
       </main>
+      {primary !== undefined && <ActionBar primary={primary} />}
       {bottomNav}
       {dialog}
     </div>

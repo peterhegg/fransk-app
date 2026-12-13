@@ -92,6 +92,7 @@ import { streakGoalMet } from "./habit/streak.js";
 import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 import { requeueAtEnd, requeuesWrong } from "./components/frame/roundQueue.js";
+import { handleBackPress } from "./components/frame/backGuard.js";
 
 // Grammar exercises: article/person must match (Peter's decision 2).
 const GRAMMAR_CHECK = { strictParticles: true };
@@ -277,6 +278,8 @@ export default function App() {
       // Avslutt was clicked — ignore the popstate it causes, let PWA close
       if (exitIntentRef.current) { exitIntentRef.current = false; return; }
       if (showExitDialogRef.current) { setShowExitDialog(false); return; }
+      // An open word card or a running exercise/game answers first (frame/backGuard.js).
+      if (handleBackPress()) { pushSentinel(); return; }
       if (bankScreenRef.current === "ordbanken" || bankScreenRef.current === "grammatikkbanken") { pushSentinel(); setBankScreen("bank"); return; }
       if (bankScreenRef.current === "bank") { pushSentinel(); setBankScreen(null); return; }
       if (screenRef.current !== "home") { pushSentinel(); setScreen("home"); return; }

@@ -8,7 +8,7 @@ import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.js
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import {
   ExerciseFrame, PromptCard, PromptText, Phonetic, EmptyState, ChoiceGrid,
-  FeedbackBox, AnswerLine, ResultScreen, PrimaryButton, SpeakableWord,
+  FeedbackBox, AnswerLine, ResultScreen, SpeakableWord,
   useRoundProgress, requeueAtEnd, MAX_RETURNS, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, ROUND_TEXT,
 } from "./frame/index.js";
 
@@ -135,7 +135,8 @@ export default function MultipleChoiceOnlyScreen({
 
   return (
   <>
-    <ExerciseFrame {...frameProps} progress={{ done: round.done, total }} answered={history.length} instruction={instruction("chooseTranslation")}>
+    <ExerciseFrame {...frameProps} progress={{ done: round.done, total }} answered={history.length} instruction={instruction("chooseTranslation")}
+      primary={checked ? { label: isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next, onClick: next } : { label: BUTTON_TEXT.check, onClick: submit, disabled: !selected }}>
       {round.repeating && <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)" }}>{ROUND_TEXT.repeatWrong}</div>}
       <PromptCard>
         {isReverse ? <PromptText>{card.no}</PromptText> : (
@@ -150,7 +151,6 @@ export default function MultipleChoiceOnlyScreen({
       {!checked ? (
         <>
           <ChoiceGrid options={options} selected={selected} onSelect={setSelected} lang={isReverse ? langCode : "no"} />
-          <PrimaryButton onClick={submit} disabled={!selected}>{BUTTON_TEXT.check}</PrimaryButton>
         </>
       ) : (
         <>
@@ -167,7 +167,6 @@ export default function MultipleChoiceOnlyScreen({
               <PointsBadge pointsInfo={pointsInfo} />
             </FeedbackBox>
           )}
-          <PrimaryButton reveal onClick={next}>{isLastCard ? BUTTON_TEXT.seeResult : BUTTON_TEXT.next}</PrimaryButton>
         </>
       )}
     </ExerciseFrame>
