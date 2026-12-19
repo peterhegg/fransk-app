@@ -1,0 +1,21 @@
+{"harness": "2.0", "platform": "android",
+  "name": "Språkappen streak",
+  "prompt": "Widget av Språkappen som følger med på tid det er igjen for å rekke dagens mål, og teller av antall dager med streak. Begge deler for tid igjen: nedtelling til midnatt og minutter øving som gjenstår. Også framdrift i dag, Dagens økt og fridag denne uka. Bred, 4×2. Samme visuell stil som appen.",
+  "look": {
+    "level": 3,
+    "style": "Dagens stripe",
+    "move": "level",
+    "idea": "Streak days and the time left today",
+    "hero": "The streak in days, the countdown at its end",
+    "archetype": "level",
+    "palette": "the app's own: cream and red by day, midnight blue by night",
+    "type": "default, the count bold"
+  },
+  "hosts": ["fransk-proxy.peterhegg.workers.dev", "peterhegg.github.io"],
+  "connector": null,
+  "updates": [
+    { "kind": "clock", "origin": "asked", "words": "følger med på tid det er igjen for å rekke dagens mål", "every": "second" },
+    { "kind": "clock", "origin": "inferred", "every": 1440 },
+    { "kind": "poll", "origin": "inferred", "minutes": 30 }
+  ]
+}
