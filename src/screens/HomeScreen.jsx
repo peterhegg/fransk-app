@@ -600,7 +600,8 @@ function BackupSection() {
 
 // Links the Android home screen widget to this app: the app opens a pairing window on
 // the Worker, and the next widget that asks for data (its ↻) becomes this app's widget.
-// For a widget whose own link opens the app in another browser than this one.
+// The widget has no link of its own to the app: a link from the home screen opens a
+// private browser tab, which cannot reach this app. This is the one way to link it.
 const PAIR_TEXT = {
   starting: "Et øyeblikk …",
   waiting: "Gå til hjemskjermen og trykk på pilen ↻ på widgeten. Kom så tilbake hit.",

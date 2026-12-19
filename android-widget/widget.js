@@ -1,9 +1,11 @@
 // Språkappen on the Home screen, in the app's own look: cream paper, white cards with a hairline rim,
 // serif numerals over soft labels, a thin goal bar. It shows the streak, the time left today and today's answers.
-// The widget makes its own id and opens the app with it. From then on the app syncs its data
-// under that id to its Worker, where the widget reads it. Nothing is typed.
+// The widget makes its own id and asks the app's Worker for data under it. The app takes the widget as its own
+// when "Koble widget" is chosen in it, and from then on syncs its data under that id. Nothing is typed.
+// A tap loads again. The widget has no link to the app: a link from the Home screen opens a private browser tab,
+// which holds an empty copy of the app and cannot reach the installed one.
 const M = Modifier, P = ColorProvider, { Normal, Medium, SemiBold, Bold } = FontWeight, middle = Alignment.CenterVertically, Serif = FontFamily.Serif;
-const APP = "https://peterhegg.github.io/fransk-app/", DATA = "https://fransk-proxy.peterhegg.workers.dev/widget/";
+const DATA = "https://fransk-proxy.peterhegg.workers.dev/widget/";
 const MINUTES_PER_ANSWER = 0.25;   // the app counts 40 answers as about 10 minutes
 const REFRESH = 30;
 // The app's own tokens (src/design-system.css) by day and by night: --bg, --surface on it, --border, --text, --text-subtle,
@@ -66,7 +68,7 @@ const view = ctx => {
 widget = {
   initialState: { id: null, d: null, at: 0 },
   refreshMinutes: REFRESH,
-  leftOut: { small: ["refresh"], tall: ["refresh"] },
+  leftOut: { small: ["refresh"] },
   actions: { async refresh(ctx) { await widget.load(ctx); } },
   async load(ctx) {
     const s = ctx.state;
@@ -74,7 +76,7 @@ widget = {
     const r = await fetch(DATA + s.id);
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
-    if (j?.waiting) { s.d = null; s.at = ctx.now; return; }   // the app has not been opened from here yet, or not for 2 weeks
+    if (j?.waiting) { s.d = null; s.at = ctx.now; return; }   // the app has not taken this widget yet, or has not synced for 2 weeks
     if (typeof j?.streak !== "number") throw new Error("Not the app's data");
     s.d = { streak: Math.max(0, Math.round(j.streak)), last: j.lastDate ?? null, freeze: j.freezeWeek ?? null, date: j.date ?? null,
       answers: Math.max(0, Math.round(+j.todayAnswers || 0)), goal: Math.max(1, Math.round(+j.dailyGoal || 40)), session: j.sessionDone === true, log: typeof j.log === "string" ? j.log.slice(-120) : "" };
@@ -88,13 +90,13 @@ widget = {
     const L = broad && !flat && w >= 300 && h / fs >= 150 ? 15 : 13;   // the size of labels and words
     const sans = z => 1.17 * z * fs, serif = z => 1.25 * z * fs;        // how high a line is
     const soft = (text, m = M, more) => say(text, L, Normal, K.soft, m, more), gapOf = n => Spacer(M.height(n));
-    const open = openUrl(s.id ? APP + "#widget=" + s.id : APP);   // the app links itself to this id when it is opened with it
+    const again = f === "small" ? null : action("refresh");   // a tap on a card loads again, but in small: there a control takes a quarter of the widget at most
     const refresh = f === "small" || W < 200 ? null : IconButton(M.size(20).requiredSize(32), { onClick: action("refresh") }, Icon("arrowClockwise", M.size(20), { tint: K.soft, contentDescription: "Oppdater" }));
     const late = v && s.at && ctx.now - s.at > 2 * REFRESH * 60000 ? " · " + age(ctx.now - s.at) : "";
     const flame = Canvas(M.size(16), { viewport: [20, 20] }, d => { d.drawPath({ path: Path(FLAME), color: K.flame }); d.drawPath({ path: Path(SPARK), color: K.spark }); });
-    // The paper and a card of the app on it: white, a hairline rim. A card opens the app.
+    // The paper and a card of the app on it: white, a hairline rim. A tap on a card loads again.
     const paper = (...cards) => Surface({ color: K.ground, contentColor: K.ink }, Column(M.fillMaxSize().padding(8), { verticalArrangement: Arrangement.spacedBy(8) }, cards));
-    const card = (m, ...kids) => Column(m.background(K.card, WidgetCornerShape).border(1, K.rim, WidgetCornerShape).clip(WidgetCornerShape).clickable(open).padding(pad), kids);
+    const card = (m, ...kids) => { const box = m.background(K.card, WidgetCornerShape).border(1, K.rim, WidgetCornerShape).clip(WidgetCornerShape); return Column((again ? box.clickable(again) : box).padding(pad), kids); };
     const rule = () => HorizontalDivider({ thickness: 1, color: K.rim });
     const headH = Math.max(refresh ? 20 : 16, sans(L)) + 2;
     const head = () => Row(M.fillMaxWidth().heightIn({ min: 16 }), { verticalAlignment: middle }, flame, Spacer(M.width(6)),
@@ -124,12 +126,12 @@ widget = {
     // 2 cards: today's takes the room that the card of the last days leaves.
     const cards = (past, ...kids) => paper(card(past ? M.weight(1).fillMaxWidth() : M.fillMaxSize(), kids), past ? card(M.fillMaxWidth(), past) : null);
 
-    // The app has not been opened from here yet: say what the widget waits for.
+    // The app has not taken this widget yet: say what it waits for.
     if (!v) {
       const title = "Ikke koblet", wait = "Venter på appen";
       if (flat) return paper(card(M.fillMaxSize(), Row(M.fillMaxSize(), { verticalAlignment: middle, horizontalArrangement: Arrangement.spacedBy(8) }, say(title, 20, SemiBold, K.ink, M, { fontFamily: Serif }),
         span(title, 20, true) + span(wait, 13) + 52 <= w * 0.97 ? soft(wait, M.weight(1)) : Spacer(M.weight(1)), refresh)));
-      const words = w >= 200 ? "Kobles til når appen åpnes herfra" : wait, lines = span(words, L) <= w * 0.97 ? 1 : 2;
+      const words = w >= 200 ? "Venter på «Koble widget» i appen" : wait, lines = span(words, L) <= w * 0.97 ? 1 : 2;
       const need = z => headH + (span(title, z, true) <= w * 0.97 ? 1 : 2) * serif(z) + 4 + lines * 1.3 * L * fs + 18;
       const z = [34, 28, 22, 20].find(z => span("koblet", z, true) <= w * 0.97 && need(z) <= h) ?? 17;
       return cards(high ? history(h - need(z) - 12 - 2 * pad) : null, head(), gapOf(2), say(title, z, SemiBold, K.ink, M, { fontFamily: Serif, maxLines: 2 }), gapOf(4), soft(words, M, { maxLines: 2 }), Spacer(M.weight(1)), gapOf(10), bar("Ingen svar ennå"));
