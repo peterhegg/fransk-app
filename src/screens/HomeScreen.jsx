@@ -10,7 +10,7 @@ import { canVibrate } from "../components/frame/effects.js";
 import SortableList from "../components/SortableList.jsx";
 import ExitConfirm from "../components/frame/ExitConfirm.jsx";
 import { useBackHandler } from "../components/frame/backGuard.js";
-import { todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, activityAmount, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, applyReadingMode } from "../utils.jsx";
+import { getOrCreateWidgetUUID, todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, activityAmount, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, applyReadingMode } from "../utils.jsx";
 import { motionAllowed, applyEffectsMode } from "../components/frame/effects.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { IcoArrow, IcoUser, IcoSearch } from "../components/Icons.jsx";
@@ -19,6 +19,7 @@ import ThemeToggle from "../components/ThemeToggle.jsx";
 import LanguagePicker from "../components/LanguagePicker.jsx";
 import WordDetailModal from "../components/WordDetailModal.jsx";
 import { exportBackup, parseBackup, restoreBackup } from "../backup.js";
+import { openWidgetPairing, checkWidgetPairing } from "../widget-link.js";
 import { saveResume, loadResume } from "../session-resume.js";
 import { pageLangId } from "../storage-namespace.js";
 import { photo } from "../photos.js";
@@ -597,6 +598,64 @@ function BackupSection() {
   );
 }
 
+// Links the Android home screen widget to this app: the app opens a pairing window on
+// the Worker, and the next widget that asks for data (its ↻) becomes this app's widget.
+// For a widget whose own link opens the app in another browser than this one.
+const PAIR_TEXT = {
+  starting: "Et øyeblikk …",
+  waiting: "Gå til hjemskjermen og trykk på pilen ↻ på widgeten. Kom så tilbake hit.",
+  paired: "✓ Widgeten er koblet til appen",
+  late: "Ikke koblet ennå. Trykk «Koble widget» og prøv igjen.",
+  error: "Fikk ikke kontakt. Prøv igjen.",
+};
+const PAIR_CHECK_MS = 4000;
+const PAIR_MAX_CHECKS = 90;
+
+export function WidgetPairSection() {
+  const [state, setState] = useState("idle");
+  const checks = useRef(0);
+
+  useEffect(() => {
+    if (state !== "waiting") return undefined;
+    let live = true;
+    const check = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const res = await checkWidgetPairing(getOrCreateWidgetUUID());
+        if (!live) return;
+        if (res.paired) setState("paired");
+        else if (++checks.current >= PAIR_MAX_CHECKS) setState("late");
+      } catch { /* offline for a moment: the next round asks again */ }
+    };
+    const timer = setInterval(check, PAIR_CHECK_MS);
+    // Back from the home screen: ask at once.
+    document.addEventListener("visibilitychange", check);
+    return () => { live = false; clearInterval(timer); document.removeEventListener("visibilitychange", check); };
+  }, [state]);
+
+  const start = async () => {
+    setState("starting");
+    try {
+      await openWidgetPairing(getOrCreateWidgetUUID());
+      checks.current = 0;
+      setState("waiting");
+    } catch { setState("error"); }
+  };
+  const busy = state === "starting" || state === "waiting";
+
+  return (
+    <div style={{ marginTop: 14 }}>
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontWeight: 600, marginBottom: 6 }}>Hjemskjerm-widget</div>
+      <button onClick={start} disabled={busy} style={{ width: "100%", background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 12, padding: "12px", minHeight: 44, color: "var(--text)", fontSize: "var(--ex-body-size)", cursor: busy ? "default" : "pointer", fontFamily: "var(--font-body)", opacity: busy ? 0.6 : 1 }}>
+        Koble widget
+      </button>
+      <div role="status" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 6, lineHeight: 1.5 }}>
+        {PAIR_TEXT[state] || "Trykk her. Trykk så på pilen ↻ på widgeten."}
+      </div>
+    </div>
+  );
+}
+
 export function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, onToggleTutorVisibility }) {
   const [profile, setProfile] = useState(() => loadUserProfile());
   const [saved] = useState(profile);
@@ -796,6 +855,7 @@ export function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, o
           <Switch on={!!profile.dysleksi} aria-label="Dysleksi-tilpasning" onClick={() => set("dysleksi", !profile.dysleksi)} />
         </div>
 
+        <WidgetPairSection />
         <BackupSection />
       </div>
 

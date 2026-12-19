@@ -100,7 +100,7 @@ import useDagensOkt from "./hooks/useDagensOkt.js";
 import { sessionDoneToday } from "./habit/dagensOkt.js";
 import { goalDate } from "./habit/readiness.js";
 import { streakGoalMet, historyDigits } from "./habit/streak.js";
-import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, takePendingWidgetId } from "./widget-link.js";
+import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidgetId, isEmptyCopy, showWidgetNotice } from "./widget-link.js";
 import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 import { requeueAtEnd, requeuesWrong } from "./components/frame/roundQueue.js";
@@ -233,10 +233,19 @@ export default function App() {
 
   // --- Home screen widget link: the widget opens the app with "#widget=<its id>" ---
   const linkWidget = (id) => {
-    if (!id || loadWidgetLinks().includes(id)) return;
+    if (!id) return;
+    // "link" tells the Worker that the widget belongs to this app from now on.
+    const linkHere = () => { addWidgetLink(id); syncWidgetData(undefined, id); };
+    // An empty copy of the app: the widget's link opened in another browser than the
+    // one the app is installed from. It must not feed the widget its empty data.
+    if (isEmptyCopy(todayStr())) {
+      removeWidgetLink(id);
+      showWidgetNotice({ id, onLinkHere: linkHere });
+      return;
+    }
+    if (loadWidgetLinks().includes(id)) return;
     if (!window.confirm("Koble hjemskjerm-widgeten til appen?")) return;
-    addWidgetLink(id);
-    syncWidgetData();
+    linkHere();
   };
   useEffect(() => { linkWidget(takePendingWidgetId()); }, []);
 
@@ -864,7 +873,7 @@ export default function App() {
   };
 
   // --- Widget sync ---
-  const syncWidgetData = (overrideStreak) => {
+  const syncWidgetData = (overrideStreak, linkId) => {
     try {
       const uuid = getOrCreateWidgetUUID();
       const profile = loadUserProfile();
@@ -881,6 +890,7 @@ export default function App() {
         lastDate: streakState.lastDate || null,
         freezeWeek: streakState.freezeWeek || null,
         widgets: loadWidgetLinks(), // home screen widgets that read the same data under their own id
+        link: linkId || undefined,  // a widget the person has just confirmed as theirs
         log: historyDigits(activity, profile.dailyGoal || 20, todayStr()),
         todayAnswers: entry?.answers || 0,
         dailyGoal: profile.dailyGoal || 20,

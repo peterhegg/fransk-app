@@ -107,7 +107,7 @@ describe("KV quota protection", () => {
     const read = () => worker.fetch(new Request(`https://w.example/widget/${"b".repeat(24)}`, { headers: ip }), makeEnv(kv), ctx);
     for (let i = 0; i < 60; i++) expect((await read()).status).toBe(200);
     expect((await read()).status).toBe(429);
-    expect(gets).toBe(60);
+    expect(gets).toBe(120); // each read asks for the widget's record and the pairing window
   });
 
   it("serves the synced widget data as JSON, and says waiting for an unknown id", async () => {
@@ -159,6 +159,53 @@ describe("KV quota protection", () => {
     expect(data.freezeWeek).toBeNull();
     expect(data.log).toBeNull();
     expect(data.date).toMatch(/^\d{4}-\d{2}-\d{2}$/); // falls back to the day of the sync
+  });
+
+  it("pairs the next widget that asks with the app that opened a pairing window", async () => {
+    const kv = makeKV(), env = makeEnv(kv);
+    const app = "a".repeat(24), copy = "c".repeat(24), widget = "e".repeat(24), other = "f".repeat(24);
+    const read = async (id) => (await worker.fetch(new Request(`https://w.example/widget/${id}`), env, ctx)).json();
+    const pair = async (body) => (await worker.fetch(post("/widget/pair", body), env, ctx)).json();
+    // An empty copy of the app in another browser linked the widget first.
+    await worker.fetch(post("/widget/sync", { uuid: copy, streak: 0, widgets: [widget] }), env, ctx);
+    await worker.fetch(post("/widget/sync", { uuid: app, streak: 31, todayAnswers: 9 }), env, ctx);
+    expect((await read(widget)).streak).toBe(0);
+    expect(await pair({ uuid: app, check: true })).toEqual({ open: false, paired: false });
+
+    expect(await pair({ uuid: app })).toMatchObject({ open: true, paired: false });
+    expect(await pair({ uuid: app, check: true })).toEqual({ open: true, paired: false });
+    expect(await pair({ uuid: copy, check: true })).toEqual({ open: false, paired: false });
+    expect((await read(widget)).streak).toBe(31);
+    expect(await pair({ uuid: app, check: true })).toEqual({ open: false, paired: true });
+    // The window took one widget: a later one is not linked.
+    expect(await read(other)).toEqual({ waiting: true });
+
+    // The copy still lists the widget, but can no longer write its data.
+    await worker.fetch(post("/widget/sync", { uuid: copy, streak: 0, widgets: [widget] }), env, ctx);
+    expect((await read(widget)).streak).toBe(31);
+    // The widget follows the app's own record from now on.
+    await worker.fetch(post("/widget/sync", { uuid: app, streak: 32, todayAnswers: 40 }), env, ctx);
+    expect(await read(widget)).toMatchObject({ streak: 32, todayAnswers: 40 });
+    expect(JSON.parse(kv._m.get(`widget:${widget}`))).toEqual({ owner: app });
+  });
+
+  it("gives a widget to the app that confirms its link, and rejects a bad pairing call", async () => {
+    const kv = makeKV(), env = makeEnv(kv);
+    const app = "a".repeat(24), copy = "c".repeat(24), widget = "e".repeat(24);
+    const read = async (id) => (await worker.fetch(new Request(`https://w.example/widget/${id}`), env, ctx)).json();
+    await worker.fetch(post("/widget/sync", { uuid: copy, streak: 1, widgets: [widget] }), env, ctx);
+    await worker.fetch(post("/widget/sync", { uuid: app, streak: 7, widgets: [widget], link: widget }), env, ctx);
+    expect((await read(widget)).streak).toBe(7);
+    await worker.fetch(post("/widget/sync", { uuid: copy, streak: 1, widgets: [widget] }), env, ctx);
+    expect((await read(widget)).streak).toBe(7);
+    // A widget whose owner has no data yet waits.
+    await worker.fetch(post("/widget/sync", { uuid: copy, streak: 1, link: "b".repeat(24) }), env, ctx);
+    kv._m.delete(`widget:${copy}`);
+    expect(await read("b".repeat(24))).toEqual({ waiting: true });
+
+    const bad = await worker.fetch(post("/widget/pair", { uuid: "nope" }), env, ctx);
+    expect(bad.status).toBe(400);
+    expect(kv._m.has("widget-pair")).toBe(false);
   });
 
   it("still limits Claude calls per minute when KV writes fail (quota used up)", async () => {

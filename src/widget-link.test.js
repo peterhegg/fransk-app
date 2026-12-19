@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, takePendingWidgetId } from "./widget-link.js";
+import { widgetIdFromHash, widgetIdFromUrl, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidgetId, isEmptyCopy, chromeLink, widgetNotice, showWidgetNotice } from "./widget-link.js";
 
 const id = (c) => c.repeat(24);
 
@@ -34,5 +34,54 @@ describe("widget link", () => {
 
   it("has no pending id when the app was opened without a widget link", () => {
     expect(takePendingWidgetId()).toBeNull();
+  });
+
+  it("reads the id from the hash or from the query of the link to Chrome", () => {
+    expect(widgetIdFromUrl({ hash: `#widget=${id("a")}`, search: "" })).toBe(id("a"));
+    expect(widgetIdFromUrl({ hash: "", search: `?widget=${id("b")}` })).toBe(id("b"));
+    expect(widgetIdFromUrl({ hash: "#nav", search: `?x=1&widget=${id("c")}` })).toBe(id("c"));
+    expect(widgetIdFromUrl({ hash: "", search: "?widget=nope" })).toBeNull();
+    expect(widgetIdFromUrl({ hash: "", search: "" })).toBeNull();
+    expect(widgetIdFromUrl()).toBeNull();
+  });
+
+  it("removes a linked id", () => {
+    addWidgetLink(id("a"));
+    addWidgetLink(id("b"));
+    expect(removeWidgetLink(id("a"))).toEqual([id("b")]);
+    expect(removeWidgetLink(id("c"))).toEqual([id("b")]);
+    expect(loadWidgetLinks()).toEqual([id("b")]);
+  });
+
+  it("knows an empty copy of the app from one with earlier days of practice", () => {
+    const today = "2026-12-19";
+    const store = (items) => ({ length: Object.keys(items).length, key: (i) => Object.keys(items)[i], getItem: (k) => items[k] ?? null });
+    const log = (...dates) => JSON.stringify(dates.map((date) => ({ date, answers: 3 })));
+    expect(isEmptyCopy(today, store({}))).toBe(true);
+    expect(isEmptyCopy(today, store({ theme: "dark", "fransk-activity-log": log(today) }))).toBe(true);
+    expect(isEmptyCopy(today, store({ "fransk-activity-log": log("2026-12-18", today) }))).toBe(false);
+    // Another language's history counts too.
+    expect(isEmptyCopy(today, store({ "fransk-activity-log": "[]", "de-CH:fransk-activity-log": log("2026-11-02") }))).toBe(false);
+    // When in doubt it is the person's own app: the notice must not show there.
+    expect(isEmptyCopy(today, store({ "fransk-activity-log": "{broken" }))).toBe(false);
+    expect(isEmptyCopy(today, null)).toBe(false);
+  });
+
+  it("builds a link that Android opens in Chrome, with the id in the query", () => {
+    expect(chromeLink(id("a"), { host: "peterhegg.github.io", pathname: "/fransk-app/" }))
+      .toBe(`intent://peterhegg.github.io/fransk-app/?widget=${id("a")}#Intent;scheme=https;package=com.android.chrome;end`);
+  });
+
+  it("tells the notice's reader when the notice changes", () => {
+    let calls = 0;
+    const stop = widgetNotice.subscribe(() => { calls++; });
+    showWidgetNotice({ id: id("a") });
+    expect(widgetNotice.get()).toEqual({ id: id("a") });
+    showWidgetNotice(null);
+    expect(widgetNotice.get()).toBeNull();
+    stop();
+    showWidgetNotice({ id: id("b") });
+    expect(calls).toBe(2);
+    showWidgetNotice(null);
   });
 });

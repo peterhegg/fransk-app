@@ -999,9 +999,30 @@ async function sendStreakReminders(env) {
 
 const isDateStr = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isDayLog = (v) => typeof v === "string" && /^[0-4]{1,120}$/.test(v);
+const isWidgetId = (v) => typeof v === "string" && /^[a-f0-9]{24}$/.test(v);
+
+// A home screen widget's record holds either the data itself (an older link: every
+// copy of the app that lists the widget writes there) or { owner }: the id of the one
+// app the widget belongs to, whose own record it then reads. A widget with an owner
+// cannot be written by another copy of the app, e.g. an empty one in another browser.
+const widgetOwner = (raw) => {
+  try { const o = JSON.parse(raw); return o && isWidgetId(o.owner) ? o.owner : null; } catch { return null; }
+};
+
+// Pairing: the app opens a window, and the first widget that asks for data in that
+// time becomes its widget. Nothing is typed, and it works when the widget's own link
+// opens the app in another browser than the one the app is installed from.
+const WIDGET_PAIR_KEY = "widget-pair";
+const WIDGET_PAIR_MINUTES = 30;
+const openWidgetPair = (raw) => {
+  try {
+    const p = JSON.parse(raw);
+    return p && isWidgetId(p.uuid) && !p.done && p.until > Date.now() ? p : null;
+  } catch { return null; }
+};
 
 async function handleWidgetSync(body, env, corsHeaders) {
-  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone, interviewDate, date, lastDate, freezeWeek, log, widgets } = body || {};
+  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone, interviewDate, date, lastDate, freezeWeek, log, widgets, link } = body || {};
   if (!uuid || !/^[a-f0-9]{24}$/.test(uuid)) {
     return new Response(JSON.stringify({ error: "Bad request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
@@ -1022,16 +1043,41 @@ async function handleWidgetSync(body, env, corsHeaders) {
     updatedAt: Date.now(),
   };
   // Home screen widgets read the same data under their own id (at most 2).
-  const mirrors = Array.isArray(widgets)
-    ? [...new Set(widgets)].filter((id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id) && id !== uuid && id !== WIDGET_SAMPLE_ID).slice(0, 2)
-    : [];
+  const isWidget = (id) => isWidgetId(id) && id !== uuid && id !== WIDGET_SAMPLE_ID;
+  const listed = Array.isArray(widgets) ? [...new Set(widgets)].filter(isWidget).slice(0, 2) : [];
+  // "link": the person has just confirmed in this app that the widget is theirs.
+  const claimed = isWidget(link) ? link : null;
   try {
     const json = JSON.stringify(data);
-    await Promise.all([uuid, ...mirrors].map((id) => env.RATE_LIMIT_KV.put(`widget:${id}`, json, { expirationTtl: 60 * 60 * 24 * 14 })));
+    const held = await Promise.all(listed.map((id) => (id === claimed ? null : env.RATE_LIMIT_KV.get(`widget:${id}`))));
+    // A widget with an owner reads the owner's record: nothing is written under its id.
+    const mirrors = listed.filter((id, i) => id !== claimed && !widgetOwner(held[i]));
+    await Promise.all([
+      ...[uuid, ...mirrors].map((id) => env.RATE_LIMIT_KV.put(`widget:${id}`, json, { expirationTtl: 60 * 60 * 24 * 14 })),
+      claimed ? env.RATE_LIMIT_KV.put(`widget:${claimed}`, JSON.stringify({ owner: uuid })) : null,
+    ]);
   } catch {
     return new Response(JSON.stringify({ error: "Storage unavailable" }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
   return new Response("OK", { status: 200, headers: corsHeaders });
+}
+
+// The app opens a pairing window ({ uuid }), or asks how it went ({ uuid, check: true }).
+async function handleWidgetPair(body, env, corsHeaders) {
+  const { uuid, check } = body || {};
+  if (!isWidgetId(uuid)) return jsonResponse({ error: "Bad request" }, 400, corsHeaders);
+  try {
+    if (check) {
+      let p = null;
+      try { p = JSON.parse(await env.RATE_LIMIT_KV.get(WIDGET_PAIR_KEY)); } catch {}
+      const mine = !!p && p.uuid === uuid;
+      return jsonResponse({ open: mine && !p.done && p.until > Date.now(), paired: mine && !!p.done }, 200, corsHeaders);
+    }
+    await env.RATE_LIMIT_KV.put(WIDGET_PAIR_KEY, JSON.stringify({ uuid, until: Date.now() + WIDGET_PAIR_MINUTES * 60000 }), { expirationTtl: WIDGET_PAIR_MINUTES * 60 + 60 });
+    return jsonResponse({ open: true, paired: false, minutes: WIDGET_PAIR_MINUTES }, 200, corsHeaders);
+  } catch {
+    return jsonResponse({ error: "Storage unavailable" }, 503, corsHeaders);
+  }
 }
 
 // Made-up data for checking the widget in android-widget/ before it is published,
@@ -1055,12 +1101,21 @@ export async function handleWidgetData(uuid, env) {
   if (uuid === WIDGET_SAMPLE_ID) return reply(widgetSample());
   let w;
   try {
-    const raw = await env.RATE_LIMIT_KV.get(`widget:${uuid}`);
-    w = raw ? JSON.parse(raw) : null;
+    const [pairRaw, raw] = await Promise.all([env.RATE_LIMIT_KV.get(WIDGET_PAIR_KEY), env.RATE_LIMIT_KV.get(`widget:${uuid}`)]);
+    let owner = widgetOwner(raw);
+    // An open pairing window: this widget now belongs to the app that opened it.
+    const pair = openWidgetPair(pairRaw);
+    if (pair && pair.uuid !== uuid) {
+      if (owner !== pair.uuid) await env.RATE_LIMIT_KV.put(`widget:${uuid}`, JSON.stringify({ owner: pair.uuid }));
+      await env.RATE_LIMIT_KV.put(WIDGET_PAIR_KEY, JSON.stringify({ ...pair, done: uuid }), { expirationTtl: 600 });
+      owner = pair.uuid;
+    }
+    const data = owner ? await env.RATE_LIMIT_KV.get(`widget:${owner}`) : raw;
+    w = data ? JSON.parse(data) : null;
   } catch {
     return reply({ error: "Storage unavailable" }, 503);
   }
-  if (!w || typeof w !== "object") return reply({ waiting: true });
+  if (!w || typeof w !== "object" || w.owner) return reply({ waiting: true });
   return reply({
     streak: Math.max(0, parseInt(w.streak) || 0),
     lastDate: isDateStr(w.lastDate) ? w.lastDate : null,
@@ -1187,7 +1242,7 @@ async function handleRequest(request, env, ctx) {
 
     // Routes that never call the Anthropic API — dispatch before budget/rate
     // gating so they can't be blocked by AI usage limits that don't apply to them.
-    if (pathname.startsWith("/push/") || pathname === "/widget/sync") {
+    if (pathname.startsWith("/push/") || pathname.startsWith("/widget/")) {
       if (!memoryAllow("pw", clientKey(request.headers.get("CF-Connecting-IP") || "unknown"), PUSH_WIDGET_RATE_PER_MINUTE)) {
         return jsonResponse({ error: "Too Many Requests", code: "rate_limited" }, 429, corsHeaders, { "Retry-After": "60" });
       }
@@ -1196,6 +1251,7 @@ async function handleRequest(request, env, ctx) {
     if (pathname === "/push/test") return handlePushTest(body, env, corsHeaders);
     if (pathname === "/push/unsubscribe") return handlePushUnsubscribe(body, env, corsHeaders);
     if (pathname === "/widget/sync") return handleWidgetSync(body, env, corsHeaders);
+    if (pathname === "/widget/pair") return handleWidgetPair(body, env, corsHeaders);
 
     // Azure pronunciation scoring: not an Anthropic call, so the Claude budget and
     // the 200/day IP cap don't apply — it has its own daily audio-seconds/calls cap.

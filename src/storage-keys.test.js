@@ -16,6 +16,7 @@ const DYNAMIC = {
   "wordbank/paren-repair.js": ["backupKey"], // WORDS_KEY + "-paren-repair-backup"
   "storage-namespace.js": ["nk("],
   "backup.js": ["k", "flag"], // flag: the MIGRATION_FLAGS values
+  "widget-link.js": ["key"], // read only: the activity log key, plain or with a language prefix
 };
 
 const sources = [

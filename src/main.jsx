@@ -17,6 +17,7 @@ import "@fontsource/spectral/latin-400-italic.css";
 import "@fontsource/spectral/latin-500-italic.css";
 import "@fontsource-variable/lexend/wght.css";
 import App from "./App.jsx";
+import WidgetCopyNotice from "./components/WidgetCopyNotice.jsx";
 import { installFeedbackAnnouncer } from "./a11y-live.js";
 import { installSystemBars } from "./system-bars.js";
 import ErrorBoundary, { installGlobalErrorLog } from "./components/ErrorBoundary.jsx";
@@ -64,6 +65,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       <MotionConfig reducedMotion="user">
         <Suspense fallback={<div style={{ minHeight: "100dvh", background: "var(--app-bg, var(--bg))" }} />}>
           <App />
+          <WidgetCopyNotice />
         </Suspense>
       </MotionConfig>
     </ErrorBoundary>
