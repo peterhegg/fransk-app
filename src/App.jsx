@@ -100,7 +100,7 @@ import useDagensOkt from "./hooks/useDagensOkt.js";
 import { sessionDoneToday } from "./habit/dagensOkt.js";
 import { goalDate } from "./habit/readiness.js";
 import { streakGoalMet, historyDigits } from "./habit/streak.js";
-import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidgetId, isEmptyCopy, showWidgetNotice } from "./widget-link.js";
+import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidget, isEmptyCopy, showWidgetNotice, askWidgetOwner, tryOpenInChrome } from "./widget-link.js";
 import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 import { requeueAtEnd, requeuesWrong } from "./components/frame/roundQueue.js";
@@ -232,22 +232,29 @@ export default function App() {
   }, []);
 
   // --- Home screen widget link: the widget opens the app with "#widget=<its id>" ---
-  const linkWidget = (id) => {
+  // handedOff: another copy of the app has already sent the person here ("?widget=").
+  const linkWidget = async (id, handedOff = false) => {
     if (!id) return;
     // "link" tells the Worker that the widget belongs to this app from now on.
     const linkHere = () => { addWidgetLink(id); syncWidgetData(undefined, id); };
-    // An empty copy of the app: the widget's link opened in another browser than the
-    // one the app is installed from. It must not feed the widget its empty data.
-    if (isEmptyCopy(todayStr())) {
+    let owner = "none";
+    try { owner = await askWidgetOwner(getOrCreateWidgetUUID(), id); } catch { /* offline: go by what this copy holds */ }
+    if (owner === "me") { addWidgetLink(id); return; }
+    // The widget belongs to another copy of the app, or this copy is empty: its link opened
+    // in another browser than the one the app is installed from. This copy must not feed
+    // the widget its data, and the person wants their own app: on to Chrome, by itself
+    // where the browser allows it, else by the button on the notice.
+    if (owner === "other" || isEmptyCopy(todayStr())) {
       removeWidgetLink(id);
-      showWidgetNotice({ id, onLinkHere: linkHere });
+      showWidgetNotice({ id, onLinkHere: linkHere, paired: owner === "other" });
+      if (!handedOff) tryOpenInChrome(id);
       return;
     }
     if (loadWidgetLinks().includes(id)) return;
     if (!window.confirm("Koble hjemskjerm-widgeten til appen?")) return;
     linkHere();
   };
-  useEffect(() => { linkWidget(takePendingWidgetId()); }, []);
+  useEffect(() => { const w = takePendingWidget(); if (w) linkWidget(w.id, w.handedOff); }, []);
 
   // --- Session screen save ---
   const exitIntentRef = useRef(false);

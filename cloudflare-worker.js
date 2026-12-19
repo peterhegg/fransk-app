@@ -1062,11 +1062,19 @@ async function handleWidgetSync(body, env, corsHeaders) {
   return new Response("OK", { status: 200, headers: corsHeaders });
 }
 
-// The app opens a pairing window ({ uuid }), or asks how it went ({ uuid, check: true }).
+// The app opens a pairing window ({ uuid }), asks how it went ({ uuid, check: true }),
+// or asks whose a widget is ({ uuid, ask }).
 async function handleWidgetPair(body, env, corsHeaders) {
-  const { uuid, check } = body || {};
+  const { uuid, check, ask } = body || {};
   if (!isWidgetId(uuid)) return jsonResponse({ error: "Bad request" }, 400, corsHeaders);
   try {
+    // { ask: <widget id> }: whose widget is it? A copy of the app that the widget's link
+    // opened in another browser learns here that the widget belongs to another copy.
+    if (ask !== undefined) {
+      if (!isWidgetId(ask)) return jsonResponse({ error: "Bad request" }, 400, corsHeaders);
+      const owner = widgetOwner(await env.RATE_LIMIT_KV.get(`widget:${ask}`));
+      return jsonResponse({ owner: owner === uuid ? "me" : owner ? "other" : "none" }, 200, corsHeaders);
+    }
     if (check) {
       let p = null;
       try { p = JSON.parse(await env.RATE_LIMIT_KV.get(WIDGET_PAIR_KEY)); } catch {}

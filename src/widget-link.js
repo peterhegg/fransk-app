@@ -6,9 +6,10 @@
 //
 // The widget's link opens in the phone's default browser. If that is another
 // browser than the one the app is installed from, it opens an empty copy of the
-// app there. Two ways lead to the right app: the copy offers a link that opens
-// in Chrome ("?widget=<id>"), and the app itself can open a pairing window on
-// the Worker (Profile > "Koble widget"), which takes the next widget that asks.
+// app there. The app itself links the widget by opening a pairing window on the
+// Worker (Profile > "Koble widget"), which takes the next widget that asks. And a
+// copy that the widget does not belong to sends the person on to Chrome, with
+// "?widget=<id>": by itself where the browser lets it, else by a button.
 import { PROXY_URL, APP_TOKEN } from "./constants.js";
 import { rawStorage } from "./storage-namespace.js";
 
@@ -73,11 +74,33 @@ export function chromeLink(id, { host, pathname } = window.location) {
   return "intent://" + host + pathname + "?widget=" + id + "#Intent;scheme=https;package=com.android.chrome;end";
 }
 
+// The browser this copy runs in, for the notice. "" when it cannot be told.
+export function browserName(ua = "") {
+  if (/SamsungBrowser/.test(ua)) return "Samsung Internet";
+  if (isWebView(ua)) return "en innebygd nettleser";
+  if (/Firefox|FxiOS/.test(ua)) return "Firefox";
+  if (/EdgA|Edg\//.test(ua)) return "Edge";
+  if (/OPR\/|Opera/.test(ua)) return "Opera";
+  if (/DuckDuckGo/.test(ua)) return "DuckDuckGo";
+  return "";
+}
+// An Android WebView inside another app: it shows an error page for a link it cannot open.
+export const isWebView = (ua = "") => /; wv\)/.test(ua);
+
+// Leaves for Chrome without a tap, where the browser lets a page do that. A browser that
+// refuses stays on the notice, which has the same link as a button.
+export function tryOpenInChrome(id, ua = navigator.userAgent, loc = window.location) {
+  if (!/Android/.test(ua) || isWebView(ua)) return false;
+  try { loc.href = chromeLink(id, loc); return true; } catch { return false; }
+}
+
 // The id the app was opened with, read once at startup. It is removed from the
 // address right away so the back-button guard in App.jsx starts from a clean URL.
 let pending = null;
+let pendingHandedOff = false; // came by "?widget=": another copy has sent the person here
 if (typeof window !== "undefined") {
   pending = widgetIdFromUrl(window.location);
+  pendingHandedOff = !!pending && !widgetIdFromHash(window.location.hash);
   if (pending) {
     try {
       const query = new URLSearchParams(window.location.search);
@@ -93,6 +116,11 @@ export function takePendingWidgetId() {
   pending = null;
   return id;
 }
+// The same, with how it came: { id, handedOff } or null.
+export function takePendingWidget() {
+  const id = takePendingWidgetId();
+  return id ? { id, handedOff: pendingHandedOff } : null;
+}
 
 // ── The notice for an empty copy (WidgetCopyNotice.jsx): one value, read by one component ──
 let notice = null;
@@ -107,16 +135,18 @@ export function showWidgetNotice(value) {
 }
 
 // ── Pairing window on the Worker ──
-async function pairCall(uuid, check) {
+async function pairCall(body) {
   const res = await fetch(PROXY_URL + "/widget/pair", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-App-Token": APP_TOKEN },
-    body: JSON.stringify(check ? { uuid, check: true } : { uuid }),
+    body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error("widget pair " + res.status);
   return res.json();
 }
 // Opens the window: the next widget that asks the Worker for data is linked to this app.
-export const openWidgetPairing = (uuid) => pairCall(uuid, false);
+export const openWidgetPairing = (uuid) => pairCall({ uuid });
 // Resolves to { open, paired }.
-export const checkWidgetPairing = (uuid) => pairCall(uuid, true);
+export const checkWidgetPairing = (uuid) => pairCall({ uuid, check: true });
+// Whose widget is it: "me", "other" (another copy of the app) or "none".
+export const askWidgetOwner = async (uuid, id) => (await pairCall({ uuid, ask: id })).owner;

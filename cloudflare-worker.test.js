@@ -203,6 +203,13 @@ describe("KV quota protection", () => {
     kv._m.delete(`widget:${copy}`);
     expect(await read("b".repeat(24))).toEqual({ waiting: true });
 
+    // Each copy can ask whose the widget is.
+    const ask = async (uuid, id) => (await worker.fetch(post("/widget/pair", { uuid, ask: id }), env, ctx)).json();
+    expect(await ask(app, widget)).toEqual({ owner: "me" });
+    expect(await ask(copy, widget)).toEqual({ owner: "other" });
+    expect(await ask(app, "9".repeat(24))).toEqual({ owner: "none" });
+    expect((await worker.fetch(post("/widget/pair", { uuid: app, ask: "nope" }), env, ctx)).status).toBe(400);
+
     const bad = await worker.fetch(post("/widget/pair", { uuid: "nope" }), env, ctx);
     expect(bad.status).toBe(400);
     expect(kv._m.has("widget-pair")).toBe(false);

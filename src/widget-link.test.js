@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { widgetIdFromHash, widgetIdFromUrl, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidgetId, isEmptyCopy, chromeLink, widgetNotice, showWidgetNotice } from "./widget-link.js";
+import { widgetIdFromHash, widgetIdFromUrl, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidgetId, takePendingWidget, isEmptyCopy, chromeLink, browserName, isWebView, tryOpenInChrome, widgetNotice, showWidgetNotice } from "./widget-link.js";
 
 const id = (c) => c.repeat(24);
 
@@ -70,6 +70,36 @@ describe("widget link", () => {
   it("builds a link that Android opens in Chrome, with the id in the query", () => {
     expect(chromeLink(id("a"), { host: "peterhegg.github.io", pathname: "/fransk-app/" }))
       .toBe(`intent://peterhegg.github.io/fransk-app/?widget=${id("a")}#Intent;scheme=https;package=com.android.chrome;end`);
+  });
+
+  it("names the browser of a copy, and knows a WebView", () => {
+    const android = "Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) ";
+    expect(browserName(android + "SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36")).toBe("Samsung Internet");
+    expect(browserName("Mozilla/5.0 (Android 14; Mobile; rv:133.0) Gecko/133.0 Firefox/133.0")).toBe("Firefox");
+    expect(browserName(android + "Chrome/131.0.0.0 Mobile Safari/537.36")).toBe("");
+    expect(browserName()).toBe("");
+    const webView = "Mozilla/5.0 (Linux; Android 14; SM-S911B; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36";
+    expect(isWebView(webView)).toBe(true);
+    expect(browserName(webView)).toBe("en innebygd nettleser");
+    expect(isWebView(android + "Chrome/131.0.0.0 Mobile Safari/537.36")).toBe(false);
+  });
+
+  it("leaves for Chrome by itself only on Android, and never from a WebView", () => {
+    const android = "Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36";
+    const loc = () => ({ host: "peterhegg.github.io", pathname: "/fransk-app/", href: "start" });
+    const phone = loc();
+    expect(tryOpenInChrome(id("a"), android, phone)).toBe(true);
+    expect(phone.href).toBe(`intent://peterhegg.github.io/fransk-app/?widget=${id("a")}#Intent;scheme=https;package=com.android.chrome;end`);
+    const mac = loc();
+    expect(tryOpenInChrome(id("a"), "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0.0.0 Safari/537.36", mac)).toBe(false);
+    expect(mac.href).toBe("start");
+    const inApp = loc();
+    expect(tryOpenInChrome(id("a"), android.replace("SM-S911B)", "SM-S911B; wv)"), inApp)).toBe(false);
+    expect(inApp.href).toBe("start");
+  });
+
+  it("has no pending widget when the app was opened without a widget link", () => {
+    expect(takePendingWidget()).toBeNull();
   });
 
   it("tells the notice's reader when the notice changes", () => {
