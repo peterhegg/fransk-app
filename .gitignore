@@ -11,3 +11,7 @@ dist
 .claude/worktrees/
 .claude/settings.local.json
 public/__*
+# Android home screen widget: only its two source files are tracked
+android-widget/*
+!android-widget/widget.js
+!android-widget/widget.json

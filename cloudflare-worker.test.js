@@ -100,13 +100,51 @@ describe("KV quota protection", () => {
     expect(other.status).toBe(200);
   });
 
-  it("caps public widget page reads per IP", async () => {
+  it("caps public widget data reads per IP", async () => {
+    const kv = makeKV(); let gets = 0;
+    await kv.put(`widget:${"b".repeat(24)}`, JSON.stringify({ streak: 3, updatedAt: Date.now() }));
+    const get = kv.get; kv.get = async (k) => { gets++; return get(k); };
+    const read = () => worker.fetch(new Request(`https://w.example/widget/${"b".repeat(24)}`, { headers: ip }), makeEnv(kv), ctx);
+    for (let i = 0; i < 60; i++) expect((await read()).status).toBe(200);
+    expect((await read()).status).toBe(429);
+    expect(gets).toBe(60);
+  });
+
+  it("serves the synced widget data as JSON, and 404 for an unknown id", async () => {
+    const kv = makeKV(), env = makeEnv(kv), id = "c".repeat(24);
+    const read = (uuid) => worker.fetch(new Request(`https://w.example/widget/${uuid}`), env, ctx);
+    expect((await read(id)).status).toBe(404);
+    const sync = await worker.fetch(post("/widget/sync", {
+      uuid: id, streak: 7, todayAnswers: 12, dailyGoal: 40, sessionDone: true,
+      date: "2026-12-19", lastDate: "2026-12-18", freezeWeek: "2026-W51", extra: "<b>",
+    }), env, ctx);
+    expect(sync.status).toBe(200);
+    const res = await read(id);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toMatch(/application\/json/);
+    const data = await res.json();
+    expect(data).toMatchObject({ streak: 7, todayAnswers: 12, dailyGoal: 40, sessionDone: true, date: "2026-12-19", lastDate: "2026-12-18", freezeWeek: "2026-W51" });
+    expect(data.extra).toBeUndefined();
+  });
+
+  it("answers the widget's sample link with made-up data, without touching KV", async () => {
     const kv = makeKV(); let gets = 0;
     const get = kv.get; kv.get = async (k) => { gets++; return get(k); };
-    const page = () => worker.fetch(new Request(`https://w.example/widget/${"b".repeat(24)}`, { headers: ip }), makeEnv(kv), ctx);
-    for (let i = 0; i < 60; i++) expect((await page()).status).toBe(200);
-    expect((await page()).status).toBe(429);
-    expect(gets).toBe(60);
+    const res = await worker.fetch(new Request("https://w.example/widget/0123456789abcdef01234567"), makeEnv(kv), ctx);
+    const data = await res.json();
+    expect(res.status).toBe(200);
+    expect(data).toMatchObject({ streak: 12, todayAnswers: 12, dailyGoal: 40, sessionDone: false });
+    expect(data.lastDate < data.date).toBe(true);
+    expect(gets).toBe(0);
+  });
+
+  it("drops malformed dates from a widget sync", async () => {
+    const kv = makeKV(), env = makeEnv(kv), id = "d".repeat(24);
+    await worker.fetch(post("/widget/sync", { uuid: id, streak: 2, date: "today", lastDate: "<script>", freezeWeek: "week 51" }), env, ctx);
+    const data = await (await worker.fetch(new Request(`https://w.example/widget/${id}`), env, ctx)).json();
+    expect(data.lastDate).toBeNull();
+    expect(data.freezeWeek).toBeNull();
+    expect(data.date).toMatch(/^\d{4}-\d{2}-\d{2}$/); // falls back to the day of the sync
   });
 
   it("still limits Claude calls per minute when KV writes fail (quota used up)", async () => {

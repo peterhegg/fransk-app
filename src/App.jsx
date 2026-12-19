@@ -224,9 +224,10 @@ export default function App() {
   // --- Widget data sync on load and visibility change ---
   useEffect(() => {
     syncWidgetData();
-    const onVisible = () => { if (!document.hidden) syncWidgetData(); };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => document.removeEventListener("visibilitychange", onVisible);
+    // Also when the app is left: that is when the home screen widget is looked at next.
+    const onVisibility = () => syncWidgetData();
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
   // --- Session screen save ---
@@ -851,9 +852,15 @@ export default function App() {
       const profile = loadUserProfile();
       const entry = loadActivityLog().find(e => e.date === todayStr());
       const dagensDone = (() => { try { const s = JSON.parse(localStorage.getItem("fransk-dagens-glose") || "{}"); return s.date === todayStr() && !!s.phase2done; } catch { return false; } })();
+      const streakState = loadStreak();
       const payload = {
         uuid,
-        streak: overrideStreak ?? loadStreak().current,
+        streak: overrideStreak ?? streakState.current,
+        // Local day and streak state: the home screen widget works out "today",
+        // a lost streak and the weekly free day from these.
+        date: todayStr(),
+        lastDate: streakState.lastDate || null,
+        freezeWeek: streakState.freezeWeek || null,
         todayAnswers: entry?.answers || 0,
         dailyGoal: profile.dailyGoal || 20,
         dagensDone,
@@ -864,6 +871,7 @@ export default function App() {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-App-Token": APP_TOKEN },
         body: JSON.stringify(payload),
+        keepalive: true, // also sent while the app goes to the background
       }).catch(() => {});
     } catch {}
   };

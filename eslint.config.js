@@ -3,7 +3,7 @@ import globals from "globals";
 import reactHooks from "eslint-plugin-react-hooks";
 
 export default [
-  { ignores: ["dist", "node_modules", ".wrangler", "handoff", "scripts", "public", ".claude"] },
+  { ignores: ["dist", "node_modules", ".wrangler", "handoff", "scripts", "public", ".claude", "android-widget"] },
   js.configs.recommended,
   {
     files: ["src/**/*.{js,jsx}"],

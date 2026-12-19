@@ -126,7 +126,7 @@ async function recordCost(env, model, inputTokens, outputTokens) {
 // that write to KV before any KV-based limit runs (so floods can't burn the KV
 // quota), and backs up the KV limits, which fail open once that quota is gone.
 const PUSH_WIDGET_RATE_PER_MINUTE = 30;
-const WIDGET_PAGE_RATE_PER_MINUTE = 60;
+const WIDGET_READ_RATE_PER_MINUTE = 60;
 const MEMORY_LIMIT_MAX_KEYS = 10000;
 const memoryCounts = new Map();
 export function resetMemoryLimits() { memoryCounts.clear(); }
@@ -997,8 +997,10 @@ async function sendStreakReminders(env) {
 
 // ── Widget ────────────────────────────────────────────────────────────────────
 
+const isDateStr = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+
 async function handleWidgetSync(body, env, corsHeaders) {
-  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone, interviewDate } = body || {};
+  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone, interviewDate, date, lastDate, freezeWeek } = body || {};
   if (!uuid || !/^[a-f0-9]{24}$/.test(uuid)) {
     return new Response(JSON.stringify({ error: "Bad request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
@@ -1008,7 +1010,12 @@ async function handleWidgetSync(body, env, corsHeaders) {
     dailyGoal: Math.max(1, parseInt(dailyGoal) || 20),
     dagensDone: !!dagensDone,
     sessionDone: sessionDone === true,
-    interviewDate: /^\d{4}-\d{2}-\d{2}$/.test(interviewDate) ? interviewDate : undefined,
+    interviewDate: isDateStr(interviewDate) ? interviewDate : undefined,
+    // The phone's own local day and streak state, so the home screen widget can
+    // tell "today" from "yesterday" and a live streak from a lost one.
+    date: isDateStr(date) ? date : undefined,
+    lastDate: isDateStr(lastDate) ? lastDate : undefined,
+    freezeWeek: /^\d{4}-W\d{2}$/.test(freezeWeek) ? freezeWeek : undefined,
     updatedAt: Date.now(),
   };
   try {
@@ -1019,81 +1026,40 @@ async function handleWidgetSync(body, env, corsHeaders) {
   return new Response("OK", { status: 200, headers: corsHeaders });
 }
 
-const APP_URL = "https://peterhegg.github.io/fransk-app/";
+// Made-up data behind the sample link in android-widget/widget.json: the widget's
+// own self-check reads it, so it never needs a real person's id.
+const WIDGET_SAMPLE_ID = "0123456789abcdef01234567";
+function widgetSample() {
+  return {
+    streak: 12, lastDate: osloDateStr(new Date(Date.now() - 86400000)), freezeWeek: null,
+    date: osloDateStr(), todayAnswers: 12, dailyGoal: 40, sessionDone: false, updatedAt: Date.now(),
+  };
+}
 
-async function handleWidgetPage(uuid, env) {
-  let data = { streak: 0, todayAnswers: 0, dailyGoal: 20, dagensDone: false, updatedAt: null };
+// Data for the Android home screen widget: public GET, the 24-hex id is the only key.
+// Returns what the app last synced; the widget works out today, time left and streak state.
+export async function handleWidgetData(uuid, env) {
+  const headers = { "Content-Type": "application/json;charset=utf-8", "Cache-Control": "no-store" };
+  const reply = (o, status = 200) => new Response(JSON.stringify(o), { status, headers });
+  if (uuid === WIDGET_SAMPLE_ID) return reply(widgetSample());
+  let w;
   try {
     const raw = await env.RATE_LIMIT_KV.get(`widget:${uuid}`);
-    if (raw) data = { ...data, ...JSON.parse(raw) };
-  } catch {}
-
-  const pct = Math.min(100, (data.todayAnswers / data.dailyGoal) * 100);
-  const goalReached = data.todayAnswers >= data.dailyGoal;
-  const barColor = goalReached ? "#e6d3a8" : "#5e9a6f";
-  const statusIcon = goalReached ? "🏆" : data.dagensDone ? "📚" : "💪";
-  const dagensText = data.dagensDone ? "✓ Dagens glose fullført" : "○ Dagens glose venter";
-  const dagensColor = data.dagensDone ? "#5e9a6f" : "rgba(240,230,208,0.35)";
-  const updMin = data.updatedAt ? Math.round((Date.now() - data.updatedAt) / 60000) : null;
-  const updTxt = updMin === null ? "" : updMin < 2 ? "nå nettopp" : updMin < 60 ? `${updMin} min siden` : `${Math.round(updMin/60)}t siden`;
-
-  const html = `<!DOCTYPE html>
-<html lang="no">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta http-equiv="refresh" content="600">
-<title>L'Atelier</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-html,body{width:100%;height:100%;overflow:hidden}
-a{text-decoration:none;color:inherit;display:flex;flex-direction:column;justify-content:center;align-items:center;width:100%;height:100%;padding:14px;gap:5px}
-body{background:#0e0b08;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.name{font-size:9px;letter-spacing:2px;text-transform:uppercase;color:rgba(240,230,208,.3);margin-bottom:1px}
-.streak-row{display:flex;align-items:center;gap:5px}
-.snum{font-size:52px;font-weight:800;color:#f59e0b;line-height:1;letter-spacing:-2px}
-.sico{font-size:26px;line-height:1}
-.slbl{font-size:10px;color:rgba(240,230,208,.4);text-transform:uppercase;letter-spacing:1.2px}
-.div{width:36px;height:1px;background:rgba(255,255,255,.1)}
-.prog{width:100%;max-width:190px}
-.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}
-.atxt{font-size:13px;font-weight:700;color:#f0e6d0}
-.stxt{font-size:10px;color:rgba(240,230,208,.4)}
-.bar{height:4px;background:rgba(255,255,255,.1);border-radius:2px;overflow:hidden}
-.fill{height:100%;border-radius:2px}
-.drow{display:flex;align-items:center;gap:5px;margin-top:4px}
-.ddot{width:6px;height:6px;border-radius:50%}
-.dtxt{font-size:10px;color:rgba(240,230,208,.4)}
-.upd{font-size:8px;color:rgba(240,230,208,.2);margin-top:3px}
-</style>
-</head>
-<body>
-<a href="${APP_URL}" target="_top">
-<div class="name">L'Atelier</div>
-<div class="streak-row">
-  <div class="snum">${data.streak}</div>
-  <div class="sico">🔥</div>
-</div>
-<div class="slbl">dagers streak</div>
-<div class="div"></div>
-<div class="prog">
-  <div class="ph">
-    <span class="atxt">${data.todayAnswers} / ${data.dailyGoal}</span>
-    <span class="stxt">${statusIcon}</span>
-  </div>
-  <div class="bar"><div class="fill" style="width:${pct}%;background:${barColor}"></div></div>
-  <div class="drow">
-    <div class="ddot" style="background:${dagensColor}"></div>
-    <span class="dtxt">${dagensText}</span>
-  </div>
-</div>
-${updTxt ? `<div class="upd">${updTxt}</div>` : ""}
-</a>
-</body>
-</html>`;
-
-  return new Response(html, {
-    headers: { "Content-Type": "text/html;charset=utf-8", "Cache-Control": "no-store" },
+    w = raw ? JSON.parse(raw) : null;
+  } catch {
+    return reply({ error: "Storage unavailable" }, 503);
+  }
+  if (!w || typeof w !== "object") return reply({ error: "Not found" }, 404);
+  return reply({
+    streak: Math.max(0, parseInt(w.streak) || 0),
+    lastDate: isDateStr(w.lastDate) ? w.lastDate : null,
+    freezeWeek: typeof w.freezeWeek === "string" ? w.freezeWeek : null,
+    // Older app versions did not send their local day: fall back to the Oslo day of the sync.
+    date: isDateStr(w.date) ? w.date : (w.updatedAt ? osloDateStr(new Date(w.updatedAt)) : null),
+    todayAnswers: Math.max(0, parseInt(w.todayAnswers) || 0),
+    dailyGoal: Math.max(1, parseInt(w.dailyGoal) || 20),
+    sessionDone: w.sessionDone === true,
+    updatedAt: w.updatedAt || null,
   });
 }
 
@@ -1146,14 +1112,14 @@ async function handleRequest(request, env, ctx) {
     const url = new URL(request.url);
     const pathname = url.pathname;
 
-    // Widget page: public GET, no auth or origin check needed
+    // Widget data: public GET, no auth or origin check needed
     if (request.method === "GET") {
       const m = pathname.match(/^\/widget\/([a-f0-9]{24})$/);
       if (m) {
-        if (!memoryAllow("wg", clientKey(request.headers.get("CF-Connecting-IP") || "unknown"), WIDGET_PAGE_RATE_PER_MINUTE)) {
+        if (!memoryAllow("wg", clientKey(request.headers.get("CF-Connecting-IP") || "unknown"), WIDGET_READ_RATE_PER_MINUTE)) {
           return new Response("Too Many Requests", { status: 429, headers: { "Retry-After": "60" } });
         }
-        return handleWidgetPage(m[1], env);
+        return handleWidgetData(m[1], env);
       }
       return new Response("Not Found", { status: 404 });
     }

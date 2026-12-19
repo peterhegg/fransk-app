@@ -570,7 +570,7 @@ function WidgetUrlSection() {
   return (
     <button onClick={() => { navigator.clipboard?.writeText(widgetUrl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }); }}
       style={{ width: "100%", background: copied ? "var(--fb-correct-bg)" : "var(--bg)", border: `1px solid ${copied ? "var(--fb-correct-border)" : "var(--border)"}`, borderRadius: 12, padding: "12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", color: copied ? "var(--fb-correct)" : "var(--text-subtle)", fontSize: "var(--ex-body-size)", transition: "all 0.2s", textAlign: "center" }}>
-      {copied ? "✓ Widget-URL kopiert" : "📋 Kopier Android widget-URL"}
+      {copied ? "✓ Widget-lenke kopiert" : "📋 Kopier widget-lenke"}
     </button>
   );
 }
