@@ -88,24 +88,24 @@ export function browserName(ua = "") {
 // An Android WebView inside another app: it shows an error page for a link it cannot open.
 export const isWebView = (ua = "") => /; wv\)/.test(ua);
 
-// A link that Android gives to the installed app. With its package ("org.chromium.webapk…",
-// which the installed app has told the Worker) the link goes straight to it. Without one
-// Android chooses: Chrome as the default browser hands a link like this to the installed
-// app, but not one that names Chrome itself.
+// A link that Android gives to the installed app, by its package ("org.chromium.webapk…",
+// which the installed app has told the Worker). "" without a package: a link that names
+// no app only loads the same page again in the same Chrome tab (seen in the Worker's
+// trail, Chrome 159, 2026-12-19).
 const isPackage = (v) => typeof v === "string" && /^[A-Za-z0-9_.]{3,150}$/.test(v);
 export function appLink(id, pkg, { host, pathname } = window.location) {
+  if (!isPackage(pkg)) return "";
   const target = host + pathname + "?widget=" + id;
-  if (!isPackage(pkg)) return "intent://" + target + "#Intent;scheme=https;action=android.intent.action.VIEW;end";
   return "intent://" + target + "#Intent;scheme=https;package=" + pkg + ";S.browser_fallback_url=" + encodeURIComponent("https://" + target) + ";end";
 }
 
 // Where a copy sends the person: { kind, href }. "app": the installed app by its package.
-// "chrome": this is another browser, and Chrome holds the app's data. "any": this is
-// Chrome already, so Android chooses.
+// "chrome": this is another browser, and Chrome holds the app's data. "none": this is
+// Chrome already and the package is not known, so there is no link that leads anywhere.
 export function handOffLink(id, { app, ua = navigator.userAgent, loc = window.location } = {}) {
   if (isPackage(app)) return { kind: "app", href: appLink(id, app, loc) };
   if (browserName(ua)) return { kind: "chrome", href: chromeLink(id, loc) };
-  return { kind: "any", href: appLink(id, null, loc) };
+  return { kind: "none", href: "" };
 }
 
 // Leaves by the link without a tap, where the browser lets a page do that. A browser that

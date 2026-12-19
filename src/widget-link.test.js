@@ -98,7 +98,7 @@ describe("widget link", () => {
     expect(inApp.href).toBe("start");
   });
 
-  it("sends a copy on to the installed app by its package, else lets Android choose, else to Chrome", () => {
+  it("sends a copy on to the installed app by its package, else to Chrome from another browser, else nowhere", () => {
     const loc = { host: "peterhegg.github.io", pathname: "/fransk-app/" };
     const target = `peterhegg.github.io/fransk-app/?widget=${id("a")}`;
     const chrome = "Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
@@ -108,13 +108,13 @@ describe("widget link", () => {
       kind: "app",
       href: `intent://${target}#Intent;scheme=https;package=${pkg};S.browser_fallback_url=${encodeURIComponent("https://" + target)};end`,
     });
-    // Chrome without a package: a link that names no app, which Android routes.
-    expect(handOffLink(id("a"), { app: null, ua: chrome, loc })).toEqual({ kind: "any", href: `intent://${target}#Intent;scheme=https;action=android.intent.action.VIEW;end` });
+    // Chrome without a package: a link that names no app only loads the page again.
+    expect(handOffLink(id("a"), { app: null, ua: chrome, loc })).toEqual({ kind: "none", href: "" });
     // Another browser: Chrome holds the app's data.
     expect(handOffLink(id("a"), { ua: chrome.replace("Chrome/131", "SamsungBrowser/27.0 Chrome/125"), loc })).toEqual({ kind: "chrome", href: chromeLink(id("a"), loc) });
     // A package that is no package never reaches the link.
-    expect(handOffLink(id("a"), { app: "x;S.evil=1", ua: chrome, loc }).kind).toBe("any");
-    expect(appLink(id("a"), "x;S.evil=1", loc)).not.toContain("evil");
+    expect(handOffLink(id("a"), { app: "x;S.evil=1", ua: chrome, loc }).kind).toBe("none");
+    expect(appLink(id("a"), "x;S.evil=1", loc)).toBe("");
   });
 
   it("keeps an app's referrer whole and only the origin of a web page's", () => {

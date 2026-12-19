@@ -251,7 +251,7 @@ export default function App() {
       showWidgetNotice({ id, uuid, onLinkHere: linkHere, paired: owner === "other", href: link.href, kind: link.kind });
       // The note goes first: the page may be left right after it.
       if (handedOff) noteWidget(uuid, "landed-in-copy");
-      else if (canHandOff()) { noteWidget(uuid, "auto-" + link.kind); tryHandOff(link.href); }
+      else if (link.href && canHandOff()) { noteWidget(uuid, "auto-" + link.kind); tryHandOff(link.href); }
       else noteWidget(uuid, "shown-" + link.kind);
       return;
     }

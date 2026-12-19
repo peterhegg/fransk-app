@@ -10,6 +10,8 @@ export default function WidgetCopyNotice() {
   if (!notice) return null;
   const close = () => showWidgetNotice(null);
   const browser = browserName(navigator.userAgent);
+  // A notice without a kind is from before the link was chosen for it: to Chrome.
+  const link = notice.kind ? notice.href : chromeLink(notice.id);
   const button = { display: "flex", alignItems: "center", justifyContent: "center", width: "100%", minHeight: "var(--ex-touch, 48px)", borderRadius: "var(--radius-control, 12px)", fontFamily: "var(--font-body)", fontSize: "var(--ex-body-size, 16px)", cursor: "pointer", boxSizing: "border-box", textDecoration: "none" };
   return (
     <div role="alertdialog" aria-modal="true" aria-labelledby="widget-copy-title" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.6)", zIndex: 1100, display: "flex", alignItems: "center", justifyContent: "center", padding: 24 }}>
@@ -18,14 +20,23 @@ export default function WidgetCopyNotice() {
         <div style={{ fontSize: "var(--ex-body-size, 16px)", color: "var(--text-subtle)", marginTop: 8, lineHeight: 1.5 }}>
           Widgeten åpnet en kopi av appen{browser ? " i " + browser : ""}. Framgangen din ligger i appen du har installert.
         </div>
-        <a href={notice.href || chromeLink(notice.id)} onClick={() => { if (notice.uuid) noteWidget(notice.uuid, "tap-" + (notice.kind || "chrome")); }} className="ex-btn press" style={{ ...button, marginTop: 20, background: "var(--cream)", color: "var(--on-accent)", fontWeight: 700 }}>
-          {notice.kind && notice.kind !== "chrome" ? "Åpne appen min" : "Åpne appen i Chrome"}
-        </a>
-        <div style={{ fontSize: "var(--ex-small-size, 14px)", color: "var(--text-subtle)", marginTop: 12, lineHeight: 1.5 }}>
-          {notice.paired
-            ? "Virker ikke knappen? Åpne appen fra ikonet på hjemskjermen."
-            : "Virker ikke knappen? Åpne appen din, gå til Brukerprofil og trykk «Koble widget»."}
-        </div>
+        {link ? (
+          <>
+            <a href={link} onClick={() => { if (notice.uuid) noteWidget(notice.uuid, "tap-" + (notice.kind || "chrome")); }} className="ex-btn press" style={{ ...button, marginTop: 20, background: "var(--cream)", color: "var(--on-accent)", fontWeight: 700 }}>
+              {notice.kind === "app" ? "Åpne appen min" : "Åpne appen i Chrome"}
+            </a>
+            <div style={{ fontSize: "var(--ex-small-size, 14px)", color: "var(--text-subtle)", marginTop: 12, lineHeight: 1.5 }}>
+              {notice.paired
+                ? "Virker ikke knappen? Åpne appen fra ikonet på hjemskjermen."
+                : "Virker ikke knappen? Åpne appen din, gå til Brukerprofil og trykk «Koble widget»."}
+            </div>
+          </>
+        ) : (
+          // No link leads from this tab to the installed app: say where the app is.
+          <div style={{ fontSize: "var(--ex-body-size, 16px)", fontWeight: 600, color: "var(--text)", marginTop: 16, lineHeight: 1.5 }}>
+            Åpne appen fra ikonet på hjemskjermen.
+          </div>
+        )}
         <button onClick={close} className="ex-btn press" style={{ ...button, marginTop: 16, background: "none", color: "var(--text)", border: "1.5px solid var(--border)" }}>
           Lukk
         </button>
