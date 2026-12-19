@@ -184,7 +184,8 @@ describe("Min egen setning: the rewrite field stays visible", () => {
       expect(scrolled).toHaveLength(0);
       field().focus();
       await resize();
-      expect(scrolled.at(-1)).toEqual({ node: field(), options: { block: "center" } });
+      // "nearest": no scroll while the field is already in sight, so the screen does not jump.
+      expect(scrolled.at(-1)).toEqual({ node: field(), options: { block: "nearest" } });
     } finally {
       delete window.visualViewport;
     }

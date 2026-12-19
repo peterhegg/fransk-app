@@ -14,6 +14,14 @@ const RESULT_DELAY = 700;
 // Card height by column count: fewer columns mean wider cards, so they can be lower and the board still fits.
 const CARD_HEIGHTS = { 4: 104, 3: 84, 2: 60, 1: 60 };
 const GRID_GAP = 8;
+// Screen height the board does not get: top bar, instruction, bottom menu and spacing.
+const BOARD_CHROME = 200;
+// Cards shrink on low screens so the whole board fits without scrolling (never below a 52px tap target).
+const cardSize = (cols, count) => ({
+  height: CARD_HEIGHTS[cols],
+  maxHeight: `calc((100dvh - ${BOARD_CHROME}px) / ${Math.ceil(count / cols)} - ${GRID_GAP}px)`,
+  minHeight: Math.min(52, CARD_HEIGHTS[cols]),
+});
 const CARD_SIDE = 13; // border (2 x 2) and padding (2 x 4) left and right of the text, plus 1 px of air
 
 // Width of the widest word of the board in the board's own font. A hidden probe inside the grid
@@ -167,7 +175,7 @@ function MemoryRound({ words, speak, shell, onDone }) {
               aria-label={hearable ? `Hør: ${card.text}` : faceUp ? card.text : "Skjult kort"} aria-disabled={(isMatched && !hearable) || undefined}
               className={`press ${isWrong && animate ? "fb-anim-wrong" : ""}`}
               style={{
-                position: "relative", height: CARD_HEIGHTS[cols], minWidth: 0, padding: "6px 4px", borderRadius: "var(--radius-control)",
+                position: "relative", ...cardSize(cols, cards.length), minWidth: 0, padding: "6px 4px", borderRadius: "var(--radius-control)",
                 border: `2px solid ${look.bd}`, background: look.bg, color: look.fg,
                 display: "flex", alignItems: "center", justifyContent: "center",
                 cursor: isMatched && !hearable ? "default" : "pointer", transition: "background 0.18s ease, border-color 0.18s ease",

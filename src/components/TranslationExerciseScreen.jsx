@@ -7,7 +7,7 @@ import BottomNav from "./BottomNav.jsx";
 import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.jsx";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import {
-  ExerciseFrame, PromptCard, PromptText, Phonetic, EmptyState, AnswerInput,
+  ExerciseFrame, PromptCard, PromptText, PromptRow, Phonetic, EmptyState, AnswerInput,
   FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, useRetryOnce,
   instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
 } from "./frame/index.js";
@@ -156,16 +156,11 @@ export default function TranslationExerciseScreen({
   <>
     <ExerciseFrame {...frameProps} progress={{ done, total }} answered={done} primary={primary}
       instruction={instruction(isReverse ? "translateToTarget" : "translateToNorwegian")}>
-      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)" }}>
-        {card.id ? `Repetisjon · nivå ${card.level}` : "Nytt ord"}
-      </div>
-
       <PromptCard>
         {isReverse ? <PromptText>{card.no}</PromptText> : (
           <>
             {targetWord}
-            <Phonetic>{card.phonetic}</Phonetic>
-            {speakButtons}
+            <PromptRow><Phonetic>{card.phonetic}</Phonetic>{speakButtons}</PromptRow>
           </>
         )}
       </PromptCard>
@@ -204,6 +199,10 @@ export default function TranslationExerciseScreen({
           )}
         </>
       )}
+      {/* Below the answer so the field stays above the keyboard. */}
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)" }}>
+        {card.id ? `Repetisjon · nivå ${card.level}` : "Nytt ord"}
+      </div>
     </ExerciseFrame>
     {pointsInfo?.justMastered && !fireworksDone && (
       <Fireworks onDone={() => setFireworksDone(true)} />

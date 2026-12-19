@@ -9,7 +9,7 @@ import { TutorAnimated } from "./Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import {
-  ExerciseFrame, PromptCard, PromptText, Phonetic, EmptyState, ChoiceGrid, AnswerInput,
+  ExerciseFrame, PromptCard, PromptText, PromptRow, Phonetic, EmptyState, ChoiceGrid, AnswerInput,
   FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, useRetryOnce,
   useRoundProgress, MAX_RETURNS, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, ROUND_TEXT,
 } from "./frame/index.js";
@@ -152,16 +152,11 @@ export default function QuizExerciseScreen({
   return (
     <>
     <ExerciseFrame {...frameProps} progress={{ done: round.done, total: round.total }} answered={answered} instruction={instructionText} primary={primary}>
-      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)" }}>
-        {round.repeating ? ROUND_TEXT.repeatWrong : isFromBank ? `Repetisjon · nivå ${card.level}` : "Nytt ord"}
-      </div>
-
       <PromptCard>
         {isReverse ? <PromptText>{card.no}</PromptText> : (
           <>
             {targetWord}
-            <Phonetic>{card.phonetic}</Phonetic>
-            {speakButtons}
+            <PromptRow><Phonetic>{card.phonetic}</Phonetic>{speakButtons}</PromptRow>
           </>
         )}
       </PromptCard>
@@ -274,6 +269,10 @@ export default function QuizExerciseScreen({
           )}
         </>
       )}
+      {/* Below the answer so the field stays above the keyboard. */}
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-muted)" }}>
+        {round.repeating ? ROUND_TEXT.repeatWrong : isFromBank ? `Repetisjon · nivå ${card.level}` : "Nytt ord"}
+      </div>
     </ExerciseFrame>
     {pointsInfo?.justMastered && !fireworksDone && (
       <Fireworks onDone={() => setFireworksDone(true)} />

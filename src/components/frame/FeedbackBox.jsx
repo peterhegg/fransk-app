@@ -23,14 +23,14 @@ export default function FeedbackBox({ kind, title, children, effectKey, silent =
     <div className={prefs.animation ? t.anim : ""} data-feedback={kind}
       style={{
         width: "100%", background: t.bg, border: `1.5px solid ${t.bd}`, borderRadius: "var(--radius-card)",
-        padding: "14px 18px", textAlign: "center", color: "var(--text)",
+        padding: "var(--ex-feedback-pad)", textAlign: "center", color: "var(--text)",
         fontSize: "var(--ex-body-size)", lineHeight: "var(--ex-line)", ...style,
       }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, color: t.fg, fontWeight: 700, fontSize: "var(--ex-instruction-size)" }}>
         <FeedbackIcon kind={kind} />
         <span>{title ?? FEEDBACK_TEXT[kind]}</span>
       </div>
-      {children && <div style={{ marginTop: 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>{children}</div>}
+      {children && <div style={{ marginTop: "var(--ex-card-gap)", display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--ex-card-gap)" }}>{children}</div>}
     </div>
   );
 }

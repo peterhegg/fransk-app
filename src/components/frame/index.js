@@ -1,5 +1,5 @@
 // Shared exercise frame. See docs/gjennomgang/HOWTO-RAMME.md.
-export { default as ExerciseFrame, FrameTopBar, Instruction, PromptCard, PromptText, Phonetic, EmptyState, ChoiceGrid, AnswerInput, useExitConfirm, ActionBar } from "./ExerciseFrame.jsx";
+export { default as ExerciseFrame, FrameTopBar, Instruction, PromptCard, PromptText, PromptRow, Phonetic, EmptyState, ChoiceGrid, AnswerInput, useExitConfirm, ActionBar } from "./ExerciseFrame.jsx";
 export { default as GameShell } from "./GameShell.jsx";
 export { default as FeedbackBox, AnswerLine } from "./FeedbackBox.jsx";
 export { default as FeedbackIcon } from "./FeedbackIcon.jsx";

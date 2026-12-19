@@ -585,7 +585,7 @@ button, input, select, textarea {
 .ma-gender-f { color: var(--gender-f); }
 .ma-article { font-size: 0.7em; font-weight: var(--font-weight-semibold); font-style: normal; }
 .ma-hook {
-  text-align: left; margin: 0 0 12px; padding: 0 12px 10px;
+  text-align: left; width: 100%; flex-shrink: 0; padding: 0 12px 10px;
   border-radius: 12px; background: var(--bg); border: 1px solid var(--border);
 }
 .ma-hook-empty { text-align: center; background: none; border: none; padding: 0; }
@@ -671,6 +671,60 @@ button, input, select, textarea {
 .fb-anim-wrong   { animation: fb-shake 0.36s ease; }
 @media (prefers-reduced-motion: reduce) {
   .fb-anim-correct, .fb-anim-wrong { animation: none !important; }
+}
+
+/* ── Fit on the phone without scrolling ──────────────────────────────────
+   Phones get tighter spacing. Everything above the answer field is the same
+   with and without the keyboard, so nothing moves when it opens; only the
+   space around the bottom button shrinks. */
+:root {
+  --ex-top-pad:        10px;
+  --ex-main-pad:       24px 16px 32px;
+  --ex-bar-pad-top:    10px;
+  --ex-bar-pad-bottom: 12px;
+  --ex-card-pad:       24px 20px;
+  --ex-card-gap:       8px;
+  --ex-feedback-pad:   14px 18px;
+  --ex-gap-fields:     10px;
+  --game-top-pad:      12px;
+  --game-top-pad-bottom: 10px;
+  --game-pad:          20px 20px 0;
+  --game-nav-gap:      12px;
+}
+@media (max-height: 880px) {
+  :root, :root[data-reading="easy"] {
+    --ex-top-pad:        2px;
+    --ex-main-pad:       4px 16px 8px;
+    --ex-bar-pad-top:    6px;
+    --ex-bar-pad-bottom: 8px;
+    --ex-card-pad:       4px 14px 6px;
+    --ex-card-gap:       0px;
+    --ex-feedback-pad:   8px 14px;
+    --ex-gap:            0.5rem;
+    --ex-prompt-size:    1.875rem;
+    --ex-touch:          46px;
+    --ex-title-size:     1.0625rem;
+    --game-top-pad:      4px;
+    --game-top-pad-bottom: 4px;
+    --game-pad:          6px 20px 0;
+    --game-nav-gap:      6px;
+    --ex-gap-fields:     6px;
+  }
+  .ma-picture { font-size: 30px; margin: 0; }
+  /* Short lines only: the instruction and the prompt card. Body text keeps its spacing. */
+  .ex-instruction { line-height: 1.35 !important; }
+  [data-prompt] { line-height: 1.35; }
+  .ex-input.ex-input { padding-block: 10px; }
+  /* Reading mode's wider letters: the decorative title mark makes room so the title keeps one line. */
+  :root[data-reading="easy"] .ex-title-icon { display: none !important; }
+}
+/* Keyboard open (or a very low window). */
+@media (max-height: 500px) {
+  :root, :root[data-reading="easy"] {
+    --ex-main-pad:       4px 16px;
+    --ex-bar-pad-top:    4px;
+    --ex-bar-pad-bottom: 4px;
+  }
 }
 
 .ex-input {

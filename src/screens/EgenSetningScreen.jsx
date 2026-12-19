@@ -24,7 +24,7 @@ function SentenceField({ value, onChange, onSubmit, readOnly, label }) {
   // The screen keyboard shrinks the view, sometimes long after focus: keep the field in sight.
   useEffect(() => {
     const viewport = window.visualViewport;
-    const keep = () => { if (document.activeElement === ref.current) ref.current.scrollIntoView?.({ block: "center" }); };
+    const keep = () => { if (document.activeElement === ref.current) ref.current.scrollIntoView?.({ block: "nearest" }); };
     viewport?.addEventListener("resize", keep);
     return () => viewport?.removeEventListener("resize", keep);
   }, []);
@@ -41,7 +41,7 @@ function SentenceField({ value, onChange, onSubmit, readOnly, label }) {
         e.preventDefault();
         onSubmit();
       }}
-      onFocus={e => { const field = e.target; setTimeout(() => field.scrollIntoView?.({ behavior: "smooth", block: "center" }), 300); }}
+      onFocus={e => { const field = e.target; setTimeout(() => field.scrollIntoView?.({ behavior: "smooth", block: "nearest" }), 300); }}
       lang={langCode}
       autoCapitalize="off"
       autoCorrect="off"
@@ -179,9 +179,10 @@ export default function EgenSetningScreen({ words, grammarWords, isOnline, onBac
   return (
     <ExerciseFrame {...frameProps} progress={{ done: answered, total: TASKS }} answered={answered} primary={primary}
       instruction={instruction("ownSentence")}>
-      <PromptCard style={{ padding: "12px 16px", gap: 8 }}>
+      {/* The two words side by side, so the sentence field stays above the keyboard. */}
+      <PromptCard style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-around" }}>
         {pair.map(word => (
-          <div key={word.base} data-word style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+          <div key={word.base} data-word style={{ flex: "1 1 0", minWidth: 0, display: "flex", flexDirection: "column", alignItems: "center" }}>
             <SpeakableWord text={word.full} speak={speak} style={{ fontFamily: "var(--font-display)", fontSize: "var(--ex-prompt-size)", overflowWrap: "anywhere" }}>
               {word.full}
             </SpeakableWord>

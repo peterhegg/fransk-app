@@ -10,7 +10,7 @@ import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import { isMemoryAidEnabled } from "../memory-aid/index.js";
 import { GenderedWord, MemoryAidPicture, MemoryAidHook } from "../memory-aid/MemoryAid.jsx";
 import {
-  ExerciseFrame, PromptCard, PromptText, Phonetic, AnswerInput, FeedbackBox, AnswerLine,
+  ExerciseFrame, PromptCard, PromptText, PromptRow, Phonetic, AnswerInput, FeedbackBox, AnswerLine,
   PrimaryButton, GhostButton, ResultScreen, SpeakableWord, useFeedbackEffects,
   instruction, FEEDBACK_TEXT, BUTTON_TEXT,
 } from "./frame/index.js";
@@ -35,8 +35,6 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
 
   const inputRef = useRef(null);
   const frRef = useRef(null);
-  const handleFocus = () => setTimeout(() => inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
-
   const reset = () => { setNoInput(""); setFrInput(""); setChecked(false); setNoResult(""); setFrResult(""); };
   const next = () => { reset(); if (isLast) onDone(); else setIdx(i => i + 1); };
   // One sound per card, for the weakest of the two answers.
@@ -77,19 +75,16 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
       progress={{ done: answered, total: allCards.length }} answered={answered} instruction={instruction("copyWord")}
       primary={checked ? { label: isLast ? "Start testing" : BUTTON_TEXT.next, onClick: next } : { label: BUTTON_TEXT.check, onClick: submit, disabled: !noInput.trim() || !frInput.trim() }}
       bottomNav={<BottomNav screen={screen} showWords={showWords} onNav={onNav} />}>
-      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>
-        Ord {idx % words.length + 1} av {words.length}{exerciseRounds > 1 && ` · runde ${round} av ${exerciseRounds}`}
-      </div>
-
+      {/* Word and fields come first so both stay visible above the keyboard;
+          the help below them is reachable but never pushes them down. */}
       <PromptCard>
-        {memoryAid && <MemoryAidPicture card={card} />}
-        <SpeakableWord text={card.fr} speak={speak}><PromptText>{memoryAid ? <GenderedWord card={card} /> : card.fr}</PromptText></SpeakableWord>
-        <Phonetic>{card.phonetic}</Phonetic>
-        <div lang="no" style={{ fontSize: "var(--ex-instruction-size)", color: "var(--text-subtle)" }}>{card.no}</div>
-        {memoryAid && <MemoryAidHook card={card} onAidChange={() => setAidVersion(v => v + 1)} />}
-        <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-          <SpeakButton onClick={() => speak(card.fr)} />
-          <SpeakButton onClick={() => speak(card.fr, 0.4)} slow />
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, maxWidth: "100%" }}>
+          {memoryAid && <MemoryAidPicture card={card} />}
+          <SpeakableWord text={card.fr} speak={speak}><PromptText>{memoryAid ? <GenderedWord card={card} /> : card.fr}</PromptText></SpeakableWord>
+        </div>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "center", columnGap: 10 }}>
+          <Phonetic>{card.phonetic}</Phonetic>
+          <div lang="no" style={{ fontSize: "var(--ex-instruction-size)", color: "var(--text-subtle)" }}>{card.no}</div>
         </div>
       </PromptCard>
 
@@ -111,7 +106,7 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
         </>
       ) : (
         <>
-          <div onFocus={handleFocus} style={{ width: "100%", display: "flex", flexDirection: "column", gap: 10 }}
+          <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "var(--ex-gap-fields)" }}
             // Enter in an empty field also moves to the other one (AnswerInput only submits text).
             onKeyDown={e => { if (e.key === "Enter" && !e.target.value.trim()) (e.target === inputRef.current ? frRef : inputRef).current?.focus(); }}>
             <AnswerInput inputRef={inputRef} value={noInput} onChange={setNoInput} lang="no" placeholder="Skriv på norsk…"
@@ -119,9 +114,18 @@ function DagensIntroPhase({ words, speak, onDone, icon, title, onBack, screen, s
             <AnswerInput inputRef={frRef} value={frInput} onChange={setFrInput} lang={langCode} placeholder={`Skriv på ${langNameNo}…`} autoFocus={false}
               onSubmit={() => noInput.trim() ? submit() : inputRef.current?.focus()} />
           </div>
-          <GhostButton onClick={skip}>Hopp over — kan dette allerede</GhostButton>
         </>
       )}
+
+      <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
+        <SpeakButton onClick={() => speak(card.fr)} />
+        <SpeakButton onClick={() => speak(card.fr, 0.4)} slow />
+      </div>
+      {memoryAid && <MemoryAidHook card={card} onAidChange={() => setAidVersion(v => v + 1)} />}
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>
+        Ord {idx % words.length + 1} av {words.length}{exerciseRounds > 1 && ` · runde ${round} av ${exerciseRounds}`}
+      </div>
+      {!checked && <GhostButton onClick={skip}>Hopp over — kan dette allerede</GhostButton>}
     </ExerciseFrame>
   );
 }
@@ -246,14 +250,11 @@ export default function DagensExerciseScreen({
       instruction={instruction(isReverse ? "translateToTarget" : "translateToNorwegian")}
       primary={!checked ? { label: BUTTON_TEXT.check, onClick: onSubmit, disabled: !input.trim() }
         : { label: queue.length <= 1 && phase === 2 ? "Se resultat" : queue.length <= 1 ? "Del 2" : result === "wrong" ? BUTTON_TEXT.tryAgain : BUTTON_TEXT.next, onClick: onNext }}>
-      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>{phaseLabel}</div>
-
       <PromptCard>
         {isReverse ? <PromptText>{card.no}</PromptText> : (
           <>
             {targetWord}
-            <Phonetic>{card?.phonetic}</Phonetic>
-            {speakButtons}
+            <PromptRow><Phonetic>{card?.phonetic}</Phonetic>{speakButtons}</PromptRow>
           </>
         )}
       </PromptCard>
@@ -322,6 +323,7 @@ export default function DagensExerciseScreen({
           )}
         </>
       )}
+      <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)" }}>{phaseLabel}</div>
     </ExerciseFrame>
     {pointsInfo?.justMastered && !fireworksDone && (
       <Fireworks onDone={() => setFireworksDone(true)} />

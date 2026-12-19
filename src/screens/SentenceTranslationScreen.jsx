@@ -116,7 +116,7 @@ export default function SentenceTranslationScreen({
   };
 
   const handleFocus = () => {
-    setTimeout(() => inputRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
+    setTimeout(() => inputRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 300);
   };
 
   const current = sentences[idx];

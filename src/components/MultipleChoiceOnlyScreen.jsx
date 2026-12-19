@@ -7,7 +7,7 @@ import { langCode } from "../content.js";
 import PointsBadge, { Fireworks, TierPop, ConfettiBurst } from "./PointsBadge.jsx";
 import { useAutoSpeak } from "../hooks/useAutoSpeak.js";
 import {
-  ExerciseFrame, PromptCard, PromptText, Phonetic, EmptyState, ChoiceGrid,
+  ExerciseFrame, PromptCard, PromptText, PromptRow, Phonetic, EmptyState, ChoiceGrid,
   FeedbackBox, FeedbackIcon, AnswerLine, ResultScreen, SpeakableWord,
   useRoundProgress, requeueAtEnd, MAX_RETURNS, instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT, ROUND_TEXT,
 } from "./frame/index.js";
@@ -175,8 +175,7 @@ export default function MultipleChoiceOnlyScreen({
         {isReverse ? <PromptText>{card.no}</PromptText> : (
           <>
             {targetWord}
-            <Phonetic>{card.phonetic}</Phonetic>
-            {speakButtons}
+            <PromptRow><Phonetic>{card.phonetic}</Phonetic>{speakButtons}</PromptRow>
           </>
         )}
       </PromptCard>

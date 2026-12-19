@@ -5,7 +5,7 @@ import { langCode, formLabels } from "../content.js";
 import { AutoPlayToggle } from "../components/AudioControls.jsx";
 import AiFeedback from "../components/AiFeedback.jsx";
 import {
-  ExerciseFrame, Instruction, PromptCard, PromptText, Phonetic, EmptyState, AnswerInput,
+  ExerciseFrame, Instruction, PromptCard, PromptText, PromptRow, Phonetic, EmptyState, AnswerInput,
   FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, useRetryOnce,
   instruction, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT,
 } from "../components/frame/index.js";
@@ -256,16 +256,12 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
               {tense}
               {card.isGrammarPair && <> · <SpeakableWord text={verbToSpeak(card.word.fr)} speak={speak}>{card.word.fr}</SpeakableWord></>}
             </div>
-            {card.person && <PromptText>{card.person} ___</PromptText>}
-            {card.isGrammarPair ? (
-              <PromptText>{card.word.no}</PromptText>
-            ) : (
-              <>
-                <SpeakableWord text={card.word.fr} speak={speak}><PromptText>{card.word.fr}</PromptText></SpeakableWord>
-                <Phonetic>{card.word.phonetic}</Phonetic>
-                <div style={muted}>{card.word.no}</div>
-              </>
-            )}
+            <PromptRow>
+              {card.person && <PromptText>{card.person} ___</PromptText>}
+              {card.isGrammarPair ? <PromptText>{card.word.no}</PromptText>
+                : <SpeakableWord text={card.word.fr} speak={speak}><PromptText>{card.word.fr}</PromptText></SpeakableWord>}
+            </PromptRow>
+            {!card.isGrammarPair && <PromptRow><Phonetic>{card.word.phonetic}</Phonetic><div style={muted}>{card.word.no}</div></PromptRow>}
           </PromptCard>
 
           {answering && (
