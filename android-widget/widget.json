@@ -11,7 +11,7 @@
     "palette": "the app's own: cream paper, white cards, red accent by day; midnight blue, cream accent by night",
     "type": "serif numerals over soft sans labels, as in the app"
   },
-  "hosts": ["fransk-proxy.peterhegg.workers.dev", "peterhegg.github.io"],
+  "hosts": ["fransk-proxy.peterhegg.workers.dev"],
   "connector": null,
   "updates": [
     { "kind": "clock", "origin": "asked", "words": "følger med på tid det er igjen for å rekke dagens mål", "every": "second" },
