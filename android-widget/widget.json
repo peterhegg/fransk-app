@@ -1,15 +1,15 @@
 {"harness": "2.0", "platform": "android",
   "name": "Språkappen streak",
-  "prompt": "Widget av Språkappen som følger med på tid det er igjen for å rekke dagens mål, og teller av antall dager med streak. Begge deler for tid igjen: nedtelling til midnatt og minutter øving som gjenstår. Også framdrift i dag, Dagens økt og fridag denne uka. Bred, 4×2. Samme visuell stil som appen.",
+  "prompt": "Widget av Språkappen som følger med på tid det er igjen for å rekke dagens mål, og teller av antall dager med streak. Begge deler for tid igjen: nedtelling til midnatt og minutter øving som gjenstår. Også framdrift i dag, Dagens økt og fridag denne uka. Bred, 4×2. Samme visuell stil som appen. Change: Og den widget din viser meg ser ike ut som appen i det hele tatt. DET MÅ SE BRA UT!",
   "look": {
     "level": 3,
-    "style": "Dagens stripe",
-    "move": "level",
+    "style": "Dagens kort",
+    "manner": true,
     "idea": "Streak days and the time left today",
-    "hero": "The streak in days, the countdown at its end",
+    "hero": "The streak in the app's serif, the countdown beside it",
     "archetype": "level",
-    "palette": "the app's own: cream and red by day, midnight blue by night",
-    "type": "default, the count bold"
+    "palette": "the app's own: cream paper, white cards, red accent by day; midnight blue, cream accent by night",
+    "type": "serif numerals over soft sans labels, as in the app"
   },
   "hosts": ["fransk-proxy.peterhegg.workers.dev", "peterhegg.github.io"],
   "connector": null,
