@@ -116,14 +116,14 @@ describe("KV quota protection", () => {
     expect((await read(id)).status).toBe(404);
     const sync = await worker.fetch(post("/widget/sync", {
       uuid: id, streak: 7, todayAnswers: 12, dailyGoal: 40, sessionDone: true,
-      date: "2026-12-19", lastDate: "2026-12-18", freezeWeek: "2026-W51", extra: "<b>",
+      date: "2026-12-19", lastDate: "2026-12-18", freezeWeek: "2026-W51", log: "0044120", extra: "<b>",
     }), env, ctx);
     expect(sync.status).toBe(200);
     const res = await read(id);
     expect(res.status).toBe(200);
     expect(res.headers.get("Content-Type")).toMatch(/application\/json/);
     const data = await res.json();
-    expect(data).toMatchObject({ streak: 7, todayAnswers: 12, dailyGoal: 40, sessionDone: true, date: "2026-12-19", lastDate: "2026-12-18", freezeWeek: "2026-W51" });
+    expect(data).toMatchObject({ streak: 7, todayAnswers: 12, dailyGoal: 40, sessionDone: true, date: "2026-12-19", lastDate: "2026-12-18", freezeWeek: "2026-W51", log: "0044120" });
     expect(data.extra).toBeUndefined();
   });
 
@@ -140,10 +140,11 @@ describe("KV quota protection", () => {
 
   it("drops malformed dates from a widget sync", async () => {
     const kv = makeKV(), env = makeEnv(kv), id = "d".repeat(24);
-    await worker.fetch(post("/widget/sync", { uuid: id, streak: 2, date: "today", lastDate: "<script>", freezeWeek: "week 51" }), env, ctx);
+    await worker.fetch(post("/widget/sync", { uuid: id, streak: 2, date: "today", lastDate: "<script>", freezeWeek: "week 51", log: "0149" }), env, ctx);
     const data = await (await worker.fetch(new Request(`https://w.example/widget/${id}`), env, ctx)).json();
     expect(data.lastDate).toBeNull();
     expect(data.freezeWeek).toBeNull();
+    expect(data.log).toBeNull();
     expect(data.date).toMatch(/^\d{4}-\d{2}-\d{2}$/); // falls back to the day of the sync
   });
 

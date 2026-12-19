@@ -99,7 +99,7 @@ function speak(text, rate = 0.85) {
 import useDagensOkt from "./hooks/useDagensOkt.js";
 import { sessionDoneToday } from "./habit/dagensOkt.js";
 import { goalDate } from "./habit/readiness.js";
-import { streakGoalMet } from "./habit/streak.js";
+import { streakGoalMet, historyDigits } from "./habit/streak.js";
 import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 import { requeueAtEnd, requeuesWrong } from "./components/frame/roundQueue.js";
@@ -850,7 +850,8 @@ export default function App() {
     try {
       const uuid = getOrCreateWidgetUUID();
       const profile = loadUserProfile();
-      const entry = loadActivityLog().find(e => e.date === todayStr());
+      const activity = loadActivityLog();
+      const entry = activity.find(e => e.date === todayStr());
       const dagensDone = (() => { try { const s = JSON.parse(localStorage.getItem("fransk-dagens-glose") || "{}"); return s.date === todayStr() && !!s.phase2done; } catch { return false; } })();
       const streakState = loadStreak();
       const payload = {
@@ -861,6 +862,7 @@ export default function App() {
         date: todayStr(),
         lastDate: streakState.lastDate || null,
         freezeWeek: streakState.freezeWeek || null,
+        log: historyDigits(activity, profile.dailyGoal || 20, todayStr()),
         todayAnswers: entry?.answers || 0,
         dailyGoal: profile.dailyGoal || 20,
         dagensDone,

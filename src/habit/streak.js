@@ -65,3 +65,17 @@ export function applyStreakTouch(s, today) {
   }
   return { state: next({ current: 1, startDate: today }), usedFreeze: false, brokenFrom: prev.current };
 }
+
+// One digit per day for the last `days` days, oldest first, ending with `today`:
+// 0 = nothing, 1–3 = part of the answer goal, 4 = goal reached.
+// The home screen widget draws its history from this.
+export function historyDigits(entries, goal, today, days = 84) {
+  const byDate = new Map((entries || []).map(e => [e.date, e.answers || 0]));
+  const target = Math.max(1, goal || STREAK_ANSWERS);
+  let out = "";
+  for (let i = days - 1; i >= 0; i--) {
+    const answers = byDate.get(addDays(today, -i)) || 0;
+    out += answers <= 0 ? 0 : answers >= target ? 4 : 1 + Math.min(2, Math.floor((answers / target) * 3));
+  }
+  return out;
+}

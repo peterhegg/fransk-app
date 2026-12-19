@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { applyStreakTouch, lostStreak, streakGoalMet, isoWeekKey, daysBetween, addDays, STREAK_ANSWERS } from "./streak.js";
+import { applyStreakTouch, lostStreak, streakGoalMet, isoWeekKey, daysBetween, addDays, historyDigits, STREAK_ANSWERS } from "./streak.js";
 import { planSession, newSession, completeStep, stepCompleted, isFinished, totalMinutes, saveSession, loadSession, DUE_TARGET, LISTEN_TARGET, OKT_KEY } from "./dagensOkt.js";
 import { computeReadiness, daysUntil, countdownLabel, listeningScore, goalDate, saveGoalDate, migrateGoalDate, GOAL_DATE, GOAL_DATE_KEY, OLD_INTERVIEW_DATE, LISTEN_VOLUME_TARGET } from "./readiness.js";
 
@@ -9,6 +9,19 @@ describe("streak goal", () => {
     expect(streakGoalMet({ answers: STREAK_ANSWERS })).toBe(true);
     expect(streakGoalMet({ answers: STREAK_ANSWERS - 1 })).toBe(false);
     expect(STREAK_ANSWERS).toBeLessThan(150);
+  });
+});
+
+describe("historyDigits", () => {
+  it("gives one digit per day, oldest first, ending with today", () => {
+    const log = [{ date: "2026-12-17", answers: 40 }, { date: "2026-12-18", answers: 14 }, { date: "2026-12-19", answers: 1 }, { date: "2026-11-01", answers: 99 }];
+    expect(historyDigits(log, 40, "2026-12-19", 5)).toBe("00421");
+    expect(historyDigits(log, 40, "2026-12-19")).toHaveLength(84);
+  });
+  it("only shows 4 when the goal is reached", () => {
+    const day = (answers) => historyDigits([{ date: "2026-12-19", answers }], 40, "2026-12-19", 1);
+    expect([0, 1, 13, 14, 27, 39, 40, 400].map(day)).toEqual(["0", "1", "1", "2", "3", "3", "4", "4"]);
+    expect(historyDigits(null, 0, "2026-12-19", 3)).toBe("000");
   });
 });
 

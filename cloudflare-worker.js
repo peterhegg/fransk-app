@@ -998,9 +998,10 @@ async function sendStreakReminders(env) {
 // ── Widget ────────────────────────────────────────────────────────────────────
 
 const isDateStr = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+const isDayLog = (v) => typeof v === "string" && /^[0-4]{1,120}$/.test(v);
 
 async function handleWidgetSync(body, env, corsHeaders) {
-  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone, interviewDate, date, lastDate, freezeWeek } = body || {};
+  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone, interviewDate, date, lastDate, freezeWeek, log } = body || {};
   if (!uuid || !/^[a-f0-9]{24}$/.test(uuid)) {
     return new Response(JSON.stringify({ error: "Bad request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
@@ -1016,6 +1017,8 @@ async function handleWidgetSync(body, env, corsHeaders) {
     date: isDateStr(date) ? date : undefined,
     lastDate: isDateStr(lastDate) ? lastDate : undefined,
     freezeWeek: /^\d{4}-W\d{2}$/.test(freezeWeek) ? freezeWeek : undefined,
+    // One digit (0–4) per day, oldest first, ending with `date`: the widget's history.
+    log: isDayLog(log) ? log : undefined,
     updatedAt: Date.now(),
   };
   try {
@@ -1033,6 +1036,7 @@ function widgetSample() {
   return {
     streak: 12, lastDate: osloDateStr(new Date(Date.now() - 86400000)), freezeWeek: null,
     date: osloDateStr(), todayAnswers: 12, dailyGoal: 40, sessionDone: false, updatedAt: Date.now(),
+    log: "4403442".repeat(11).slice(0, 71) + "4".repeat(12) + "1",
   };
 }
 
@@ -1059,6 +1063,7 @@ export async function handleWidgetData(uuid, env) {
     todayAnswers: Math.max(0, parseInt(w.todayAnswers) || 0),
     dailyGoal: Math.max(1, parseInt(w.dailyGoal) || 20),
     sessionDone: w.sessionDone === true,
+    log: isDayLog(w.log) ? w.log : null,
     updatedAt: w.updatedAt || null,
   });
 }
