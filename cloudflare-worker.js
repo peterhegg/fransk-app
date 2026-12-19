@@ -1014,6 +1014,33 @@ const widgetOwner = (raw) => {
 // opens the app in another browser than the one the app is installed from.
 const WIDGET_PAIR_KEY = "widget-pair";
 const WIDGET_PAIR_MINUTES = 30;
+// How a copy of the app was started, sent with the first sync of each page load:
+// kept apart from the data ("widget-launch:<id>"), never served by the public GET.
+// From it comes the Android package of the installed app (a WebAPK names itself as the
+// referrer), so that a copy in a browser can open the installed app by name.
+const webApkPackage = (ref) => {
+  const m = /^android-app:\/\/((?:org\.chromium|com\.sec\.android\.app\.sbrowser)\.webapk\.[A-Za-z0-9_.]{1,120})\/?$/.exec(typeof ref === "string" ? ref : "");
+  return m ? m[1] : null;
+};
+const readLaunch = async (env, id) => {
+  try { const o = JSON.parse(await env.RATE_LIMIT_KV.get(`widget-launch:${id}`)); return o && typeof o === "object" ? o : null; } catch { return null; }
+};
+const clip = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
+
+// A short trail of how the widget's link was opened and what each copy of the app did
+// with it ("widget-trail", newest last, 40 entries, 30 days). Read by hand when a tap on
+// the widget does not arrive in the installed app. Never served.
+const WIDGET_TRAIL_KEY = "widget-trail";
+const addTrail = async (env, entry) => {
+  try {
+    let list = [];
+    try { list = JSON.parse(await env.RATE_LIMIT_KV.get(WIDGET_TRAIL_KEY)); } catch {}
+    if (!Array.isArray(list)) list = [];
+    list.push({ at: Date.now(), ...entry });
+    await env.RATE_LIMIT_KV.put(WIDGET_TRAIL_KEY, JSON.stringify(list.slice(-40)), { expirationTtl: 60 * 60 * 24 * 30 });
+  } catch {}
+};
+
 const openWidgetPair = (raw) => {
   try {
     const p = JSON.parse(raw);
@@ -1021,8 +1048,8 @@ const openWidgetPair = (raw) => {
   } catch { return null; }
 };
 
-async function handleWidgetSync(body, env, corsHeaders) {
-  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone, interviewDate, date, lastDate, freezeWeek, log, widgets, link } = body || {};
+async function handleWidgetSync(body, env, corsHeaders, userAgent = "") {
+  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone, interviewDate, date, lastDate, freezeWeek, log, widgets, link, launch } = body || {};
   if (!uuid || !/^[a-f0-9]{24}$/.test(uuid)) {
     return new Response(JSON.stringify({ error: "Bad request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
@@ -1056,6 +1083,14 @@ async function handleWidgetSync(body, env, corsHeaders) {
       ...[uuid, ...mirrors].map((id) => env.RATE_LIMIT_KV.put(`widget:${id}`, json, { expirationTtl: 60 * 60 * 24 * 14 })),
       claimed ? env.RATE_LIMIT_KV.put(`widget:${claimed}`, JSON.stringify({ owner: uuid })) : null,
     ]);
+    if (launch && typeof launch === "object") {
+      const ref = clip(launch.ref, 200);
+      // The package stays known when the app is started another way the next time.
+      const app = webApkPackage(ref) || (await readLaunch(env, uuid))?.app || null;
+      const how = { ref, mode: clip(launch.mode, 20), via: clip(launch.via, 10), ua: clip(userAgent, 300) };
+      await env.RATE_LIMIT_KV.put(`widget-launch:${uuid}`, JSON.stringify({ ...how, app, at: Date.now() }), { expirationTtl: 60 * 60 * 24 * 60 });
+      await addTrail(env, { who: uuid.slice(0, 6), ev: "open", ...how });
+    }
   } catch {
     return new Response(JSON.stringify({ error: "Storage unavailable" }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
@@ -1065,15 +1100,29 @@ async function handleWidgetSync(body, env, corsHeaders) {
 // The app opens a pairing window ({ uuid }), asks how it went ({ uuid, check: true }),
 // or asks whose a widget is ({ uuid, ask }).
 async function handleWidgetPair(body, env, corsHeaders) {
-  const { uuid, check, ask } = body || {};
+  const { uuid, check, ask, note } = body || {};
   if (!isWidgetId(uuid)) return jsonResponse({ error: "Bad request" }, 400, corsHeaders);
   try {
+    // { note: "auto-app" }: what a copy did with the widget's link, for the trail.
+    if (note !== undefined) {
+      if (typeof note !== "string" || !/^[a-z-]{1,24}$/.test(note)) return jsonResponse({ error: "Bad request" }, 400, corsHeaders);
+      await addTrail(env, { who: uuid.slice(0, 6), ev: note });
+      return jsonResponse({ ok: true }, 200, corsHeaders);
+    }
     // { ask: <widget id> }: whose widget is it? A copy of the app that the widget's link
     // opened in another browser learns here that the widget belongs to another copy.
     if (ask !== undefined) {
       if (!isWidgetId(ask)) return jsonResponse({ error: "Bad request" }, 400, corsHeaders);
       const owner = widgetOwner(await env.RATE_LIMIT_KV.get(`widget:${ask}`));
-      return jsonResponse({ owner: owner === uuid ? "me" : owner ? "other" : "none" }, 200, corsHeaders);
+      const who = uuid.slice(0, 6);
+      if (!owner || owner === uuid) {
+        await addTrail(env, { who, ev: "ask", owner: owner ? "me" : "none" });
+        return jsonResponse({ owner: owner ? "me" : "none" }, 200, corsHeaders);
+      }
+      // "app": the installed app's Android package, when its owner has told it.
+      const app = (await readLaunch(env, owner))?.app || null;
+      await addTrail(env, { who, ev: "ask", owner: "other", app: !!app });
+      return jsonResponse({ owner: "other", app }, 200, corsHeaders);
     }
     if (check) {
       let p = null;
@@ -1258,7 +1307,7 @@ async function handleRequest(request, env, ctx) {
     if (pathname === "/push/subscribe") return handlePushSubscribe(body, env, corsHeaders);
     if (pathname === "/push/test") return handlePushTest(body, env, corsHeaders);
     if (pathname === "/push/unsubscribe") return handlePushUnsubscribe(body, env, corsHeaders);
-    if (pathname === "/widget/sync") return handleWidgetSync(body, env, corsHeaders);
+    if (pathname === "/widget/sync") return handleWidgetSync(body, env, corsHeaders, request.headers.get("User-Agent") || "");
     if (pathname === "/widget/pair") return handleWidgetPair(body, env, corsHeaders);
 
     // Azure pronunciation scoring: not an Anthropic call, so the Claude budget and

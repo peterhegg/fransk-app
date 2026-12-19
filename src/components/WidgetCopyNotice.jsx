@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
-import { widgetNotice, showWidgetNotice, chromeLink, browserName } from "../widget-link.js";
+import { widgetNotice, showWidgetNotice, chromeLink, browserName, noteWidget } from "../widget-link.js";
 
 // Shown when the home screen widget's link has opened a copy of the app that the widget
-// does not belong to: the link opened in another browser than the one the app is
-// installed from. Mounted beside <App /> so it covers every screen, onboarding included.
+// does not belong to: the link opened in a browser tab that does not hold the installed
+// app's data. Mounted beside <App /> so it covers every screen, onboarding included.
+// The notice stays after a tap on its link: where the link does nothing, the hint is needed.
 export default function WidgetCopyNotice() {
   const notice = useSyncExternalStore(widgetNotice.subscribe, widgetNotice.get);
   if (!notice) return null;
@@ -17,8 +18,8 @@ export default function WidgetCopyNotice() {
         <div style={{ fontSize: "var(--ex-body-size, 16px)", color: "var(--text-subtle)", marginTop: 8, lineHeight: 1.5 }}>
           Widgeten åpnet en kopi av appen{browser ? " i " + browser : ""}. Framgangen din ligger i appen du har installert.
         </div>
-        <a href={chromeLink(notice.id)} onClick={close} className="ex-btn press" style={{ ...button, marginTop: 20, background: "var(--cream)", color: "var(--on-accent)", fontWeight: 700 }}>
-          Åpne appen i Chrome
+        <a href={notice.href || chromeLink(notice.id)} onClick={() => { if (notice.uuid) noteWidget(notice.uuid, "tap-" + (notice.kind || "chrome")); }} className="ex-btn press" style={{ ...button, marginTop: 20, background: "var(--cream)", color: "var(--on-accent)", fontWeight: 700 }}>
+          {notice.kind && notice.kind !== "chrome" ? "Åpne appen min" : "Åpne appen i Chrome"}
         </a>
         <div style={{ fontSize: "var(--ex-small-size, 14px)", color: "var(--text-subtle)", marginTop: 12, lineHeight: 1.5 }}>
           {notice.paired

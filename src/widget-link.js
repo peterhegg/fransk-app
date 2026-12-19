@@ -4,12 +4,13 @@
 // The app then also syncs its streak data under that id, so the widget can
 // read it from the Worker. Nothing is typed or pasted.
 //
-// The widget's link opens in the phone's default browser. If that is another
-// browser than the one the app is installed from, it opens an empty copy of the
-// app there. The app itself links the widget by opening a pairing window on the
-// Worker (Profile > "Koble widget"), which takes the next widget that asks. And a
-// copy that the widget does not belong to sends the person on to Chrome, with
-// "?widget=<id>": by itself where the browser lets it, else by a button.
+// A tap on the widget on the home screen opens its link in a browser tab that does
+// not share the installed app's data (on the phone it was made for: a new, empty
+// Chrome tab at each tap). So an empty copy of the app opens there. The app itself
+// links the widget by opening a pairing window on the Worker (Profile > "Koble
+// widget"), which takes the next widget that asks. And a copy that the widget does
+// not belong to sends the person on to the installed app, with "?widget=<id>": by
+// itself where the browser lets it, else by a button.
 import { PROXY_URL, APP_TOKEN } from "./constants.js";
 import { rawStorage } from "./storage-namespace.js";
 
@@ -87,20 +88,57 @@ export function browserName(ua = "") {
 // An Android WebView inside another app: it shows an error page for a link it cannot open.
 export const isWebView = (ua = "") => /; wv\)/.test(ua);
 
-// Leaves for Chrome without a tap, where the browser lets a page do that. A browser that
+// A link that Android gives to the installed app. With its package ("org.chromium.webapk…",
+// which the installed app has told the Worker) the link goes straight to it. Without one
+// Android chooses: Chrome as the default browser hands a link like this to the installed
+// app, but not one that names Chrome itself.
+const isPackage = (v) => typeof v === "string" && /^[A-Za-z0-9_.]{3,150}$/.test(v);
+export function appLink(id, pkg, { host, pathname } = window.location) {
+  const target = host + pathname + "?widget=" + id;
+  if (!isPackage(pkg)) return "intent://" + target + "#Intent;scheme=https;action=android.intent.action.VIEW;end";
+  return "intent://" + target + "#Intent;scheme=https;package=" + pkg + ";S.browser_fallback_url=" + encodeURIComponent("https://" + target) + ";end";
+}
+
+// Where a copy sends the person: { kind, href }. "app": the installed app by its package.
+// "chrome": this is another browser, and Chrome holds the app's data. "any": this is
+// Chrome already, so Android chooses.
+export function handOffLink(id, { app, ua = navigator.userAgent, loc = window.location } = {}) {
+  if (isPackage(app)) return { kind: "app", href: appLink(id, app, loc) };
+  if (browserName(ua)) return { kind: "chrome", href: chromeLink(id, loc) };
+  return { kind: "any", href: appLink(id, null, loc) };
+}
+
+// Leaves by the link without a tap, where the browser lets a page do that. A browser that
 // refuses stays on the notice, which has the same link as a button.
-export function tryOpenInChrome(id, ua = navigator.userAgent, loc = window.location) {
+export function tryHandOff(href, ua = navigator.userAgent, loc = window.location) {
   if (!/Android/.test(ua) || isWebView(ua)) return false;
-  try { loc.href = chromeLink(id, loc); return true; } catch { return false; }
+  try { loc.href = href; return true; } catch { return false; }
+}
+
+// How this copy of the app was started, for the Worker: the referrer (an installed app
+// names its Android package there; of a web page only the origin is kept), the display
+// mode, and whether a widget link opened it.
+const displayMode = () => {
+  try {
+    for (const mode of ["standalone", "fullscreen", "minimal-ui"]) if (window.matchMedia(`(display-mode: ${mode})`).matches) return mode;
+  } catch {}
+  return "browser";
+};
+export function trimReferrer(ref) {
+  if (typeof ref !== "string" || !ref) return "";
+  if (ref.startsWith("android-app://")) return ref.slice(0, 200);
+  try { return new URL(ref).origin; } catch { return ""; }
 }
 
 // The id the app was opened with, read once at startup. It is removed from the
 // address right away so the back-button guard in App.jsx starts from a clean URL.
 let pending = null;
 let pendingHandedOff = false; // came by "?widget=": another copy has sent the person here
+let launch = null;
 if (typeof window !== "undefined") {
   pending = widgetIdFromUrl(window.location);
   pendingHandedOff = !!pending && !widgetIdFromHash(window.location.hash);
+  launch = { ref: trimReferrer(document.referrer), mode: displayMode(), via: !pending ? "" : pendingHandedOff ? "query" : "hash" };
   if (pending) {
     try {
       const query = new URLSearchParams(window.location.search);
@@ -121,6 +159,12 @@ export function takePendingWidget() {
   const id = takePendingWidgetId();
   return id ? { id, handedOff: pendingHandedOff } : null;
 }
+// { ref, mode, via } once for each start of the app, then null: it rides on the first sync.
+export function takeLaunchInfo() {
+  const info = launch;
+  launch = null;
+  return info;
+}
 
 // ── The notice for an empty copy (WidgetCopyNotice.jsx): one value, read by one component ──
 let notice = null;
@@ -135,11 +179,12 @@ export function showWidgetNotice(value) {
 }
 
 // ── Pairing window on the Worker ──
-async function pairCall(body) {
+async function pairCall(body, keepalive = false) {
   const res = await fetch(PROXY_URL + "/widget/pair", {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-App-Token": APP_TOKEN },
     body: JSON.stringify(body),
+    keepalive,
   });
   if (!res.ok) throw new Error("widget pair " + res.status);
   return res.json();
@@ -148,5 +193,12 @@ async function pairCall(body) {
 export const openWidgetPairing = (uuid) => pairCall({ uuid });
 // Resolves to { open, paired }.
 export const checkWidgetPairing = (uuid) => pairCall({ uuid, check: true });
-// Whose widget is it: "me", "other" (another copy of the app) or "none".
-export const askWidgetOwner = async (uuid, id) => (await pairCall({ uuid, ask: id })).owner;
+// Whose widget is it: { owner: "me" | "other" (another copy of the app) | "none", app }.
+// "app" is the installed app's Android package, when the widget's owner has told it.
+export const askWidget = async (uuid, id) => {
+  const { owner, app } = await pairCall({ uuid, ask: id });
+  return { owner, app: app || null };
+};
+// Tells the Worker's trail what this copy did with the widget's link. It is also sent
+// while the page is being left, and a failure is nobody's concern.
+export const noteWidget = (uuid, note) => { pairCall({ uuid, note }, true).catch(() => {}); };

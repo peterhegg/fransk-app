@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { widgetIdFromHash, widgetIdFromUrl, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidgetId, takePendingWidget, isEmptyCopy, chromeLink, browserName, isWebView, tryOpenInChrome, widgetNotice, showWidgetNotice } from "./widget-link.js";
+import { widgetIdFromHash, widgetIdFromUrl, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidgetId, takePendingWidget, isEmptyCopy, chromeLink, appLink, handOffLink, trimReferrer, takeLaunchInfo, browserName, isWebView, tryHandOff, widgetNotice, showWidgetNotice } from "./widget-link.js";
 
 const id = (c) => c.repeat(24);
 
@@ -84,18 +84,50 @@ describe("widget link", () => {
     expect(isWebView(android + "Chrome/131.0.0.0 Mobile Safari/537.36")).toBe(false);
   });
 
-  it("leaves for Chrome by itself only on Android, and never from a WebView", () => {
+  it("leaves by itself only on Android, and never from a WebView", () => {
     const android = "Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/27.0 Chrome/125.0.0.0 Mobile Safari/537.36";
     const loc = () => ({ host: "peterhegg.github.io", pathname: "/fransk-app/", href: "start" });
     const phone = loc();
-    expect(tryOpenInChrome(id("a"), android, phone)).toBe(true);
-    expect(phone.href).toBe(`intent://peterhegg.github.io/fransk-app/?widget=${id("a")}#Intent;scheme=https;package=com.android.chrome;end`);
+    expect(tryHandOff("intent://x", android, phone)).toBe(true);
+    expect(phone.href).toBe("intent://x");
     const mac = loc();
-    expect(tryOpenInChrome(id("a"), "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0.0.0 Safari/537.36", mac)).toBe(false);
+    expect(tryHandOff("intent://x", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/131.0.0.0 Safari/537.36", mac)).toBe(false);
     expect(mac.href).toBe("start");
     const inApp = loc();
-    expect(tryOpenInChrome(id("a"), android.replace("SM-S911B)", "SM-S911B; wv)"), inApp)).toBe(false);
+    expect(tryHandOff("intent://x", android.replace("SM-S911B)", "SM-S911B; wv)"), inApp)).toBe(false);
     expect(inApp.href).toBe("start");
+  });
+
+  it("sends a copy on to the installed app by its package, else lets Android choose, else to Chrome", () => {
+    const loc = { host: "peterhegg.github.io", pathname: "/fransk-app/" };
+    const target = `peterhegg.github.io/fransk-app/?widget=${id("a")}`;
+    const chrome = "Mozilla/5.0 (Linux; Android 14; SM-S911B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+    const pkg = "org.chromium.webapk.a1b2c3d4e5f6_v2";
+    // The package is known: straight to the installed app, back to the page if it is gone.
+    expect(handOffLink(id("a"), { app: pkg, ua: chrome, loc })).toEqual({
+      kind: "app",
+      href: `intent://${target}#Intent;scheme=https;package=${pkg};S.browser_fallback_url=${encodeURIComponent("https://" + target)};end`,
+    });
+    // Chrome without a package: a link that names no app, which Android routes.
+    expect(handOffLink(id("a"), { app: null, ua: chrome, loc })).toEqual({ kind: "any", href: `intent://${target}#Intent;scheme=https;action=android.intent.action.VIEW;end` });
+    // Another browser: Chrome holds the app's data.
+    expect(handOffLink(id("a"), { ua: chrome.replace("Chrome/131", "SamsungBrowser/27.0 Chrome/125"), loc })).toEqual({ kind: "chrome", href: chromeLink(id("a"), loc) });
+    // A package that is no package never reaches the link.
+    expect(handOffLink(id("a"), { app: "x;S.evil=1", ua: chrome, loc }).kind).toBe("any");
+    expect(appLink(id("a"), "x;S.evil=1", loc)).not.toContain("evil");
+  });
+
+  it("keeps an app's referrer whole and only the origin of a web page's", () => {
+    expect(trimReferrer("android-app://org.chromium.webapk.a1b2c3d4e5f6_v2/")).toBe("android-app://org.chromium.webapk.a1b2c3d4e5f6_v2/");
+    expect(trimReferrer("https://example.com/some/page?q=private")).toBe("https://example.com");
+    expect(trimReferrer("")).toBe("");
+    expect(trimReferrer("not a url")).toBe("");
+    expect(trimReferrer(undefined)).toBe("");
+  });
+
+  it("tells how the app was started once, then nothing", () => {
+    expect(takeLaunchInfo()).toEqual({ ref: "", mode: "browser", via: "" });
+    expect(takeLaunchInfo()).toBeNull();
   });
 
   it("has no pending widget when the app was opened without a widget link", () => {

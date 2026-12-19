@@ -100,7 +100,7 @@ import useDagensOkt from "./hooks/useDagensOkt.js";
 import { sessionDoneToday } from "./habit/dagensOkt.js";
 import { goalDate } from "./habit/readiness.js";
 import { streakGoalMet, historyDigits } from "./habit/streak.js";
-import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidget, isEmptyCopy, showWidgetNotice, askWidgetOwner, tryOpenInChrome } from "./widget-link.js";
+import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidget, isEmptyCopy, showWidgetNotice, askWidget, noteWidget, handOffLink, tryHandOff, takeLaunchInfo } from "./widget-link.js";
 import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 import { requeueAtEnd, requeuesWrong } from "./components/frame/roundQueue.js";
@@ -237,17 +237,20 @@ export default function App() {
     if (!id) return;
     // "link" tells the Worker that the widget belongs to this app from now on.
     const linkHere = () => { addWidgetLink(id); syncWidgetData(undefined, id); };
-    let owner = "none";
-    try { owner = await askWidgetOwner(getOrCreateWidgetUUID(), id); } catch { /* offline: go by what this copy holds */ }
+    const uuid = getOrCreateWidgetUUID();
+    let owner = "none", app = null;
+    try { ({ owner, app } = await askWidget(uuid, id)); } catch { /* offline: go by what this copy holds */ }
     if (owner === "me") { addWidgetLink(id); return; }
     // The widget belongs to another copy of the app, or this copy is empty: its link opened
-    // in another browser than the one the app is installed from. This copy must not feed
-    // the widget its data, and the person wants their own app: on to Chrome, by itself
-    // where the browser allows it, else by the button on the notice.
+    // in a browser tab that does not hold the installed app's data. This copy must not feed
+    // the widget its data, and the person wants their own app: on to it, by itself where
+    // the browser allows it, else by the button on the notice.
     if (owner === "other" || isEmptyCopy(todayStr())) {
       removeWidgetLink(id);
-      showWidgetNotice({ id, onLinkHere: linkHere, paired: owner === "other" });
-      if (!handedOff) tryOpenInChrome(id);
+      const link = handOffLink(id, { app });
+      showWidgetNotice({ id, uuid, onLinkHere: linkHere, paired: owner === "other", href: link.href, kind: link.kind });
+      if (handedOff) noteWidget(uuid, "landed-in-copy");
+      else { noteWidget(uuid, "auto-" + link.kind); tryHandOff(link.href); }
       return;
     }
     if (loadWidgetLinks().includes(id)) return;
@@ -898,6 +901,7 @@ export default function App() {
         freezeWeek: streakState.freezeWeek || null,
         widgets: loadWidgetLinks(), // home screen widgets that read the same data under their own id
         link: linkId || undefined,  // a widget the person has just confirmed as theirs
+        launch: takeLaunchInfo() || undefined, // how the app was started, once for each start
         log: historyDigits(activity, profile.dailyGoal || 20, todayStr()),
         todayAnswers: entry?.answers || 0,
         dailyGoal: profile.dailyGoal || 20,

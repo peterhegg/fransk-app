@@ -206,7 +206,26 @@ describe("KV quota protection", () => {
     // Each copy can ask whose the widget is.
     const ask = async (uuid, id) => (await worker.fetch(post("/widget/pair", { uuid, ask: id }), env, ctx)).json();
     expect(await ask(app, widget)).toEqual({ owner: "me" });
-    expect(await ask(copy, widget)).toEqual({ owner: "other" });
+    expect(await ask(copy, widget)).toEqual({ owner: "other", app: null });
+    // The owner tells how it was started: an installed app names its package, and it stays known.
+    const pkg = "org.chromium.webapk.a1b2c3d4e5f6_v2";
+    await worker.fetch(post("/widget/sync", { uuid: app, streak: 7, launch: { ref: `android-app://${pkg}/`, mode: "standalone" } }, { "User-Agent": "TestPhone/1.0" }), env, ctx);
+    expect(await ask(copy, widget)).toEqual({ owner: "other", app: pkg });
+    expect(JSON.parse(kv._m.get(`widget-launch:${app}`))).toMatchObject({ ref: `android-app://${pkg}/`, mode: "standalone", ua: "TestPhone/1.0", app: pkg });
+    await worker.fetch(post("/widget/sync", { uuid: app, streak: 7, launch: { ref: "https://example.com/", mode: "browser" } }), env, ctx);
+    expect(await ask(copy, widget)).toEqual({ owner: "other", app: pkg });
+    // Another app's referrer is no installed web app, and the public GET never serves any of it.
+    await worker.fetch(post("/widget/sync", { uuid: copy, streak: 1, launch: { ref: "android-app://com.example.mail/", mode: "browser" } }), env, ctx);
+    expect(JSON.parse(kv._m.get(`widget-launch:${copy}`)).app).toBeNull();
+    expect(Object.keys(await read(widget))).not.toEqual(expect.arrayContaining(["ua", "ref", "app", "launch"]));
+    // The trail keeps what happened, newest last: asks, opens and a copy's own notes.
+    expect((await worker.fetch(post("/widget/pair", { uuid: copy, note: "auto-app" }), env, ctx)).status).toBe(200);
+    expect((await worker.fetch(post("/widget/pair", { uuid: copy, note: "Not A Note!" }), env, ctx)).status).toBe(400);
+    const trail = JSON.parse(kv._m.get("widget-trail"));
+    expect(trail.at(-1)).toMatchObject({ who: copy.slice(0, 6), ev: "auto-app" });
+    expect(trail.some((e) => e.ev === "open" && e.who === app.slice(0, 6) && e.mode === "standalone")).toBe(true);
+    expect(trail.some((e) => e.ev === "ask" && e.owner === "other" && e.app === true)).toBe(true);
+    expect(trail.length).toBeLessThanOrEqual(40);
     expect(await ask(app, "9".repeat(24))).toEqual({ owner: "none" });
     expect((await worker.fetch(post("/widget/pair", { uuid: app, ask: "nope" }), env, ctx)).status).toBe(400);
 
