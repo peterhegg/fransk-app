@@ -630,7 +630,13 @@ export function logGrammarSession() {}
 export function logDagligGrammatikk() {
   touchDay(e => ({ ...e, dagligGrammatikk: (e.dagligGrammatikk || 0) + 1 }));
 }
-export function logVoiceSession() { touchDay(e => ({ ...e, voice: (e.voice || 0) + 1 })); }
+// One spoken attempt or one conversation turn. Counts in "Snakk" and in "Svar".
+export function logSpeakingAnswer() { logDailyAnswer("voice"); }
+// Height and number of a day in the history chart. Writing games count answers
+// only as games, so a day with nothing but those would otherwise look empty.
+export function activityAmount(day) {
+  return day.answers || (day.games || 0) + (day.voice || 0);
+}
 export function logGameSession(count = 1) {
   touchDay(e => ({ ...e, games: (e.games || 0) + count }));
 }

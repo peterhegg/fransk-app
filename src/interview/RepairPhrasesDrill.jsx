@@ -7,7 +7,7 @@ import SpeakableWord from "../components/frame/SpeakableWord.jsx";
 import { useExitConfirm } from "../components/frame/ExerciseFrame.jsx";
 import { recordingSupported } from "../pronunciation/support.js";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
-import { logDailyAnswer } from "../utils.jsx";
+import { logDailyAnswer, logSpeakingAnswer } from "../utils.jsx";
 import { REPAIR_PHRASES } from "./phrases.js";
 import {
   loadPhraseProgress, savePhraseProgress, recordPhraseAnswer, pickPhraseSession, phraseOptions, phraseStats,
@@ -120,7 +120,7 @@ export default function RepairPhrasesDrill({ onBack, onComplete }) {
             {!coachDown ? (
               <Suspense fallback={<div style={{ color: "var(--text-subtle)" }}>Laster …</div>}>
                 <PronunciationCoach key={card.id} referenceText={card.say} kind="sentence" onUnavailable={setCoachDown}
-                  onResult={() => setScored(true)} onNext={next} nextLabel={idx + 1 >= session.length ? "Se resultat" : "Neste"} />
+                  onResult={() => { setScored(true); logSpeakingAnswer(); }} onNext={next} nextLabel={idx + 1 >= session.length ? "Se resultat" : "Neste"} />
               </Suspense>
             ) : (
               <PronunciationFallback reason={coachDown} onRetry={() => setCoachDown(null)} />

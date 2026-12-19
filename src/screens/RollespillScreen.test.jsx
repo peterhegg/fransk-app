@@ -4,10 +4,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import RollespillScreen from "./RollespillScreen.jsx";
 import { handleBackPress } from "../components/frame/backGuard.js";
 import { proxyFetch } from "../api.js";
-import { logGameSession } from "../utils.jsx";
+import { logSpeakingAnswer } from "../utils.jsx";
 
 vi.mock("../api.js", () => ({ proxyFetch: vi.fn(), SERVICE_UNREACHABLE_MSG: "unreachable" }));
-vi.mock("../utils.jsx", () => ({ loadUserProfile: () => ({}), logGameSession: vi.fn(), logDailyAnswer: vi.fn() }));
+vi.mock("../utils.jsx", () => ({ loadUserProfile: () => ({}), logSpeakingAnswer: vi.fn() }));
 
 globalThis.React = React;
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -58,6 +58,7 @@ describe("RollespillScreen", () => {
     expect(container.querySelector('[role="alert"]')).toBeNull();
     expect(container.textContent.split("Un café.")).toHaveLength(3); // user bubble + new option
     expect(container.textContent).toContain("2/6");
+    expect(logSpeakingAnswer).toHaveBeenCalledTimes(1); // the failed try is not counted
   });
 
   it("treats an early done without a reply as a failed turn", async () => {
@@ -67,7 +68,7 @@ describe("RollespillScreen", () => {
     expect(container.querySelector('[role="alert"]')).not.toBeNull();
     expect(button("Hør: …")).toBeUndefined();
     expect(container.textContent).toContain("1/6");
-    expect(logGameSession).not.toHaveBeenCalled();
+    expect(logSpeakingAnswer).not.toHaveBeenCalled();
   });
 });
 

@@ -1,6 +1,6 @@
 import { proxyFetch, apiErrorText } from "../api.js";
 import { useState, useRef, useEffect, lazy, Suspense } from "react";
-import { shuffle, loadUserProfile, logDailyAnswer, logSentenceAnswer } from "../utils.jsx";
+import { shuffle, loadUserProfile, logSpeakingAnswer, logSentenceAnswer } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { useVoiceRecognition, micErrorText } from "../hooks/useVoiceRecognition.jsx";
 import { recordingSupported } from "../pronunciation/support.js";
@@ -181,7 +181,7 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
       const res = matched ? "correct" : "incorrect";
       setResult(res);
       setAttempted(true);
-      logDailyAnswer("grammar");
+      logSpeakingAnswer();
       if (matched) logSentenceAnswer();
       if (matched) {
         setStats(st => ({ correct: st.correct + 1, wrong: st.wrong }));
@@ -199,7 +199,7 @@ export default function SaySentenceScreen({ words, grammarWords, isOnline, onBac
   // Called once per scored attempt from the pronunciation coach.
   const handleCoachResult = (summary) => {
     setAttempted(true);
-    logDailyAnswer("grammar");
+    logSpeakingAnswer();
     if (summary.passed) {
       logSentenceAnswer();
       setStats(st => ({ correct: st.correct + 1, wrong: st.wrong }));

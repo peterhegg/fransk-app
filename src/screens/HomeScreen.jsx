@@ -10,7 +10,7 @@ import { canVibrate } from "../components/frame/effects.js";
 import SortableList from "../components/SortableList.jsx";
 import ExitConfirm from "../components/frame/ExitConfirm.jsx";
 import { useBackHandler } from "../components/frame/backGuard.js";
-import { todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, getOrCreateWidgetUUID, applyReadingMode } from "../utils.jsx";
+import { todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, activityAmount, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, getOrCreateWidgetUUID, applyReadingMode } from "../utils.jsx";
 import { motionAllowed, applyEffectsMode } from "../components/frame/effects.js";
 import { PROXY_URL } from "../constants.js";
 import BottomNav from "../components/BottomNav.jsx";
@@ -365,7 +365,7 @@ function ActivityModal({ streak, onClose }) {
     const date = dateStr(-(19 - i));
     return log.find(e => e.date === date) || { date, answers: 0, vocab: 0, grammar: 0, voice: 0 };
   });
-  const maxAnswers = Math.max(...days.map(d => d.answers), 1);
+  const maxAnswers = Math.max(...days.map(activityAmount), 1);
   const last7 = days.slice(-7);
   const weekAnswers = last7.reduce((s, d) => s + d.answers, 0);
   const weekVocab = last7.reduce((s, d) => s + d.vocab, 0);
@@ -378,7 +378,7 @@ function ActivityModal({ streak, onClose }) {
     <SheetModal onClose={onClose}>
       <div style={{ padding: "16px 24px 8px", flexShrink: 0 }}>
         <div style={{ fontSize: "var(--font-size-lg)", fontWeight: 600, color: "var(--text)" }}>Aktivitetshistorikk</div>
-        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 2 }}>Siste 20 dager</div>
+        <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 2 }}>Tall: siste 7 dager. Graf: siste 20 dager.</div>
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8, padding: "0 16px 16px", flexShrink: 0 }}>
@@ -401,21 +401,22 @@ function ActivityModal({ streak, onClose }) {
         <div ref={chartRef} style={{ display: "flex", gap: 3, overflowX: "auto", scrollbarWidth: "none", padding: "0 6px 4px", alignItems: "flex-end" }}>
           {days.map(day => {
             const isToday = day.date === today;
-            const barH = day.answers === 0 ? 4 : Math.max(8, (day.answers / maxAnswers) * 100);
+            const amount = activityAmount(day);
+            const barH = amount === 0 ? 4 : Math.max(8, (amount / maxAnswers) * 100);
             const d = new Date(day.date + "T12:00:00");
             const dayN = d.getDate();
             const monthAbbr = d.toLocaleDateString("nb", { month: "short" });
             const total = day.vocab + day.grammar + day.voice + (day.rettelse || 0) + (day.games || 0);
-            const vH = total > 0 && day.answers > 0 ? Math.round((day.vocab / total) * barH) : 0;
-            const gH = total > 0 && day.answers > 0 ? Math.round((day.grammar / total) * barH) : 0;
-            const sH = total > 0 && day.answers > 0 ? Math.round((day.voice / total) * barH) : 0;
-            const rH = total > 0 && day.answers > 0 ? Math.round(((day.rettelse || 0) / total) * barH) : 0;
-            const gmH = total > 0 && day.answers > 0 ? Math.round(((day.games || 0) / total) * barH) : 0;
+            const vH = total > 0 && amount > 0 ? Math.round((day.vocab / total) * barH) : 0;
+            const gH = total > 0 && amount > 0 ? Math.round((day.grammar / total) * barH) : 0;
+            const sH = total > 0 && amount > 0 ? Math.round((day.voice / total) * barH) : 0;
+            const rH = total > 0 && amount > 0 ? Math.round(((day.rettelse || 0) / total) * barH) : 0;
+            const gmH = total > 0 && amount > 0 ? Math.round(((day.games || 0) / total) * barH) : 0;
             const restH = barH - vH - gH - sH - rH - gmH;
             return (
               <div key={day.date} style={{ flexShrink: 0, width: 48, display: "flex", flexDirection: "column", alignItems: "center", gap: 3 }}>
                 <div style={{ fontSize: "var(--ex-small-size)", color: isToday ? "var(--cream)" : "var(--text-subtle)", fontWeight: isToday ? 700 : 400 }}>
-                  {day.answers > 0 ? day.answers : ""}
+                  {amount > 0 ? amount : ""}
                 </div>
                 <div style={{ width: 18, height: barH, borderRadius: "4px 4px 0 0", overflow: "hidden", display: "flex", flexDirection: "column-reverse" }}>
                   {vH > 0 && <div style={{ width: "100%", height: vH, background: "var(--cat-1)", flexShrink: 0 }} />}
@@ -423,8 +424,8 @@ function ActivityModal({ streak, onClose }) {
                   {sH > 0 && <div style={{ width: "100%", height: sH, background: "var(--cat-4)", flexShrink: 0 }} />}
                   {rH > 0 && <div style={{ width: "100%", height: rH, background: "var(--fb-wrong)", flexShrink: 0 }} />}
                   {gmH > 0 && <div style={{ width: "100%", height: gmH, background: "var(--cat-3)", flexShrink: 0 }} />}
-                  {restH > 0 && <div style={{ width: "100%", height: restH, background: isToday ? "var(--cream)" : day.answers > 0 ? "var(--cream-deep)" : "var(--track)", flexShrink: 0 }} />}
-                  {day.answers === 0 && <div style={{ width: "100%", height: 4, background: "var(--track)", flexShrink: 0 }} />}
+                  {restH > 0 && <div style={{ width: "100%", height: restH, background: isToday ? "var(--cream)" : amount > 0 ? "var(--cream-deep)" : "var(--track)", flexShrink: 0 }} />}
+                  {amount === 0 && <div style={{ width: "100%", height: 4, background: "var(--track)", flexShrink: 0 }} />}
                 </div>
                 {isToday ? (
                   <div style={{ fontSize: "var(--ex-small-size)", color: "var(--cream)", fontWeight: 700, textAlign: "center", lineHeight: 1.4, whiteSpace: "nowrap" }}>i dag</div>
@@ -442,7 +443,8 @@ function ActivityModal({ streak, onClose }) {
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, marginTop: 12, fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", justifyContent: "center" }}>
           <span style={{ display: "flex", alignItems: "center", gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--cat-1)", display: "inline-block" }} />Gloser</span>
           <span style={{ display: "flex", alignItems: "center", gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--cat-2)", display: "inline-block" }} />Grammatikk</span>
-          <span style={{ display: "flex", alignItems: "center", gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--cat-4)", display: "inline-block" }} />Samtale</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--cat-4)", display: "inline-block" }} />Snakk</span>
+          <span style={{ display: "flex", alignItems: "center", gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--fb-wrong)", display: "inline-block" }} />Rettelse</span>
           <span style={{ display: "flex", alignItems: "center", gap: 4 }}><span style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--cat-3)", display: "inline-block" }} />Spill</span>
         </div>
 

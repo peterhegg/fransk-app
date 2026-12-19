@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, lazy, Suspense } from "react";
-import { selectExerciseWords } from "../utils.jsx";
+import { selectExerciseWords, logSpeakingAnswer } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { useVoiceRecognition, micErrorText } from "../hooks/useVoiceRecognition.jsx";
 import { recordingSupported } from "../pronunciation/support.js";
@@ -100,6 +100,7 @@ export default function SayWordScreen({ words, onBack, speak, speaking, screen, 
       if (meta?.error) return;
       setHeard(transcript.split("|")[0]);
       setAttempted(true);
+      logSpeakingAnswer();
       if (isGoodMatch(transcript, card)) {
         setResult("correct");
       } else {
@@ -174,7 +175,7 @@ export default function SayWordScreen({ words, onBack, speak, speaking, screen, 
       {!coachDown ? (
         <Suspense fallback={<div style={{ color: "var(--text-subtle)", padding: 20 }}>Laster …</div>}>
           <PronunciationCoach key={idx} referenceText={card.fr} kind="word" phonetic={card.phonetic} onUnavailable={setCoachDown}
-            onResult={() => setAttempted(true)} onNext={next} nextLabel={isLast ? "Se resultat" : "Neste"} />
+            onResult={() => { setAttempted(true); logSpeakingAnswer(); }} onNext={next} nextLabel={isLast ? "Se resultat" : "Neste"} />
         </Suspense>
       ) : (<>
         <PronunciationFallback reason={coachDown} onRetry={() => setCoachDown(null)} />

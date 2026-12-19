@@ -3,7 +3,7 @@ import { useState, useRef, useEffect } from "react";
 import { SESSION_KEY } from "../constants.js";
 import { nextWordId } from "../wordbank/ids.js";
 import { BOOK_EXCERPTS, langNameNo } from "../content.js";
-import { todayStr, renderMessage, extractSuggestions, stripSuggestions, parseLearnLine, buildSystemPrompt, loadUserProfile, getActiveGoal, loadGoalOrder } from "../utils.jsx";
+import { todayStr, logDailyAnswer, renderMessage, extractSuggestions, stripSuggestions, parseLearnLine, buildSystemPrompt, loadUserProfile, getActiveGoal, loadGoalOrder } from "../utils.jsx";
 import { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 
@@ -108,6 +108,8 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
           return n2;
         });
       }
+      // A turn counts only when the tutor answered; the kind follows the chat mode.
+      if (okText) logDailyAnswer(mode?.id?.includes("grammatikk") ? "grammar" : mode?.id?.includes("glose") ? "vocab" : "voice");
       setMessages([...next, { role: "assistant", content: reply, mode: mode?.id, ...(okText ? {} : { isError: true }) }]);
     } catch (err) {
       // A timeout aborts inside proxyFetch and must still be reported.

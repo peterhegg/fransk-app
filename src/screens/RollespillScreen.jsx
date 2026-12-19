@@ -1,7 +1,7 @@
 import { proxyFetch, apiErrorText, SERVICE_UNREACHABLE_MSG } from "../api.js";
 import { tutorName } from "../hooks/useTutorPrefs.js";
 import { useState, useRef, useEffect } from "react";
-import { loadUserProfile, logGameSession, logDailyAnswer } from "../utils.jsx";
+import { loadUserProfile, logSpeakingAnswer } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { GameHeader, GameProgress, CountPill, GameResult, LoadingState, PrimaryButton, GhostButton, NAV_H } from "../components/GameUI.jsx";
 import { SpeakableWord, useExitConfirm, EXIT_TEXT, GAME_EXIT_TEXT } from "../components/frame/index.js";
@@ -197,12 +197,12 @@ export default function RollespillScreen({ words, onBack, speak, screen, showWor
 
       if (isDone) {
         setResult(parsed);
-        logGameSession(turn);
-        for (let i = 0; i < turn; i++) logDailyAnswer("vocab");
+        logSpeakingAnswer();
         if (onGameComplete) onGameComplete();
         setPhase("result");
       } else {
         if (!parsed.reply_fr) throw new Error("parse: no reply");
+        logSpeakingAnswer();
         const replyFr = parsed.reply_fr;
         const replyNo = parsed.reply_no || "";
         const updHistory = [...newHistory, { role: "assistant", content: replyFr }];

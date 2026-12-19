@@ -1,3 +1,4 @@
+import { logSpeakingAnswer } from "../utils.jsx";
 import { useState, useEffect, lazy, Suspense } from "react";
 import { GameHeader, PromptLabel, GhostButton, Card } from "../components/GameUI.jsx";
 import PronunciationFallback from "../components/PronunciationFallback.jsx";
@@ -85,6 +86,7 @@ export default function QuestionPractice({ onBack, onComplete, autoStart = false
   const next = nextQuestionToPractice(QUESTIONS, progress, q.id);
 
   const handleResult = (summary) => {
+    logSpeakingAnswer();
     const before = isQuestionReady(progress[q.id]);
     const updated = recordPracticeAttempt(progress, q.id, summary.pron);
     if (updated === progress) { setOutcome(null); return; }

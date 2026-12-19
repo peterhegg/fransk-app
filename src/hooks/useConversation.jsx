@@ -4,7 +4,7 @@ import { useSpeechSynthesis } from "./useSpeechSynthesis.jsx";
 import { proxyFetch, apiErrorText, SERVICE_UNREACHABLE_MSG } from "../api.js";
 import { micErrorText } from "./useVoiceRecognition.jsx";
 import { PROXY_URL } from "../constants.js";
-import { logVoiceSession } from "../utils.jsx";
+import { logSpeakingAnswer } from "../utils.jsx";
 import { langCode } from "../content.js";
 
 // The proxy URL may or may not end with a slash.
@@ -52,6 +52,7 @@ export function useConversation() {
       if (!data.reply) { fail(NO_REPLY_MSG); return; }
 
       pushMessage({ role: "assistant", content: data.reply });
+      logSpeakingAnswer();
       pendingCorrectionRef.current = data.correction || null;
 
       setStatus("speaking");
@@ -107,7 +108,6 @@ export function useConversation() {
   }, [stopRec, stopSpeaking]);
 
   const reset = useCallback(() => {
-    if (historyRef.current.length > 0) logVoiceSession();
     stopSpeaking();
     historyRef.current = [];
     setHistory([]);

@@ -5,7 +5,7 @@ import SpeakableWord from "../components/frame/SpeakableWord.jsx";
 import { useBackHandler } from "../components/frame/backGuard.js";
 import { useVoiceRecognition, micErrorText } from "../hooks/useVoiceRecognition.jsx";
 import { speak as ttsSpeak, stop as ttsStop } from "../tts.js";
-import { logVoiceSession, logGameSession } from "../utils.jsx";
+import { logSpeakingAnswer } from "../utils.jsx";
 import { QUESTIONS, QUESTION_GROUPS } from "./questions.js";
 import { logInterviewSession, loadInterviewSessions, loadPracticeProgress, isQuestionReady } from "./progress.js";
 import {
@@ -133,6 +133,7 @@ export default function InterviewSimulator({ onBack, onComplete }) {
     ttsStop();
     stopListening();
     pushMsg({ role: "user", fr: text, via });
+    logSpeakingAnswer();
     setInput(""); setInputVia("text"); setPicked(null); setTooShort(false);
     fetchReply();
   };
@@ -175,8 +176,6 @@ export default function InterviewSimulator({ onBack, onComplete }) {
           level, turns: mine.length, voiceTurns: mine.filter(m => m.via === "voice").length,
           corrections: fb?.corrections.length || 0, durationSec: (Date.now() - startedAtRef.current) / 1000, hadFeedback: !!fb,
         });
-        logVoiceSession();
-        logGameSession(mine.length);
         onComplete?.();
       }
     }
