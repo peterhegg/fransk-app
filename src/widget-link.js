@@ -110,8 +110,9 @@ export function handOffLink(id, { app, ua = navigator.userAgent, loc = window.lo
 
 // Leaves by the link without a tap, where the browser lets a page do that. A browser that
 // refuses stays on the notice, which has the same link as a button.
+export const canHandOff = (ua = navigator.userAgent) => /Android/.test(ua) && !isWebView(ua);
 export function tryHandOff(href, ua = navigator.userAgent, loc = window.location) {
-  if (!/Android/.test(ua) || isWebView(ua)) return false;
+  if (!canHandOff(ua)) return false;
   try { loc.href = href; return true; } catch { return false; }
 }
 

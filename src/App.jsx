@@ -100,7 +100,7 @@ import useDagensOkt from "./hooks/useDagensOkt.js";
 import { sessionDoneToday } from "./habit/dagensOkt.js";
 import { goalDate } from "./habit/readiness.js";
 import { streakGoalMet, historyDigits } from "./habit/streak.js";
-import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidget, isEmptyCopy, showWidgetNotice, askWidget, noteWidget, handOffLink, tryHandOff, takeLaunchInfo } from "./widget-link.js";
+import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidget, isEmptyCopy, showWidgetNotice, askWidget, noteWidget, handOffLink, canHandOff, tryHandOff, takeLaunchInfo } from "./widget-link.js";
 import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 import { requeueAtEnd, requeuesWrong } from "./components/frame/roundQueue.js";
@@ -249,8 +249,10 @@ export default function App() {
       removeWidgetLink(id);
       const link = handOffLink(id, { app });
       showWidgetNotice({ id, uuid, onLinkHere: linkHere, paired: owner === "other", href: link.href, kind: link.kind });
+      // The note goes first: the page may be left right after it.
       if (handedOff) noteWidget(uuid, "landed-in-copy");
-      else { noteWidget(uuid, "auto-" + link.kind); tryHandOff(link.href); }
+      else if (canHandOff()) { noteWidget(uuid, "auto-" + link.kind); tryHandOff(link.href); }
+      else noteWidget(uuid, "shown-" + link.kind);
       return;
     }
     if (loadWidgetLinks().includes(id)) return;

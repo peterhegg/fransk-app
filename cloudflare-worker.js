@@ -1028,16 +1028,16 @@ const readLaunch = async (env, id) => {
 const clip = (v, max) => (typeof v === "string" ? v.slice(0, max) : "");
 
 // A short trail of how the widget's link was opened and what each copy of the app did
-// with it ("widget-trail", newest last, 40 entries, 30 days). Read by hand when a tap on
-// the widget does not arrive in the installed app. Never served.
-const WIDGET_TRAIL_KEY = "widget-trail";
+// with it. Read by hand when a tap on the widget does not arrive in the installed app.
+// Never served. One key for each event ("widget-trail:<time>-<random>", 14 days): a tap
+// makes several calls at once, and one shared list would lose some of them. The event is
+// also the key's metadata, so that one listing of the keys shows the whole trail.
 const addTrail = async (env, entry) => {
   try {
-    let list = [];
-    try { list = JSON.parse(await env.RATE_LIMIT_KV.get(WIDGET_TRAIL_KEY)); } catch {}
-    if (!Array.isArray(list)) list = [];
-    list.push({ at: Date.now(), ...entry });
-    await env.RATE_LIMIT_KV.put(WIDGET_TRAIL_KEY, JSON.stringify(list.slice(-40)), { expirationTtl: 60 * 60 * 24 * 30 });
+    const at = Date.now();
+    const event = { at, ...entry, ...(entry.ua ? { ua: entry.ua.slice(0, 220) } : {}) };
+    const key = `widget-trail:${at}-${Math.random().toString(36).slice(2, 8)}`;
+    await env.RATE_LIMIT_KV.put(key, JSON.stringify(event), { expirationTtl: 60 * 60 * 24 * 14, metadata: event });
   } catch {}
 };
 
