@@ -110,10 +110,12 @@ describe("KV quota protection", () => {
     expect(gets).toBe(60);
   });
 
-  it("serves the synced widget data as JSON, and 404 for an unknown id", async () => {
+  it("serves the synced widget data as JSON, and says waiting for an unknown id", async () => {
     const kv = makeKV(), env = makeEnv(kv), id = "c".repeat(24);
     const read = (uuid) => worker.fetch(new Request(`https://w.example/widget/${uuid}`), env, ctx);
-    expect((await read(id)).status).toBe(404);
+    const unknown = await read(id);
+    expect(unknown.status).toBe(200);
+    expect(await unknown.json()).toEqual({ waiting: true });
     const sync = await worker.fetch(post("/widget/sync", {
       uuid: id, streak: 7, todayAnswers: 12, dailyGoal: 40, sessionDone: true,
       date: "2026-12-19", lastDate: "2026-12-18", freezeWeek: "2026-W51", log: "0044120", extra: "<b>",
@@ -136,6 +138,17 @@ describe("KV quota protection", () => {
     expect(data).toMatchObject({ streak: 12, todayAnswers: 12, dailyGoal: 40, sessionDone: false });
     expect(data.lastDate < data.date).toBe(true);
     expect(gets).toBe(0);
+  });
+
+  it("mirrors a sync to the linked home screen widgets, two at most", async () => {
+    const kv = makeKV(), env = makeEnv(kv), own = "e".repeat(24), w1 = "1".repeat(24), w2 = "2".repeat(24), w3 = "3".repeat(24);
+    await worker.fetch(post("/widget/sync", { uuid: own, streak: 5, widgets: [w1, "bad", own, w1, w2, w3, "0123456789abcdef01234567"] }), env, ctx);
+    const read = async (id) => (await worker.fetch(new Request(`https://w.example/widget/${id}`), env, ctx)).json();
+    expect((await read(own)).streak).toBe(5);
+    expect((await read(w1)).streak).toBe(5);
+    expect((await read(w2)).streak).toBe(5);
+    expect(await read(w3)).toEqual({ waiting: true });
+    expect([...kv._m.keys()].filter((k) => k.startsWith("widget:")).sort()).toEqual([`widget:${w1}`, `widget:${w2}`, `widget:${own}`]);
   });
 
   it("drops malformed dates from a widget sync", async () => {

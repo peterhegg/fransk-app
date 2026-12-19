@@ -20,6 +20,7 @@ const GLOBAL_KEYS = new Set([
   "sprakappen-lang",
   "theme",
   "fransk-widget-uuid",   // one home-screen widget per device, not per language
+  "fransk-widget-links",  // ids of the widgets placed on this device's home screen
   "fransk-push-enabled",  // one physical push subscription per device
   "fransk-user-profile",  // name, dysleksi, daily goal, push time, etc.
 ]);

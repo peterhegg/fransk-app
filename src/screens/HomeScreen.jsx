@@ -10,9 +10,8 @@ import { canVibrate } from "../components/frame/effects.js";
 import SortableList from "../components/SortableList.jsx";
 import ExitConfirm from "../components/frame/ExitConfirm.jsx";
 import { useBackHandler } from "../components/frame/backGuard.js";
-import { todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, activityAmount, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, getOrCreateWidgetUUID, applyReadingMode } from "../utils.jsx";
+import { todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, activityAmount, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, applyReadingMode } from "../utils.jsx";
 import { motionAllowed, applyEffectsMode } from "../components/frame/effects.js";
-import { PROXY_URL } from "../constants.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { IcoArrow, IcoUser, IcoSearch } from "../components/Icons.jsx";
 import OrdmesterTeller from "../components/OrdmesterTeller.jsx";
@@ -453,7 +452,6 @@ function ActivityModal({ streak, onClose }) {
           <div style={{ fontSize: 18, fontWeight: 600, color: "var(--cream)" }}>{streak} {streak === 1 ? "dag" : "dager"}</div>
         </div>
 
-        <WidgetUrlSection />
         <BackupSection />
       </div>
 
@@ -561,19 +559,6 @@ function TodaysAnswersModal({ onClose, todayAnswers, dailyGoal, todaySentences, 
 }
 
 const LEVELS = ["A1", "A1/A2", "A2", "A2/B1", "B1", "B1/B2", "B2", "C1", "C2"];
-
-function WidgetUrlSection() {
-  const uuid = getOrCreateWidgetUUID();
-  const workerBase = (PROXY_URL || "").replace(/\/$/, "").split("/").slice(0, 3).join("/");
-  const widgetUrl = `${workerBase}/widget/${uuid}`;
-  const [copied, setCopied] = useState(false);
-  return (
-    <button onClick={() => { navigator.clipboard?.writeText(widgetUrl).then(() => { setCopied(true); setTimeout(() => setCopied(false), 2500); }); }}
-      style={{ width: "100%", background: copied ? "var(--fb-correct-bg)" : "var(--bg)", border: `1px solid ${copied ? "var(--fb-correct-border)" : "var(--border)"}`, borderRadius: 12, padding: "12px", minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", color: copied ? "var(--fb-correct)" : "var(--text-subtle)", fontSize: "var(--ex-body-size)", transition: "all 0.2s", textAlign: "center" }}>
-      {copied ? "✓ Widget-lenke kopiert" : "📋 Kopier widget-lenke"}
-    </button>
-  );
-}
 
 function BackupSection() {
   const [msg, setMsg] = useState("");
@@ -811,7 +796,6 @@ export function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, o
           <Switch on={!!profile.dysleksi} aria-label="Dysleksi-tilpasning" onClick={() => set("dysleksi", !profile.dysleksi)} />
         </div>
 
-        <WidgetUrlSection />
         <BackupSection />
       </div>
 

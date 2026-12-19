@@ -100,6 +100,7 @@ import useDagensOkt from "./hooks/useDagensOkt.js";
 import { sessionDoneToday } from "./habit/dagensOkt.js";
 import { goalDate } from "./habit/readiness.js";
 import { streakGoalMet, historyDigits } from "./habit/streak.js";
+import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, takePendingWidgetId } from "./widget-link.js";
 import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 import { requeueAtEnd, requeuesWrong } from "./components/frame/roundQueue.js";
@@ -230,6 +231,15 @@ export default function App() {
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
 
+  // --- Home screen widget link: the widget opens the app with "#widget=<its id>" ---
+  const linkWidget = (id) => {
+    if (!id || loadWidgetLinks().includes(id)) return;
+    if (!window.confirm("Koble hjemskjerm-widgeten til appen?")) return;
+    addWidgetLink(id);
+    syncWidgetData();
+  };
+  useEffect(() => { linkWidget(takePendingWidgetId()); }, []);
+
   // --- Session screen save ---
   const exitIntentRef = useRef(false);
   const sentinelMountedRef = useRef(false);
@@ -288,6 +298,14 @@ export default function App() {
       if (handling) return;
       handling = true;
       setTimeout(() => { handling = false; }, 50);
+
+      // The widget opened the app while it was running: link it, this is no back press.
+      const widgetId = widgetIdFromHash(window.location.hash);
+      if (widgetId) {
+        window.history.replaceState({ fransNav: true }, "", sentinelUrl);
+        linkWidget(widgetId);
+        return;
+      }
 
       // Avslutt was clicked — ignore the popstate it causes, let PWA close
       if (exitIntentRef.current) { exitIntentRef.current = false; return; }
@@ -862,6 +880,7 @@ export default function App() {
         date: todayStr(),
         lastDate: streakState.lastDate || null,
         freezeWeek: streakState.freezeWeek || null,
+        widgets: loadWidgetLinks(), // home screen widgets that read the same data under their own id
         log: historyDigits(activity, profile.dailyGoal || 20, todayStr()),
         todayAnswers: entry?.answers || 0,
         dailyGoal: profile.dailyGoal || 20,

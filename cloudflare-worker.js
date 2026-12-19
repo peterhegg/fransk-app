@@ -1001,7 +1001,7 @@ const isDateStr = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
 const isDayLog = (v) => typeof v === "string" && /^[0-4]{1,120}$/.test(v);
 
 async function handleWidgetSync(body, env, corsHeaders) {
-  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone, interviewDate, date, lastDate, freezeWeek, log } = body || {};
+  const { uuid, streak, todayAnswers, dailyGoal, dagensDone, sessionDone, interviewDate, date, lastDate, freezeWeek, log, widgets } = body || {};
   if (!uuid || !/^[a-f0-9]{24}$/.test(uuid)) {
     return new Response(JSON.stringify({ error: "Bad request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
@@ -1021,16 +1021,21 @@ async function handleWidgetSync(body, env, corsHeaders) {
     log: isDayLog(log) ? log : undefined,
     updatedAt: Date.now(),
   };
+  // Home screen widgets read the same data under their own id (at most 2).
+  const mirrors = Array.isArray(widgets)
+    ? [...new Set(widgets)].filter((id) => typeof id === "string" && /^[a-f0-9]{24}$/.test(id) && id !== uuid && id !== WIDGET_SAMPLE_ID).slice(0, 2)
+    : [];
   try {
-    await env.RATE_LIMIT_KV.put(`widget:${uuid}`, JSON.stringify(data), { expirationTtl: 60 * 60 * 24 * 14 });
+    const json = JSON.stringify(data);
+    await Promise.all([uuid, ...mirrors].map((id) => env.RATE_LIMIT_KV.put(`widget:${id}`, json, { expirationTtl: 60 * 60 * 24 * 14 })));
   } catch {
     return new Response(JSON.stringify({ error: "Storage unavailable" }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
   return new Response("OK", { status: 200, headers: corsHeaders });
 }
 
-// Made-up data behind the sample link in android-widget/widget.json: the widget's
-// own self-check reads it, so it never needs a real person's id.
+// Made-up data for checking the widget in android-widget/ before it is published,
+// so that check never needs a real person's id.
 const WIDGET_SAMPLE_ID = "0123456789abcdef01234567";
 function widgetSample() {
   return {
@@ -1042,6 +1047,8 @@ function widgetSample() {
 
 // Data for the Android home screen widget: public GET, the 24-hex id is the only key.
 // Returns what the app last synced; the widget works out today, time left and streak state.
+// An id that nothing was synced to answers 200 with { waiting: true }: a new widget
+// asks before the app has linked it, and its phone drops a widget whose request fails.
 export async function handleWidgetData(uuid, env) {
   const headers = { "Content-Type": "application/json;charset=utf-8", "Cache-Control": "no-store" };
   const reply = (o, status = 200) => new Response(JSON.stringify(o), { status, headers });
@@ -1053,7 +1060,7 @@ export async function handleWidgetData(uuid, env) {
   } catch {
     return reply({ error: "Storage unavailable" }, 503);
   }
-  if (!w || typeof w !== "object") return reply({ error: "Not found" }, 404);
+  if (!w || typeof w !== "object") return reply({ waiting: true });
   return reply({
     streak: Math.max(0, parseInt(w.streak) || 0),
     lastDate: isDateStr(w.lastDate) ? w.lastDate : null,

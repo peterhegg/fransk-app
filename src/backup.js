@@ -7,7 +7,7 @@ import { PAREN_REPAIR_KEY } from "./wordbank/paren-repair.js";
 const BACKUP_APP = "sprakappen";
 const BACKUP_VERSION = 1;
 // Device-level keys that must not travel between devices.
-const EXCLUDED_KEYS = new Set(["fransk-widget-uuid", "fransk-push-enabled"]);
+const EXCLUDED_KEYS = new Set(["fransk-widget-uuid", "fransk-widget-links", "fransk-push-enabled"]);
 
 const isExcluded = (k) => EXCLUDED_KEYS.has(k) || k.endsWith("sprakappen-error-log");
 const isBackupKey = (k) => isAppKey(k) && !isExcluded(k);
