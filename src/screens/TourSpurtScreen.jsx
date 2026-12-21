@@ -16,6 +16,7 @@ import { lyttejaktPool } from "./lyttejaktLogic.js";
 import { recordSubtitle } from "./spillALogic.js";
 import { useActionBarMounted } from "../components/frame/chrome.js";
 import { restartable } from "./speakAgain.js";
+import { markHeard, logTourNumber, wordId } from "../tour/heard.js";
 import { ListenQuestion } from "./LyttejaktScreen.jsx";
 import { NumberQuestion } from "./HorTalletScreen.jsx";
 import Cyclist from "./Cyclist.jsx";
@@ -209,6 +210,9 @@ function TourRound({ stage, mode, rated, ghostSplits, shell, speak, speaking, on
   }, [onDone, onGameComplete, timed, rated, total]);
 
   const onAnswer = (ok, task) => {
+    // Feeds «tall på øret» and «ord på øret» in the readiness number.
+    if (task.type === "number") logTourNumber(ok);
+    else if (task.type === "listen" && ok) markHeard([wordId(task.q.entry)]);
     const r = run.current;
     const wrong = r.mistakes + (ok ? 0 : 1);
     const time = stageTime(r.elapsed, timed ? wrong : 0);

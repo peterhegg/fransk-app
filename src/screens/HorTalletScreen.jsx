@@ -13,6 +13,7 @@ import {
   ROUND_SECONDS, MODES, TOUR_LEVEL,
 } from "./horTalletLogic.js";
 import { recordSubtitle } from "./spillALogic.js";
+import { logTourNumber } from "../tour/heard.js";
 import { ListenControls, useListenLock } from "./listenKit.jsx";
 import { restartable } from "./speakAgain.js";
 import "../styles/spill-nye.css";
@@ -178,6 +179,7 @@ function HorTalletRound({ level, mode, ranges, shell, speak, speaking, onDone, o
   useEffect(() => { if (timed && timeLeft === 0) finish(); }, [timed, timeLeft, finish]);
 
   const onAnswer = (ok, q) => {
+    if (level.kind === "tour") logTourNumber(ok); // feeds «tall på øret» in the readiness number
     const s = statsRef.current;
     statsRef.current = {
       correct: s.correct + (ok ? 1 : 0), answered: s.answered + 1,

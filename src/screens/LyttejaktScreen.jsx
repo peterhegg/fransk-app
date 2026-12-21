@@ -13,6 +13,7 @@ import {
 } from "./lyttejaktLogic.js";
 import { recordSubtitle } from "./spillALogic.js";
 import { restartable } from "./speakAgain.js";
+import { markHeard, wordId } from "../tour/heard.js";
 import { ListenControls, useListenLock, LISTEN_TEXT } from "./listenKit.jsx";
 import "../styles/spill-nye.css";
 
@@ -151,6 +152,7 @@ function LyttejaktRound({ pool, mode, shell, speak, speaking, onDone, onGameComp
   useEffect(() => { if (timed && timeLeft === 0) finish(); }, [timed, timeLeft, finish]);
 
   const onAnswer = (ok, q) => {
+    if (ok) markHeard([wordId(q.entry)]); // feeds «ord på øret» in the readiness number
     const s = statsRef.current;
     const has = (list) => list.some(e => e.key === q.entry.key);
     statsRef.current = {

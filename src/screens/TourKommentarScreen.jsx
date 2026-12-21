@@ -11,6 +11,7 @@ import { revealOnMount } from "../reveal.js";
 import { getActiveLang } from "../languages/index.js";
 import { LEVELS, LEVEL_LABELS, ROUND_SIZE, OKT_ROUND_SIZE, rateFor, loadTourLog, logTourAnswer, suggestedLevel, buildRound } from "../tour/progress.js";
 import { loadGenerated, generateCommentary, needsGeneration } from "../tour/generate.js";
+import { markHeard } from "../tour/heard.js";
 
 // Hand-written lines plus cached AI lines built from the word bank.
 const pool = () => [...getActiveLang().tourCommentary.lines, ...loadGenerated()];
@@ -94,6 +95,7 @@ export default function TourKommentarScreen({ onBack, short = false, words = [],
   // logged like other exercises. Wrong answers do not cost points: missing the question says
   // little about one particular word.
   const creditWords = (ids) => {
+    markHeard(ids); // feeds «ord på øret» in the readiness number
     if (!setWords || !ids?.length) return;
     const gc = incrementAnswerCount();
     const credit = (w) => { const { _srOverride: _, ...u } = updateWordPoints(w, "correct", gc, POINTS_PER_CORRECT); return u; };
