@@ -9,13 +9,18 @@ on:
     paths: [cloudflare-worker.js, wrangler.toml]
   workflow_dispatch:
 
+# The job only reads the repository; the Cloudflare token does the deploy.
+permissions:
+  contents: read
+
 jobs:
   deploy:
     if: ${{ vars.WORKER_AUTO_DEPLOY == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: cloudflare/wrangler-action@v3
+      # Pinned to a commit: this action receives the Cloudflare token, and a tag can be moved.
+      - uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
