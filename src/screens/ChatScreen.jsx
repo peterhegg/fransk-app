@@ -102,8 +102,8 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
     abortRef.current = controller;
     try {
       const res = await proxyFetch({
-          model: "claude-sonnet-4-6",
-          max_tokens: 800,
+          model: "claude-sonnet-5-6",
+          max_tokens: 2000,
           system: baseSystem + wordCtx + modeLine,
           messages: next.map(m => ({ role: m.role, content: m.content })),
         }, { signal: controller.signal });

@@ -75,8 +75,8 @@ export async function generateCommentary(level, words, { signal } = {}) {
   const promptWords = pickPromptWords(words);
   if (!promptWords.length) return [];
   const res = await proxyFetch({
-    model: "claude-sonnet-4-6", // same model as Huskehjelp, so the proxy accepts it
-    max_tokens: 1400,
+    model: "claude-sonnet-5-6", // same model as Huskehjelp, so the proxy accepts it
+    max_tokens: 3000,
     system: "You write French Tour de France commentary exercises. Respond only with a valid JSON array, no markdown.",
     messages: [{ role: "user", content: buildPrompt(level, promptWords) }],
   }, { signal, timeoutMs: 30000 });

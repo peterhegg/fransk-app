@@ -12,8 +12,8 @@ const MAX_REPLY_TEXT = 400;
 // The proxy only lets through this model and Haiku. Judging a free sentence is
 // harder than the generation tasks that use Haiku, and a wrong approval teaches
 // the mistake.
-export const MODEL = "claude-sonnet-4-6";
-export const MAX_TOKENS = 600;
+export const MODEL = "claude-sonnet-5-6";
+export const MAX_TOKENS = 1500;
 
 const apostrophes = (s) => (s || "").replace(/[‘’ʼ´`]/g, "'").normalize("NFC");
 

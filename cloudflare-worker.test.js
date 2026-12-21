@@ -319,7 +319,7 @@ describe("KV quota protection", () => {
   };
   const oslo = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
   const costly = () => new Response(JSON.stringify({ content: [{ type: "text", text: "x" }], usage: { input_tokens: 100_000, output_tokens: 3000 } }), { status: 200 });
-  const chat = (n) => worker.fetch(post("/", { messages: [{ role: "user", content: "Hi" }] }, { "CF-Connecting-IP": `7.7.7.${n}` }), makeEnv(deadKV()), ctx);
+  const chat = (n) => worker.fetch(post("/", { model: "claude-sonnet-4-6", messages: [{ role: "user", content: "Hi" }] }, { "CF-Connecting-IP": `7.7.7.${n}` }), makeEnv(deadKV()), ctx);
 
   it("keeps the daily Claude budget when KV can neither be read nor written", async () => {
     upstream.mockImplementation(async () => costly()); // $0.345 a call on Sonnet
@@ -335,7 +335,7 @@ describe("KV quota protection", () => {
     kv._m.set(`budget:${oslo()}`, "0.90");
     kv.put = async () => { throw new Error("quota"); };
     upstream.mockImplementation(async () => costly());
-    const call = () => worker.fetch(post("/", { messages: [{ role: "user", content: "Hi" }] }), makeEnv(kv), ctx);
+    const call = () => worker.fetch(post("/", { model: "claude-sonnet-4-6", messages: [{ role: "user", content: "Hi" }] }), makeEnv(kv), ctx);
     expect((await call()).status).toBe(200); // 0.90 + 0.345 is over
     expect((await call()).status).toBe(429);
     expect(kv._m.get(`budget:${oslo()}`)).toBe("0.90"); // KV itself never got the new total
@@ -346,7 +346,7 @@ describe("KV quota protection", () => {
     const call = () => worker.fetch(post("/voice", { userMessage: "Hi" }), env, ctx);
     await call();
     const one = parseFloat(kv._m.get(`budget:${oslo()}`));
-    expect(one).toBeCloseTo(10 * 3e-6 + 5 * 15e-6, 10);
+    expect(one).toBeCloseTo(10 * 2e-6 + 5 * 10e-6, 10);
     kv._m.delete(`budget:${oslo()}`); // a write that was lost
     await call();
     expect(parseFloat(kv._m.get(`budget:${oslo()}`))).toBeCloseTo(2 * one, 10);

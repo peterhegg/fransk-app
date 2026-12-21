@@ -1,6 +1,11 @@
 const PROD_ORIGIN = "https://peterhegg.github.io";
-const LOCKED_MODEL = "claude-sonnet-4-6";
-const ALLOWED_MODELS = new Set(["claude-haiku-4-5-20251001", "claude-sonnet-4-6"]);
+const LOCKED_MODEL = "claude-sonnet-5-6";
+// Sonnet 4.6 stays allowed: cached app builds still ask for it.
+const ALLOWED_MODELS = new Set(["claude-haiku-4-5-20251001", "claude-sonnet-4-6", LOCKED_MODEL]);
+// Sonnet 5.6 always thinks, and thinking counts against max_tokens. Low effort
+// keeps replies fast; the floor keeps small requests from being cut off.
+const LOCKED_MODEL_OPTIONS = { output_config: { effort: "low" } };
+const LOCKED_MODEL_MIN_TOKENS = 1000;
 const MAX_TOKENS_LIMIT = 3000;
 const MAX_MESSAGES = 20;
 const MAX_CONTENT_LENGTH = 4000;
@@ -18,6 +23,7 @@ const MAX_TTS_AUDIO_BYTES = 2_000_000;      // one clip of at most TTS_MAX_CHARS
 const PRICING = {
   "claude-haiku-4-5-20251001": { input: 1 / 1_000_000, output: 5 / 1_000_000 },
   "claude-sonnet-4-6": { input: 3 / 1_000_000, output: 15 / 1_000_000 },
+  "claude-sonnet-5-6": { input: 2 / 1_000_000, output: 10 / 1_000_000 },
 };
 const DEFAULT_PRICING = PRICING["claude-sonnet-4-6"];
 const UPSTREAM_TIMEOUT_MS = 25000;
@@ -332,7 +338,8 @@ async function handleVoice(body, env, ctx, corsHeaders) {
   try {
     response = await callAnthropic(env, {
       model: LOCKED_MODEL,
-      max_tokens: 400,
+      max_tokens: LOCKED_MODEL_MIN_TOKENS,
+      ...LOCKED_MODEL_OPTIONS,
       system: Object.hasOwn(VOICE_SYSTEMS, language) ? VOICE_SYSTEMS[language] : VOICE_SYSTEM,
       messages,
     }, ctx);
@@ -366,7 +373,9 @@ async function handleVoice(body, env, ctx, corsHeaders) {
     ctx.waitUntil(recordCost(env, LOCKED_MODEL, data.usage.input_tokens ?? 0, data.usage.output_tokens ?? 0));
   }
 
-  const rawText = typeof data.content?.[0]?.text === "string" ? data.content[0].text : "";
+  // A thinking block may come first: take the text block, wherever it is.
+  const textBlock = Array.isArray(data.content) ? data.content.find(b => b?.type === "text") : null;
+  const rawText = typeof textBlock?.text === "string" ? textBlock.text : "";
   let reply = null;
   let correction = null;
 
@@ -1713,6 +1722,11 @@ async function handleRequest(request, env, ctx) {
           })))
         : [],
     };
+    // Set here, not taken from the client.
+    if (safeBody.model === LOCKED_MODEL) {
+      Object.assign(safeBody, LOCKED_MODEL_OPTIONS);
+      safeBody.max_tokens = Math.max(safeBody.max_tokens, LOCKED_MODEL_MIN_TOKENS);
+    }
 
     if (safeBody.messages.length === 0) {
       return new Response(JSON.stringify({ error: "Bad Request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });

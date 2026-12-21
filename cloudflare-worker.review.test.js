@@ -69,10 +69,10 @@ describe("max_tokens", () => {
     expect(res.status).toBe(400);
     expect(upstream).not.toHaveBeenCalled();
   });
-  it("still defaults to 800 and caps at 3000", async () => {
+  it("raises the 800 default to 1000 for Sonnet 5.6 and caps at 3000", async () => {
     await worker.fetch(post("/", { messages: [{ role: "user", content: "hi" }] }), makeEnv(), ctx);
     await worker.fetch(post("/", { max_tokens: 99999, messages: [{ role: "user", content: "hi" }] }), makeEnv(), ctx);
-    expect(sent(0).max_tokens).toBe(800);
+    expect(sent(0).max_tokens).toBe(1000);
     expect(sent(1).max_tokens).toBe(3000);
   });
 });

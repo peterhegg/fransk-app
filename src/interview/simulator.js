@@ -8,7 +8,7 @@
 import { proxyFetch, apiErrorText } from "../api.js";
 
 export const TURN_MODEL = "claude-haiku-4-5-20251001";
-export const FEEDBACK_MODEL = "claude-sonnet-4-6";
+export const FEEDBACK_MODEL = "claude-sonnet-5-6";
 export const FEEDBACK_FALLBACK_MODEL = TURN_MODEL;
 
 export const PERSONA_NAME = "Étienne Vauclair";
@@ -164,7 +164,8 @@ export function parseFeedback(text, userLines) {
 export async function requestFeedback({ turns, signal }) {
   const userLines = turns.filter(t => t.role === "user").map(t => t.fr);
   const body = (model) => ({
-    model, max_tokens: 700, system: FEEDBACK_SYSTEM,
+    model, system: FEEDBACK_SYSTEM,
+    max_tokens: 2000,
     messages: [{ role: "user", content: buildFeedbackTranscript(turns) }],
   });
   let text;

@@ -141,8 +141,8 @@ export async function generateMemoryAid(card, { signal } = {}) {
   let res;
   try {
     res = await proxyFetch({
-      model: "claude-sonnet-4-6", // same model ChatScreen uses, so the proxy accepts it
-      max_tokens: 150,
+      model: "claude-sonnet-5-6", // same model ChatScreen uses, so the proxy accepts it
+      max_tokens: 1000,
       system: "Respond only with a valid JSON object, no markdown.",
       messages: [{ role: "user", content: buildAidPrompt(card) }],
     }, { signal, timeoutMs: 20000 });
