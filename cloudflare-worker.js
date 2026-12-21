@@ -107,19 +107,49 @@ async function kvGet(env, key) {
   try { return await env.RATE_LIMIT_KV.get(key); } catch { return null; }
 }
 
+// Per-isolate copies of the daily and monthly totals kept in KV (Claude budget,
+// calls per IP, Azure usage). KV stays the shared count while it works. Once its
+// daily quota is used up, reads return nothing and writes throw: without these
+// copies every cap would then read as "nothing spent" and stay open all day.
+// A copy only knows what this isolate has seen or spent itself, so it can be
+// lower than the true total, never higher: it cannot block a call too early.
+const MEMORY_LIMIT_MAX_KEYS = 10000;
+const sharedTotals = new Map(); // budget and Azure: a handful of keys, never dropped under load
+const ipDayTotals = new Map();  // "daily:<ip>:<date>": one key per client and day
+// Takes in the total last read from KV, adds this isolate's own use, returns the new total.
+function memoryTotal(map, key, seen = 0, add = 0) {
+  const total = Math.max(map.get(key) || 0, seen > 0 ? seen : 0) + add;
+  if (!map.has(key) && map.size >= MEMORY_LIMIT_MAX_KEYS) map.clear();
+  map.set(key, total);
+  return total;
+}
+// Drops the totals of earlier days and months.
+function pruneSharedTotals(date) {
+  if (sharedTotals.size <= 16) return;
+  const month = `azure-month:${date.slice(0, 7)}`;
+  for (const key of sharedTotals.keys()) if (!key.includes(date) && !key.startsWith(month)) sharedTotals.delete(key);
+}
+
 async function checkBudget(env) {
-  const spent = parseFloat((await kvGet(env, todayKey())) || "0");
-  return spent < DAILY_BUDGET_USD;
+  const key = todayKey();
+  const spent = parseFloat((await kvGet(env, key)) || "0");
+  // An unreadable value in KV is NaN here and still blocks, as before.
+  return Math.max(spent, memoryTotal(sharedTotals, key, spent)) < DAILY_BUDGET_USD;
 }
 
 async function recordCost(env, model, inputTokens, outputTokens) {
   const key = todayKey();
-  const spent = parseFloat((await kvGet(env, key)) || "0");
   const price = PRICING[model] || DEFAULT_PRICING;
   const cost = inputTokens * price.input + outputTokens * price.output;
+  // Counted in memory before the first await, so the next call already sees it.
+  const inMemory = memoryTotal(sharedTotals, key, 0, cost);
+  pruneSharedTotals(osloDateStr());
+  const spent = parseFloat((await kvGet(env, key)) || "0");
+  const total = Math.max(spent + cost, inMemory);
+  memoryTotal(sharedTotals, key, total);
   // KV's free-tier daily write quota can be exhausted by normal traffic — a
   // put() failure here must not crash the response that already succeeded.
-  try { await env.RATE_LIMIT_KV.put(key, String(spent + cost), { expirationTtl: 90000 }); } catch {}
+  try { await env.RATE_LIMIT_KV.put(key, String(total), { expirationTtl: 90000 }); } catch {}
 }
 
 // Per-isolate, per-minute limit that never touches KV. It guards the routes
@@ -127,9 +157,8 @@ async function recordCost(env, model, inputTokens, outputTokens) {
 // quota), and backs up the KV limits, which fail open once that quota is gone.
 const PUSH_WIDGET_RATE_PER_MINUTE = 30;
 const WIDGET_READ_RATE_PER_MINUTE = 60;
-const MEMORY_LIMIT_MAX_KEYS = 10000;
 const memoryCounts = new Map();
-export function resetMemoryLimits() { memoryCounts.clear(); }
+export function resetMemoryLimits() { memoryCounts.clear(); sharedTotals.clear(); ipDayTotals.clear(); }
 function memoryAllow(prefix, ip, limit) {
   const key = `${prefix}:${ip}:${Math.floor(Date.now() / 60000)}`;
   const count = memoryCounts.get(key) || 0;
@@ -153,9 +182,14 @@ async function checkRateLimit(env, ip, prefix = "rl", limit = RATE_LIMIT_PER_MIN
 }
 
 async function checkDailyIPLimit(env, ip) {
-  const key = `daily:${ip}:${osloDateStr()}`;
-  const count = parseInt((await kvGet(env, key)) || "0");
+  const date = osloDateStr();
+  const key = `daily:${ip}:${date}`;
+  // Yesterday's counts are of no use: start the day with an empty map.
+  if (ipDayTotals.size && !ipDayTotals.keys().next().value.endsWith(date)) ipDayTotals.clear();
+  const inMemory = memoryTotal(ipDayTotals, key);
+  const count = Math.max(parseInt((await kvGet(env, key)) || "0"), inMemory);
   if (count >= DAILY_IP_LIMIT) return false;
+  memoryTotal(ipDayTotals, key, count, 1);
   try { await env.RATE_LIMIT_KV.put(key, String(count + 1), { expirationTtl: 90000 }); } catch {}
   return true;
 }
@@ -165,8 +199,19 @@ function clientKey(ip) {
   return ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
 }
 
+// An attempt that times out or drops gives no usage numbers, but the request was
+// sent and may be billed (assumed: at least the input, and the output written
+// before the cut). It is counted at its highest possible cost, so calls built to
+// time out cannot spend past the daily budget unseen. About 3 characters per
+// token is a high guess for French, German and Norwegian text.
+function unbilledAttemptTokens(payload) {
+  const chars = (typeof payload.system === "string" ? payload.system.length : 0)
+    + (Array.isArray(payload.messages) ? payload.messages : []).reduce((n, m) => n + (typeof m?.content === "string" ? m.content.length : 0), 0);
+  return { input: Math.ceil(chars / 3), output: payload.max_tokens > 0 ? payload.max_tokens : 0 };
+}
+
 // Anthropic call with a timeout and one retry on overload/5xx.
-async function callAnthropic(env, payload) {
+async function callAnthropic(env, payload, ctx) {
   const attempt = () => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: {
@@ -176,6 +221,11 @@ async function callAnthropic(env, payload) {
     },
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+  }).catch((e) => {
+    const { input, output } = unbilledAttemptTokens(payload);
+    const counted = recordCost(env, payload.model, input, output);
+    if (ctx?.waitUntil) ctx.waitUntil(counted); else counted.catch(() => {});
+    throw e;
   });
   let res;
   try {
@@ -221,7 +271,7 @@ async function handleVoice(body, env, ctx, corsHeaders) {
       max_tokens: 400,
       system: Object.hasOwn(VOICE_SYSTEMS, language) ? VOICE_SYSTEMS[language] : VOICE_SYSTEM,
       messages,
-    });
+    }, ctx);
   } catch {
     return new Response(JSON.stringify({ error: "Service unavailable" }), {
       status: 502,
@@ -344,11 +394,22 @@ async function readAzureUsage(env) {
   // No month counter yet (first call of the month, or first call after this
   // counter was introduced): today's count is all of this month we know about.
   const month = monthRaw ? parseCounter(monthRaw) : { ...day };
+  pruneSharedTotals(date);
+  azureTotal(dayKey, day);
+  azureTotal(monthKey, month);
   return { dayKey, monthKey, day, month };
 }
 
+// Brings a counter read from KV and this isolate's own copy up to the higher of
+// the two, plus what is added now (see memoryTotal).
+function azureTotal(key, counter, calls = 0, seconds = 0) {
+  counter.calls = memoryTotal(sharedTotals, `${key}:calls`, counter.calls, calls);
+  counter.seconds = memoryTotal(sharedTotals, `${key}:seconds`, counter.seconds, seconds);
+}
+
 async function addAzureUsage(env, usage, calls, seconds) {
-  for (const c of [usage.day, usage.month]) { c.calls += calls; c.seconds += seconds; }
+  azureTotal(usage.dayKey, usage.day, calls, seconds);
+  azureTotal(usage.monthKey, usage.month, calls, seconds);
   const put = (key, c, ttl) => env.RATE_LIMIT_KV.put(key, `${c.calls},${c.seconds.toFixed(2)}`, { expirationTtl: ttl });
   try {
     await Promise.all([put(usage.dayKey, usage.day, AZURE_DAY_TTL), put(usage.monthKey, usage.month, AZURE_MONTH_TTL)]);
@@ -731,9 +792,9 @@ async function handleCoach(body, env, ctx, corsHeaders) {
   try {
     // Structured outputs guarantee schema-valid JSON; if the API rejects the
     // parameter (400), retry once without it and rely on the tolerant parser below.
-    response = await callAnthropic(env, { ...payload, output_config: { format: { type: "json_schema", schema: COACH_SCHEMA } } });
+    response = await callAnthropic(env, { ...payload, output_config: { format: { type: "json_schema", schema: COACH_SCHEMA } } }, ctx);
     if (response.status === 400) {
-      response = await callAnthropic(env, { ...payload, system: `${system}\nSvar KUN med JSON: {"tips":[{"word":"ordet","tip":"rådet"}]}` });
+      response = await callAnthropic(env, { ...payload, system: `${system}\nSvar KUN med JSON: {"tips":[{"word":"ordet","tip":"rådet"}]}` }, ctx);
     }
   } catch {
     return jsonResponse({ error: "Service unavailable" }, 502, corsHeaders);
@@ -1098,11 +1159,24 @@ async function handleWidgetSync(body, env, corsHeaders, userAgent = "") {
 }
 
 // The app opens a pairing window ({ uuid }), asks how it went ({ uuid, check: true }),
-// or asks whose a widget is ({ uuid, ask }).
+// asks whose a widget is ({ uuid, ask }), or lets every widget go ({ uuid, forget: true }).
 async function handleWidgetPair(body, env, corsHeaders) {
-  const { uuid, check, ask, note } = body || {};
+  const { uuid, check, ask, note, forget, widgets } = body || {};
   if (!isWidgetId(uuid)) return jsonResponse({ error: "Bad request" }, 400, corsHeaders);
   try {
+    // { forget: true }: the app is about to take a new id. Its record goes, so every
+    // widget that points to it (a stranger's too) reads nothing from now on and can be
+    // paired again. So do the records of the widgets it lists, unless another app holds them.
+    if (forget !== undefined) {
+      if (forget !== true) return jsonResponse({ error: "Bad request" }, 400, corsHeaders);
+      const listed = Array.isArray(widgets) ? [...new Set(widgets)].filter((id) => isWidgetId(id) && id !== uuid && id !== WIDGET_SAMPLE_ID).slice(0, 2) : [];
+      const held = await Promise.all(listed.map((id) => env.RATE_LIMIT_KV.get(`widget:${id}`)));
+      const own = listed.filter((id, i) => { const o = widgetOwner(held[i]); return held[i] && (!o || o === uuid); });
+      await Promise.all([uuid, ...own].map((id) => env.RATE_LIMIT_KV.delete(`widget:${id}`)));
+      await env.RATE_LIMIT_KV.delete(`widget-launch:${uuid}`);
+      await addTrail(env, { who: uuid.slice(0, 6), ev: "forget" });
+      return jsonResponse({ ok: true }, 200, corsHeaders);
+    }
     // { note: "auto-app" }: what a copy did with the widget's link, for the trail.
     if (note !== undefined) {
       if (typeof note !== "string" || !/^[a-z-]{1,24}$/.test(note)) return jsonResponse({ error: "Bad request" }, 400, corsHeaders);
@@ -1160,14 +1234,21 @@ export async function handleWidgetData(uuid, env) {
   try {
     const [pairRaw, raw] = await Promise.all([env.RATE_LIMIT_KV.get(WIDGET_PAIR_KEY), env.RATE_LIMIT_KV.get(`widget:${uuid}`)]);
     let owner = widgetOwner(raw);
+    let data = owner ? await env.RATE_LIMIT_KV.get(`widget:${owner}`) : raw;
     // An open pairing window: this widget now belongs to the app that opened it.
+    // Not a widget that another app holds and still syncs to: anyone with the public
+    // token can open a window, and would take the widget at its next request. Such a
+    // widget is free again when its app lets it go ("forget") or has not synced for
+    // 14 days (its record is gone).
     const pair = openWidgetPair(pairRaw);
-    if (pair && pair.uuid !== uuid) {
-      if (owner !== pair.uuid) await env.RATE_LIMIT_KV.put(`widget:${uuid}`, JSON.stringify({ owner: pair.uuid }));
+    if (pair && pair.uuid !== uuid && !(owner && owner !== pair.uuid && data)) {
+      if (owner !== pair.uuid) {
+        await env.RATE_LIMIT_KV.put(`widget:${uuid}`, JSON.stringify({ owner: pair.uuid }));
+        data = await env.RATE_LIMIT_KV.get(`widget:${pair.uuid}`);
+      }
       await env.RATE_LIMIT_KV.put(WIDGET_PAIR_KEY, JSON.stringify({ ...pair, done: uuid }), { expirationTtl: 600 });
       owner = pair.uuid;
     }
-    const data = owner ? await env.RATE_LIMIT_KV.get(`widget:${owner}`) : raw;
     w = data ? JSON.parse(data) : null;
   } catch {
     return reply({ error: "Storage unavailable" }, 503);
@@ -1383,7 +1464,7 @@ async function handleRequest(request, env, ctx) {
 
     let response;
     try {
-      response = await callAnthropic(env, safeBody);
+      response = await callAnthropic(env, safeBody, ctx);
     } catch {
       return new Response(JSON.stringify({ error: "Service unavailable" }), {
         status: 502,

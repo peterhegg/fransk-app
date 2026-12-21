@@ -724,6 +724,11 @@ export function getOrCreateWidgetUUID() {
   }
   return id;
 }
+// A new secret id for this app: nothing that knew the old one can read its data again.
+export function renewWidgetUUID() {
+  localStorage.removeItem(WIDGET_UUID_KEY);
+  return getOrCreateWidgetUUID();
+}
 
 // ─── User profile ────────────────────────────────────────────────────────────
 const USER_PROFILE_KEY = "fransk-user-profile";

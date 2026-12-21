@@ -189,6 +189,72 @@ describe("KV quota protection", () => {
     expect(JSON.parse(kv._m.get(`widget:${widget}`))).toEqual({ owner: app });
   });
 
+  it("leaves a paired widget with its app when someone else opens a pairing window", async () => {
+    const kv = makeKV(), env = makeEnv(kv);
+    const app = "a".repeat(24), stranger = "c".repeat(24), widget = "e".repeat(24), fresh = "f".repeat(24);
+    const read = async (id) => (await worker.fetch(new Request(`https://w.example/widget/${id}`), env, ctx)).json();
+    const pair = async (body) => (await worker.fetch(post("/widget/pair", body), env, ctx)).json();
+    await worker.fetch(post("/widget/sync", { uuid: app, streak: 31 }), env, ctx);
+    await worker.fetch(post("/widget/sync", { uuid: stranger, streak: 9999 }), env, ctx);
+    await pair({ uuid: app });
+    expect((await read(widget)).streak).toBe(31);
+
+    // Anyone with the public token can open a window: the widget's next request must not move it.
+    await pair({ uuid: stranger });
+    expect((await read(widget)).streak).toBe(31);
+    expect(JSON.parse(kv._m.get(`widget:${widget}`))).toEqual({ owner: app });
+    expect(await pair({ uuid: stranger, check: true })).toEqual({ open: true, paired: false });
+    // The window is still there for a widget that nobody holds.
+    expect((await read(fresh)).streak).toBe(9999);
+
+    // The app's own window on its own widget: nothing to move, and the app hears that it is linked.
+    await pair({ uuid: app });
+    expect((await read(widget)).streak).toBe(31);
+    expect(await pair({ uuid: app, check: true })).toEqual({ open: false, paired: true });
+
+    // An app that has not synced for 14 days has no record left: its widget is free again.
+    kv._m.delete(`widget:${app}`);
+    await pair({ uuid: stranger });
+    expect((await read(widget)).streak).toBe(9999);
+  });
+
+  it("lets every widget go when the app forgets them, a stranger's too", async () => {
+    const kv = makeKV(), env = makeEnv(kv);
+    const app = "a".repeat(24), next = "b".repeat(24), other = "c".repeat(24);
+    const widget = "e".repeat(24), taken = "f".repeat(24), old = "1".repeat(24), theirs = "2".repeat(24);
+    const read = async (id) => (await worker.fetch(new Request(`https://w.example/widget/${id}`), env, ctx)).json();
+    const pair = (body) => worker.fetch(post("/widget/pair", body), env, ctx);
+    // The app's own widget, a stranger's that took a pairing window, one from an older
+    // link (the data itself under the widget's id), and one that another app holds.
+    await worker.fetch(post("/widget/sync", { uuid: app, streak: 31, widgets: [old], launch: { ref: "", mode: "standalone" } }), env, ctx);
+    await worker.fetch(post("/widget/sync", { uuid: other, streak: 2, link: theirs }), env, ctx);
+    await pair({ uuid: app }); await read(widget);
+    await pair({ uuid: app }); await read(taken);
+    expect((await read(taken)).streak).toBe(31);
+    expect((await read(old)).streak).toBe(31);
+
+    expect((await pair({ uuid: app, forget: "yes" })).status).toBe(400);
+    expect((await read(widget)).streak).toBe(31);
+    const res = await pair({ uuid: app, forget: true, widgets: [old, theirs, "nope"] });
+    expect(await res.json()).toEqual({ ok: true });
+    for (const id of [widget, taken, old, app]) expect(await read(id)).toEqual({ waiting: true });
+    expect(kv._m.has(`widget-launch:${app}`)).toBe(false);
+    expect((await read(theirs)).streak).toBe(2); // another app's widget is not this app's to drop
+
+    // The app goes on under a new id, and its widget can be paired to that.
+    await worker.fetch(post("/widget/sync", { uuid: next, streak: 32 }), env, ctx);
+    await pair({ uuid: next });
+    expect((await read(widget)).streak).toBe(32);
+    expect(await read(taken)).toEqual({ waiting: true });
+  });
+
+  it("does not report a forget as done when the storage fails", async () => {
+    const kv = makeKV();
+    kv.delete = async () => { throw new Error("quota"); };
+    const res = await worker.fetch(post("/widget/pair", { uuid: "a".repeat(24), forget: true }), makeEnv(kv), ctx);
+    expect(res.status).toBe(503);
+  });
+
   it("gives a widget to the app that confirms its link, and rejects a bad pairing call", async () => {
     const kv = makeKV(), env = makeEnv(kv);
     const app = "a".repeat(24), copy = "c".repeat(24), widget = "e".repeat(24);
@@ -241,6 +307,97 @@ describe("KV quota protection", () => {
     for (let i = 0; i < 21; i++) last = await worker.fetch(post("/voice", { userMessage: "Hi" }, ip), makeEnv(kv), ctx);
     expect(last.status).toBe(429);
     expect(upstream).toHaveBeenCalledTimes(20);
+  });
+
+  // KV's daily quota used up: reads give nothing and writes throw. Anyone can get it
+  // there with the public token, so the caps must hold without KV.
+  const deadKV = () => {
+    const kv = makeKV();
+    kv.get = async () => { throw new Error("quota"); };
+    kv.put = async () => { throw new Error("quota"); };
+    return kv;
+  };
+  const oslo = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
+  const costly = () => new Response(JSON.stringify({ content: [{ type: "text", text: "x" }], usage: { input_tokens: 100_000, output_tokens: 3000 } }), { status: 200 });
+  const chat = (n) => worker.fetch(post("/", { messages: [{ role: "user", content: "Hi" }] }, { "CF-Connecting-IP": `7.7.7.${n}` }), makeEnv(deadKV()), ctx);
+
+  it("keeps the daily Claude budget when KV can neither be read nor written", async () => {
+    upstream.mockImplementation(async () => costly()); // $0.345 a call on Sonnet
+    const statuses = [];
+    for (let i = 0; i < 5; i++) statuses.push((await chat(i)).status);
+    // Three calls pass $1; the budget is checked before a call, so the fourth is the first to stop.
+    expect(statuses).toEqual([200, 200, 200, 429, 429]);
+    expect(upstream).toHaveBeenCalledTimes(3);
+  });
+
+  it("goes on from the budget KV last showed when writes start to fail", async () => {
+    const kv = makeKV();
+    kv._m.set(`budget:${oslo()}`, "0.90");
+    kv.put = async () => { throw new Error("quota"); };
+    upstream.mockImplementation(async () => costly());
+    const call = () => worker.fetch(post("/", { messages: [{ role: "user", content: "Hi" }] }), makeEnv(kv), ctx);
+    expect((await call()).status).toBe(200); // 0.90 + 0.345 is over
+    expect((await call()).status).toBe(429);
+    expect(kv._m.get(`budget:${oslo()}`)).toBe("0.90"); // KV itself never got the new total
+  });
+
+  it("writes the higher of KV's and its own budget total", async () => {
+    const kv = makeKV(), env = makeEnv(kv);
+    const call = () => worker.fetch(post("/voice", { userMessage: "Hi" }), env, ctx);
+    await call();
+    const one = parseFloat(kv._m.get(`budget:${oslo()}`));
+    expect(one).toBeCloseTo(10 * 3e-6 + 5 * 15e-6, 10);
+    kv._m.delete(`budget:${oslo()}`); // a write that was lost
+    await call();
+    expect(parseFloat(kv._m.get(`budget:${oslo()}`))).toBeCloseTo(2 * one, 10);
+    kv._m.set(`budget:${oslo()}`, "0.5"); // another isolate has spent more
+    await call();
+    expect(parseFloat(kv._m.get(`budget:${oslo()}`))).toBeCloseTo(0.5 + one, 10);
+  });
+
+  it("counts a call that times out at its highest cost, so timed-out calls cannot spend unseen", async () => {
+    const kv = makeKV(), env = makeEnv(kv);
+    upstream.mockImplementation(async () => { throw new DOMException("timed out", "TimeoutError"); });
+    const big = { model: "claude-sonnet-4-6", max_tokens: 3000, system: "s".repeat(6000), messages: Array.from({ length: 20 }, () => ({ role: "user", content: "x".repeat(4000) })) };
+    const call = (n) => worker.fetch(post("/", big, { "CF-Connecting-IP": `6.6.6.${n}` }), env, ctx);
+    // One call = two attempts of 86 000 characters and 3000 tokens out: about $0.26.
+    const statuses = [];
+    for (let i = 0; i < 6; i++) statuses.push((await call(i)).status);
+    expect(statuses).toEqual([502, 502, 502, 502, 429, 429]);
+    expect(upstream).toHaveBeenCalledTimes(8);
+    expect(parseFloat(kv._m.get(`budget:${oslo()}`))).toBeGreaterThan(1);
+  });
+
+  it("counts a failed attempt at its ceiling and the retry's answer at its real use", async () => {
+    const kv = makeKV(), env = makeEnv(kv);
+    upstream.mockImplementationOnce(async () => { throw new TypeError("network"); });
+    const res = await worker.fetch(post("/voice", { userMessage: "Hi" }), env, ctx);
+    expect(res.status).toBe(200);
+    // The failed attempt is counted at its ceiling (400 tokens out), the answer at its real use.
+    const spent = parseFloat(kv._m.get(`budget:${oslo()}`));
+    expect(spent).toBeGreaterThan(400 * 15e-6);
+    expect(spent).toBeLessThan(0.02);
+  });
+
+  it("keeps the daily cap per IP when KV writes fail", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date("2026-06-10T10:00:00Z"));
+      const kv = makeKV();
+      kv.put = async () => { throw new Error("quota"); };
+      const env = makeEnv(kv);
+      let last, ok = 0;
+      for (let i = 0; i < 205; i++) {
+        if (i % 20 === 0) vi.setSystemTime(Date.now() + 61_000); // a new minute for the per-minute cap
+        last = await worker.fetch(post("/voice", { userMessage: "Hi" }, ip), env, ctx);
+        if (last.status === 200) ok++;
+      }
+      expect(ok).toBe(200);
+      expect(last.status).toBe(429);
+      expect((await last.json()).error).toMatch(/Daily limit/);
+      // Another IP is not held back by it.
+      expect((await worker.fetch(post("/voice", { userMessage: "Hi" }, { "CF-Connecting-IP": "8.8.4.4" }), env, ctx)).status).toBe(200);
+    } finally { vi.useRealTimers(); }
   });
 
   it("rejects oversized push keys", async () => {
@@ -440,6 +597,31 @@ describe("/pronounce", () => {
     kv._m.set(`budget:${d}`, "5");
     const res = await worker.fetch(post("/pronounce", pronBody()), azureEnv(kv), ctx);
     expect(res.status).toBe(200);
+  });
+
+  it("keeps the Azure caps when KV writes fail (quota used up)", async () => {
+    const d = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
+    const call = (kv, n) => worker.fetch(post("/pronounce", pronBody({ audio: makeWavB64(15) }), { "CF-Connecting-IP": `5.5.5.${n}` }), azureEnv(kv), ctx);
+    // Daily calls: KV last showed 399 of 400, and no later call can be written.
+    const day = makeKV();
+    day._m.set(`azure:${d}`, "399,10.00");
+    day._m.set(`azure-month:${d.slice(0, 7)}`, "399,10.00");
+    day.put = async () => { throw new Error("quota"); };
+    expect((await call(day, 1)).status).toBe(200);
+    const over = await call(day, 2);
+    expect(over.status).toBe(429);
+    expect((await over.json()).code).toBe("azure_daily_limit");
+    expect(day._m.get(`azure:${d}`)).toBe("399,10.00");
+
+    // Monthly seconds: 20 s left of 4.5 h, one take of 15 s fits, the next does not.
+    resetMemoryLimits();
+    const month = makeKV();
+    month._m.set(`azure-month:${d.slice(0, 7)}`, "900,16180.00");
+    month.put = async () => { throw new Error("quota"); };
+    expect((await call(month, 3)).status).toBe(200);
+    const full = await call(month, 4);
+    expect(full.status).toBe(429);
+    expect((await full.json()).code).toBe("azure_monthly_limit");
   });
 
   it("has its own per-minute bucket that does not eat the Claude one", async () => {
@@ -721,6 +903,7 @@ describe("/pronounce/coach", () => {
     kv._m.set(`budget:${d}`, "5");
     const res = await worker.fetch(post("/pronounce/coach", coachBody), makeEnv(kv), ctx);
     expect(res.status).toBe(429);
+    resetMemoryLimits(); // the next call goes to a Worker with another, empty KV
     const bad = await worker.fetch(post("/pronounce/coach", { referenceText: "x", words: [] }), makeEnv(), ctx);
     expect(bad.status).toBe(400);
   });

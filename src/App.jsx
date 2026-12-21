@@ -100,7 +100,7 @@ import useDagensOkt from "./hooks/useDagensOkt.js";
 import { sessionDoneToday } from "./habit/dagensOkt.js";
 import { goalDate } from "./habit/readiness.js";
 import { historyDigits } from "./habit/streak.js";
-import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidget, isEmptyCopy, showWidgetNotice, askWidget, noteWidget, handOffLink, canHandOff, tryHandOff, takeLaunchInfo } from "./widget-link.js";
+import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidget, isEmptyCopy, showWidgetNotice, askWidget, noteWidget, handOffLink, canHandOff, tryHandOff, takeLaunchInfo, setWidgetSync } from "./widget-link.js";
 import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
 import { requeueAtEnd, requeuesWrong } from "./components/frame/roundQueue.js";
@@ -228,7 +228,9 @@ export default function App() {
     // Also when the app is left: that is when the home screen widget is looked at next.
     const onVisibility = () => { touchStreakIfNew(); syncWidgetData(); };
     document.addEventListener("visibilitychange", onVisibility);
-    return () => document.removeEventListener("visibilitychange", onVisibility);
+    // And right after "Koble fra alle widgeter" has given the app a new id.
+    setWidgetSync(() => syncWidgetData());
+    return () => { document.removeEventListener("visibilitychange", onVisibility); setWidgetSync(null); };
   }, []);
 
   // --- Home screen widget link: the widget opens the app with "#widget=<its id>" ---

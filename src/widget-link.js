@@ -92,7 +92,9 @@ export const isWebView = (ua = "") => /; wv\)/.test(ua);
 // which the installed app has told the Worker). "" without a package: a link that names
 // no app only loads the same page again in the same Chrome tab (seen in the Worker's
 // trail, Chrome 159, 2026-12-19).
-const isPackage = (v) => typeof v === "string" && /^[A-Za-z0-9_.]{3,150}$/.test(v);
+// Only the package of an installed web app (the same pattern as the Worker's): the
+// name comes from the Worker, and a link built from it must never name another app.
+const isPackage = (v) => typeof v === "string" && /^(?:org\.chromium|com\.sec\.android\.app\.sbrowser)\.webapk\.[A-Za-z0-9_.]{1,120}$/.test(v);
 export function appLink(id, pkg, { host, pathname } = window.location) {
   if (!isPackage(pkg)) return "";
   const target = host + pathname + "?widget=" + id;
@@ -200,6 +202,22 @@ export const askWidget = async (uuid, id) => {
   const { owner, app } = await pairCall({ uuid, ask: id });
   return { owner, app: app || null };
 };
+// ── Letting every widget go (Profile > "Koble fra alle widgeter") ──
+// App.jsx puts its sync here, so the first data under a new id is sent at once.
+let syncNow = null;
+export const setWidgetSync = (fn) => { syncNow = fn; };
+// The Worker drops this app's record, then the app takes a new secret id (`renew`), so
+// a widget linked to the old one, a stranger's too, reads nothing again. The person's
+// own widget is linked anew with "Koble widget". Throws when the Worker cannot be
+// reached: the old id is kept then, as its record still stands.
+export async function disconnectWidgets(uuid, renew) {
+  await pairCall({ uuid, forget: true, widgets: loadWidgetLinks() });
+  try { localStorage.removeItem(LINKS_KEY); } catch {}
+  const next = renew();
+  try { syncNow?.(); } catch {}
+  return next;
+}
+
 // Tells the Worker's trail what this copy did with the widget's link. It is also sent
 // while the page is being left, and a failure is nobody's concern.
 export const noteWidget = (uuid, note) => { pairCall({ uuid, note }, true).catch(() => {}); };
