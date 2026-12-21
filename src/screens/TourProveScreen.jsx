@@ -10,7 +10,6 @@ import { revealOnMount } from "../reveal.js";
 import { getActiveLang } from "../languages/index.js";
 import { loadTourLog } from "../tour/progress.js";
 import { loadGenerated, generateCommentary, needsGeneration } from "../tour/generate.js";
-import { TOUR_TEST_SETS } from "../tour/testSets.js";
 import { loadTourTests, saveTourTest, buildTest, lastTest, daysUntilTest, testSentence, TEST_RATE, TEST_SIZE, TEST_INTERVAL_DAYS } from "../tour/tourTest.js";
 import { markHeard } from "../tour/heard.js";
 
@@ -28,7 +27,7 @@ export default function TourProveScreen({ onBack, words = [], setWords, isOnline
   const [idx, setIdx] = useState(0);
   const [played, setPlayed] = useState(false);  // this clip has been started
   const [selected, setSelected] = useState(null);
-  const [results, setResults] = useState([]);   // [{ id, ok }]
+  const [results, setResults] = useState([]);   // [{ id, ok, n }]
   const { speak, stop, isSpeaking } = useSpeechSynthesis();
   const genRef = useRef(null);
   const current = test?.items[idx] || null;
@@ -52,7 +51,7 @@ export default function TourProveScreen({ onBack, words = [], setWords, isOnline
 
   const start = () => {
     const heardIds = new Set(loadTourLog().answers.map(a => a.id));
-    setTest(buildTest(TOUR_TEST_SETS, tests, { generated: loadGenerated(), heardIds, words }));
+    setTest(buildTest(getActiveLang().tourCommentary.testSets, tests, { generated: loadGenerated(), heardIds, words }));
     setIdx(0); setPlayed(false); setSelected(null); setResults([]);
     setPhase("play");
   };
@@ -80,7 +79,7 @@ export default function TourProveScreen({ onBack, words = [], setWords, isOnline
     if (selected !== null || !current || !played) return;
     const ok = opt === current.correct;
     setSelected(opt);
-    setResults(r => [...r, { id: current.id, ok }]);
+    setResults(r => [...r, { id: current.id, ok, n: current.options.length }]);
     if (ok) creditWords(current.bankWords);
   };
 
@@ -109,7 +108,7 @@ export default function TourProveScreen({ onBack, words = [], setWords, isOnline
           {TEST_SIZE} nye klipp i TV-tempo. Du hører hvert klipp én gang. Les spørsmålet først. Svar på norsk.
         </div>
         {last && <div style={{ ...subtle, color: "var(--text)", fontWeight: 600 }}>Sist: {testSentence(last)}</div>}
-        {wait > 0 && <div style={subtle}>Neste prøve teller mest om {wait} {wait === 1 ? "dag" : "dager"}. Du kan ta den nå også.</div>}
+        {wait > 0 && <div style={subtle}>Neste prøve er om {wait} {wait === 1 ? "dag" : "dager"}. Du kan ta den nå også.</div>}
         <PrimaryButton onClick={start}>{wait > 0 ? "Ta prøven nå" : "Start prøven"}</PrimaryButton>
       </ExerciseFrame>
     );

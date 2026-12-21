@@ -196,8 +196,9 @@ const deCH = {
   promptName: "Standard German as written in Switzerland (Schweizer Hochdeutsch), no dialect, no ß", // used in AI prompts so the model does not answer in a dialect
   // Empty until German lessons exist (same shape as fr_grammar_lessons.js): the screen says so.
   grammarLessons: [],
-  // Filling `lines` shows Tour-kommentar. Keep generate false until tour/generate.js speaks German.
-  tourCommentary: { lines: [], generate: false },
+  // Filling `lines` shows Tour-kommentar, filling `testSets` shows Tour-prøven.
+  // Keep generate false until tour/generate.js speaks German.
+  tourCommentary: { lines: [], generate: false, testSets: [] },
   theoryIntro: "Grüezi! Her er en oversikt over tysk grammatikk. Trykk på et tema for å lese og stille spørsmål.",
   promptExamples: {
     listening: {

@@ -87,7 +87,7 @@ export default function TourKommentarScreen({ onBack, short = false, words = [],
     const ok = opt === current.correct;
     setSelected(opt);
     if (ok) setScore(s => s + 1);
-    logTourAnswer({ id: current.id, level, ok, peek: peeked });
+    logTourAnswer({ id: current.id, level, ok, peek: peeked, n: current.options.length });
     if (ok && !peeked) creditWords(current.bankWords);
   };
 

@@ -24,9 +24,12 @@ export function loadTourLog() {
 }
 
 // ok: answered correctly. peek: the French text was revealed before answering.
-export function logTourAnswer({ id, level, ok, peek = false }, now = Date.now()) {
+// n: number of answer options shown (the readiness number takes away what guessing gives).
+export function logTourAnswer({ id, level, ok, peek = false, n }, now = Date.now()) {
   const log = loadTourLog();
-  const answers = [...log.answers, { id, level, ok: !!ok, peek: !!peek, t: now }].slice(-LOG_MAX);
+  const entry = { id, level, ok: !!ok, peek: !!peek, t: now };
+  if (Number.isInteger(n) && n >= 2) entry.n = n;
+  const answers = [...log.answers, entry].slice(-LOG_MAX);
   try { localStorage.setItem(TOUR_LOG_KEY, JSON.stringify({ answers })); } catch { /* quota or private mode */ }
   return answers;
 }

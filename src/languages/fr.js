@@ -18,6 +18,7 @@ import {
 import { STATIC_VOCAB } from "../static_vocab.js";
 import { FR_GRAMMAR_LESSONS } from "../fr_grammar_lessons.js";
 import { TOUR_COMMENTARY } from "../tour/commentary.js";
+import { TOUR_TEST_SETS } from "../tour/testSets.js";
 import { INTERVIEW_GOAL, INTERVIEW_GOAL_ID, INTERVIEW_VOCAB } from "../interview/vocab.js";
 
 // Personalised conversation system prompt. Receives an already-merged profile
@@ -158,7 +159,8 @@ const fr = {
   promptName: "French",     // language name used in AI prompts
   grammarLessons: FR_GRAMMAR_LESSONS,
   // Hand-written Tour-kommentar lines; generate = the AI prompt in tour/generate.js fits this language.
-  tourCommentary: { lines: TOUR_COMMENTARY, generate: true },
+  // testSets = clips kept apart for Tour-prøven (never used in training).
+  tourCommentary: { lines: TOUR_COMMENTARY, generate: true, testSets: TOUR_TEST_SETS },
   theoryIntro: "Bonjour! Her er en oversikt over grammatikken i franskspråket — fra de mest grunnleggende konseptene til mer avanserte former. Klikk på et tema for å lese og stille spørsmål.",
   // Language-specific examples inside AI prompts.
   promptExamples: {

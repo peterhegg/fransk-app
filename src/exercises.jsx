@@ -41,6 +41,7 @@ export const SENTENCE_GRAMMAR_EXERCISES = [
   { id: "egen-setning",          label: "Min egen setning",       sub: "Skriv med to ord, få rettelse",      Icon: IcoPen },
   { id: "historiediktat",        label: "Historiediktat",        sub: "Hør historien, fyll inn ordene",     Icon: IcoMicSvg },
   { id: "tour-kommentar",        label: "Tour-kommentar",        sub: "Hør sykkelkommentar, svar på norsk", Icon: IcoMicSvg, langs: Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tourCommentary.lines.length) },
+  { id: "tour-prove",            label: "Tour-prøven",           sub: "10 nye klipp i TV-tempo",            Icon: IcoMicSvg, langs: Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tourCommentary.testSets.length) },
 ];
 
 // ③ Spill — playful drilling
@@ -75,6 +76,7 @@ const IMG = {
   "kategorisortering": "1549144511-f099e773c147", "lyttejakt": "1534787238916-9ba6764efd4f", "galgespill": "1488646953014-85cb44e25828", "hor-tallet": "1527668752968-14dc70a27c95", "tour-spurt": "1571068316344-75bc76f77890", "ordstokken": "1488646953014-85cb44e25828",
   "kryssord": "1504711434969-e33886168f5c", "sudoku": "1527668752968-14dc70a27c95",
   "intervju": "1476514525535-07fb3b4ae5f1", "tour-kommentar": "1571068316344-75bc76f77890",
+  "tour-prove": "1517649763962-0c623066013b",
   "kommentator": "1571068316344-75bc76f77890",
   "tom-hodet": "1506126613408-eca07ce68773",
   "lydbiter": "1478720568477-152d9b164e26",
@@ -94,7 +96,7 @@ const pick = (...ids) => ids.map(id => byId[id]);
 // selector ("vocab" / "grammar"); null = none.
 export const SKILL_ROWS = [
   { id: "vocab",   title: "Ordforråd",         groupKey: "vocab",   items: pick("glose-tier-0", "glose-tier-1-2", "glose-tier-3-4", "glose", "flervalg", "tom-hodet") },
-  { id: "speak",   title: "Uttale og lytting", groupKey: null,      items: pick("si-ordet", "si-setningen", "lyttedetektiv", "historiediktat", "tour-kommentar") },
+  { id: "speak",   title: "Uttale og lytting", groupKey: null,      items: pick("si-ordet", "si-setningen", "lyttedetektiv", "historiediktat", "tour-kommentar", "tour-prove") },
   { id: "write",   title: "Skrive",            groupKey: null,      items: pick("ordoversettelse", "oversett-setningen", "bygg-setningen", "kommentator", "lydbiter", "egen-setning", "ordstokken", "oversett-grammatikken") },
   { id: "grammar", title: "Grammatikk",        groupKey: "grammar", items: pick("grammatikk-ovelse", "artikkel-ovelse", "bøying-ovelse", "for-naa-senere", "en-eller-flere", "skjedde-det", "boyningstabell", "grammatikk-flervalg", "generert-flervalg", "grammatikk-teori") },
   { id: "games",   title: "Spill",             groupKey: null,      items: pick("memory-match", "tidspress", "kategorisortering", "lyttejakt", "galgespill", "hor-tallet", "tour-spurt", "kryssord", "sudoku") },

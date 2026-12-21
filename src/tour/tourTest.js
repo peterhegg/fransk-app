@@ -24,9 +24,9 @@ export function loadTourTests() {
   return [];
 }
 
-// items: [{ id, ok }]. Returns all stored tests, newest last.
+// items: [{ id, ok, n }] (n = number of answer options). Returns all stored tests, newest last.
 export function saveTourTest({ set, items }, now = Date.now()) {
-  const clean = (items || []).map(i => ({ id: i.id, ok: !!i.ok }));
+  const clean = (items || []).map(i => ({ id: i.id, ok: !!i.ok, ...(Number.isInteger(i.n) && i.n >= 2 ? { n: i.n } : {}) }));
   const test = { t: now, set, score: clean.filter(i => i.ok).length, total: clean.length, items: clean };
   const tests = [...loadTourTests(), test].slice(-TESTS_MAX);
   try { localStorage.setItem(TOUR_TEST_KEY, JSON.stringify({ tests })); } catch { /* quota or private mode */ }

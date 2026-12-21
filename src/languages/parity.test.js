@@ -52,6 +52,8 @@ const LANGUAGE_ONLY = {
   "skjedde-det": ["fr"],
   intervju: ["fr"],
   "tour-kommentar": Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tourCommentary.lines.length),
+  // tour-prove: shown where reserved test clips exist.
+  "tour-prove": Object.keys(LANGUAGES).filter(id => LANGUAGES[id].tourCommentary.testSets.length),
   kommentator: ["fr"],
   lydbiter: ["fr"],
 };

@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from "vitest";
 import { applyStreakTouch, lostStreak, streakGoalMet, isoWeekKey, daysBetween, addDays, historyDigits, STREAK_ANSWERS } from "./streak.js";
 import { planSession, newSession, completeStep, stepCompleted, isFinished, totalMinutes, saveSession, loadSession, DUE_TARGET, LISTEN_TARGET, OKT_KEY } from "./dagensOkt.js";
-import { computeReadiness, daysUntil, countdownLabel, listeningScore, goalDate, saveGoalDate, migrateGoalDate, GOAL_DATE, GOAL_DATE_KEY, OLD_INTERVIEW_DATE, LISTEN_VOLUME_TARGET } from "./readiness.js";
+import { computeReadiness, daysUntil, countdownLabel, testScore, trainingListeningScore, earScore, numbersScore, goalDate, saveGoalDate, migrateGoalDate, GOAL_DATE, GOAL_DATE_KEY, OLD_INTERVIEW_DATE, WEIGHTS, FRESH_DAYS, LISTEN_RECENT, LISTEN_MIN, NUMBERS_MIN } from "./readiness.js";
 
 describe("streak goal", () => {
   it("is met by finishing the session or by a reachable answer count", () => {
@@ -171,20 +171,80 @@ describe("countdown and readiness", () => {
     localStorage.setItem(GOAL_DATE_KEY, "2027-07-03");
     expect(goalDate()).toBe("2027-07-03");
   });
-  it("scores listening from volume and recent accuracy, ignoring peeks", () => {
-    expect(listeningScore([])).toBe(0);
-    expect(listeningScore([{ ok: true, peek: true }])).toBe(0);
-    // 10 answers, all right: volume 10/200 = 5 %, accuracy 100 % -> 52.5
-    expect(listeningScore(Array.from({ length: 10 }, () => ({ ok: true })))).toBeCloseTo(52.5);
-    // Full volume, half right recently -> 75
-    const many = Array.from({ length: LISTEN_VOLUME_TARGET }, (_, i) => ({ ok: i % 2 === 0 }));
-    expect(listeningScore(many)).toBeCloseTo(75);
+  const DAY = 86400000;
+  const NOW = 100 * DAY;
+  it("scores the latest test with guessing taken away, and only while it is fresh", () => {
+    const test = (score, t = NOW) => ({ t, score, total: 10, items: Array.from({ length: 10 }, (_, i) => ({ ok: i < score, n: 4 })) });
+    expect(testScore(null, NOW)).toBe(0);
+    expect(testScore(test(10), NOW)).toBe(100);
+    expect(testScore(test(0), NOW)).toBe(0);
+    // 6 right, 4 wrong with four options: (6 - 4/3) / 10
+    expect(testScore(test(6), NOW)).toBeCloseTo(46.67, 1);
+    // What pure guessing gives on average (2.5 of 10) is worth nothing.
+    expect(testScore({ t: NOW, score: 1, total: 4, items: [{ ok: true, n: 4 }, { ok: false, n: 4 }, { ok: false, n: 4 }, { ok: false, n: 4 }] }, NOW)).toBeCloseTo(0);
+    // Fewer options make a wrong answer cost more.
+    expect(testScore({ t: NOW, score: 1, total: 2, items: [{ ok: true, n: 3 }, { ok: false, n: 3 }] }, NOW)).toBeCloseTo(25);
+    // Without stored items the score counts, with four options assumed.
+    expect(testScore({ t: NOW, score: 6, total: 10 }, NOW)).toBeCloseTo(46.67, 1);
+    expect(testScore(test(10, NOW - FRESH_DAYS * DAY), NOW)).toBe(100);
+    expect(testScore(test(10, NOW - (FRESH_DAYS + 1) * DAY), NOW)).toBe(0);
   });
-  it("weights listening 60 % and vocab 40 %, and clamps", () => {
+  it("scores training listening on first-time lines, weighted by level", () => {
+    const run = (count, level, ok = true, extra = {}) => Array.from({ length: count }, (_, i) => ({ id: `${level}-${i}`, level, ok, n: 4, t: NOW, ...extra }));
+    const score = (answers, opts) => trainingListeningScore(answers, { now: NOW, ...opts });
+    expect(score([])).toBe(0);
+    expect(score(run(LISTEN_RECENT, 3))).toBe(100);
+    expect(score(run(LISTEN_RECENT, 2))).toBeCloseTo(70);
+    expect(score(run(LISTEN_RECENT, 1))).toBeCloseTo(40);
+    // A few answers cannot give a top score: 10 right on level 3 / at least 20.
+    expect(score(run(10, 3))).toBeCloseTo((10 / LISTEN_MIN) * 100);
+    // Peeked answers, old answers and all wrong answers give nothing.
+    expect(score(run(LISTEN_RECENT, 3, true, { peek: true }))).toBe(0);
+    expect(score(run(LISTEN_RECENT, 3, true, { t: NOW - (FRESH_DAYS + 1) * DAY }))).toBe(0);
+    expect(score(run(LISTEN_RECENT, 3, false))).toBe(0);
+    // Guessing on four options (1 right, 3 wrong) sums to nothing.
+    expect(score([...run(10, 3), ...run(30, 2, false).map(a => ({ ...a, level: 3 }))])).toBeCloseTo(0);
+  });
+  it("only counts the first time a line is heard, and never lines used in a test", () => {
+    const once = Array.from({ length: 20 }, (_, i) => ({ id: `a${i}`, level: 3, ok: false, n: 4, t: NOW }));
+    const again = once.map(a => ({ ...a, ok: true }));
+    // Wrong the first time, right when repeated: the repeats do not count.
+    expect(trainingListeningScore([...once, ...again], { now: NOW })).toBe(0);
+    // A peeked first hearing uses the line up.
+    expect(trainingListeningScore([{ id: "x", level: 3, ok: true, peek: true, t: NOW }, { id: "x", level: 3, ok: true, t: NOW }], { now: NOW })).toBe(0);
+    expect(trainingListeningScore(again, { now: NOW })).toBe(100);
+    expect(trainingListeningScore(again, { now: NOW, tested: new Set(again.map(a => a.id)) })).toBe(0);
+    // Only the latest LISTEN_RECENT first hearings count.
+    const older = Array.from({ length: LISTEN_RECENT }, (_, i) => ({ id: `o${i}`, level: 3, ok: false, n: 4, t: NOW - DAY }));
+    const newer = Array.from({ length: LISTEN_RECENT }, (_, i) => ({ id: `n${i}`, level: 3, ok: true, n: 4, t: NOW }));
+    expect(trainingListeningScore([...older, ...newer], { now: NOW })).toBe(100);
+  });
+  it("scores Tour de France words known by ear against the goal target", () => {
+    const words = [{ id: "a", goal: "tdf" }, { id: "b", goal: "tdf" }, { fr: "col", goal: "tdf" }, { id: "d", goal: "core" }];
+    const heard = { a: 2, b: 1, col: 5, d: 9 };
+    expect(earScore(words, heard, { target: 200 })).toBeCloseTo(1);
+    expect(earScore(words, heard, { target: 2 })).toBe(100);
+    expect(earScore([], {}, { target: 200 })).toBe(0);
+    expect(earScore(null, null)).toBe(0);
+  });
+  it("scores the latest fresh Tour numbers, with a floor on the count", () => {
+    const run = (count, ok, t = NOW) => Array.from({ length: count }, () => ({ ok, t }));
+    expect(numbersScore([], NOW)).toBe(0);
+    expect(numbersScore(run(30, true), NOW)).toBe(100);
+    expect(numbersScore(run(5, true), NOW)).toBeCloseTo((5 / NUMBERS_MIN) * 100);
+    expect(numbersScore([...run(30, false), ...run(15, true)], NOW)).toBeCloseTo(50);
+    expect(numbersScore(run(30, true, NOW - (FRESH_DAYS + 1) * DAY), NOW)).toBe(0);
+  });
+  it("weights test 50 %, listening 25 %, words by ear 15 %, numbers 10 %, and clamps", () => {
+    expect(WEIGHTS).toEqual({ test: 0.5, listening: 0.25, ear: 0.15, numbers: 0.1 });
     expect(computeReadiness({}).percent).toBe(0);
-    expect(computeReadiness({ listening: 100, vocab: 100 }).percent).toBe(100);
-    expect(computeReadiness({ listening: 100 }).percent).toBe(60);
-    expect(computeReadiness({ vocab: 100 }).percent).toBe(40);
-    expect(computeReadiness({ listening: 500, vocab: -5 }).parts).toEqual({ listening: 100, vocab: 0 });
+    expect(computeReadiness({ test: 100, listening: 100, ear: 100, numbers: 100 }).percent).toBe(100);
+    expect(computeReadiness({ test: 100 }).percent).toBe(50);
+    expect(computeReadiness({ listening: 100 }).percent).toBe(25);
+    expect(computeReadiness({ ear: 100 }).percent).toBe(15);
+    expect(computeReadiness({ numbers: 100 }).percent).toBe(10);
+    expect(computeReadiness({ test: 500, listening: -5 }).parts).toEqual({ test: 100, listening: 0, ear: 0, numbers: 0 });
+    // Practice alone, with no test taken, can never pass half.
+    expect(computeReadiness({ listening: 100, ear: 100, numbers: 100 }).percent).toBe(50);
   });
 });
