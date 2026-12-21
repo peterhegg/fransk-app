@@ -1,4 +1,5 @@
 import { speak as ttsSpeak } from "../tts.js";
+import { BUILD_LABEL } from "../build-info.js";
 import { useState, useRef, useEffect } from "react";
 import { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
@@ -1206,7 +1207,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
 
 
   return (
-    <div style={{ height: "100dvh", background: "var(--app-bg)", color: "var(--text)", fontFamily: "var(--font-body)", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+    <div style={{ height: "100dvh", background: "var(--app-bg)", color: "var(--text)", fontFamily: "var(--font-body)", display: "flex", flexDirection: "column", overflow: "hidden" }} data-home-screen="">
 
       {offlineBanner}
 
@@ -1475,6 +1476,10 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
         <div style={{ margin: "0 var(--space-5)", background: "var(--surface)", borderRadius: "var(--radius-card)", padding: "var(--space-4)", border: "1px solid var(--border)" }}>
           <OrdmesterTeller key={ordmesterVersion} masteredCount={masteredCount} onEdit={() => setOrdmesterEditOpen(true)} />
         </div>
+
+        {BUILD_LABEL && (
+          <div style={{ margin: "var(--space-4) var(--space-5) 0", textAlign: "center", fontSize: "var(--font-size-sm)", color: "var(--text-subtle)" }}>{BUILD_LABEL}</div>
+        )}
 
       </div>
 

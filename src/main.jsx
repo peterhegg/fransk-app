@@ -24,6 +24,7 @@ import ErrorBoundary, { installGlobalErrorLog } from "./components/ErrorBoundary
 import { loadActiveLangId } from "./languages/index.js";
 import { loadUserProfile, applyReadingMode } from "./utils.jsx";
 import { applyEffectsMode } from "./components/frame/effects.js";
+import { installUpdateReload } from "./sw-update.js";
 
 // Theme the document for the active language (CSS [data-lang="…"]).
 document.documentElement.setAttribute("data-lang", loadActiveLangId());
@@ -31,27 +32,8 @@ applyReadingMode(loadUserProfile().readingMode);
 applyEffectsMode(loadUserProfile());
 installSystemBars();
 
-// The service worker calls skipWaiting()/clients.claim() immediately on
-// update, which detaches an already-open tab's JS from the new precache
-// manifest. Reload when that handover happens so the tab picks up the
-// matching build — but never on a first install (no previous controller;
-// that would wipe onboarding) and never while the user is mid-exercise
-// (wait until the app is backgrounded).
-if ("serviceWorker" in navigator) {
-  const hadController = !!navigator.serviceWorker.controller;
-  let reloading = false;
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (!hadController || reloading) return;
-    reloading = true;
-    if (document.visibilityState === "hidden") {
-      window.location.reload();
-      return;
-    }
-    document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "hidden") window.location.reload();
-    });
-  });
-}
+// A new build reloads the page when that is safe, and is looked for whenever the app returns to the foreground.
+installUpdateReload();
 
 // Ask the browser not to evict localStorage under storage pressure.
 try { navigator.storage?.persist?.(); } catch {}
