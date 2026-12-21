@@ -190,7 +190,9 @@ export function ConjugationExerciseScreen({ words, grammarWords = [], setWords, 
     setWords(prev => {
       const updated = prev.map(w => {
         if (w.fr !== card.word.fr) return w;
-        const u = updateWordPoints(w, res, gc);
+        // The review hint for a lost mastery is internal: it must not be saved with the word,
+        // where the next exercise would read it as its own. This test leaves repetition alone.
+        const { _srOverride: _, ...u } = updateWordPoints(w, res, gc);
         logWordAnswer(w.fr, w.no, w.phonetic || "", w.points || 0, u.points || 0, res);
         return u;
       });

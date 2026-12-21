@@ -98,6 +98,7 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
   const inputRefs = useRef([]);
   const [checkCount, setCheckCount] = useState(0);
   const abortRef = useRef(null);
+  const creditedRef = useRef({ story: null, gaps: new Set() });
   const profile = loadUserProfile();
   const lang = getActiveLang();
 
@@ -171,9 +172,18 @@ export default function HistoriediktatScreen({ words, onBack, speak, isOnline, s
     setCheckCount(n => n + 1);
     setPhase("result");
     stopPlay();
-    const correct = res.filter(r => r === "correct").length;
-    logGameSession(story.answers.length);
-    for (let i = 0; i < correct; i++) { logDailyAnswer("vocab"); logSentenceAnswer(); }
+    // Each story counts once as a game and each gap once as an answer:
+    // «Prøv igjen» must not count the same words again.
+    if (creditedRef.current.story !== story) {
+      creditedRef.current = { story, gaps: new Set() };
+      logGameSession(story.answers.length);
+    }
+    res.forEach((r, i) => {
+      if (r !== "correct" || creditedRef.current.gaps.has(i)) return;
+      creditedRef.current.gaps.add(i);
+      logDailyAnswer("vocab");
+      logSentenceAnswer();
+    });
     if (onGameComplete) onGameComplete();
   };
 
