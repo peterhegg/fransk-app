@@ -11,7 +11,7 @@ export const LEVEL_LABELS = { 1: "Rolig", 2: "Normal", 3: "Rask, som på TV" };
 // Speech rate multiplier per level, on top of the user's own slow/normal/fast choice.
 export const LEVEL_RATE = { 1: 0.85, 2: 1.0, 3: 1.15 };
 export const ROUND_SIZE = 8;       // full round from Øv
-export const OKT_ROUND_SIZE = 4;   // short round inside Dagens økt (~1-2 min)
+export const OKT_ROUND_SIZE = 10;  // round inside Dagens økt (~5 min): listening is the main goal, so it gets the largest share
 
 export const rateFor = (level, userRate = 1) => Math.max(0.5, Math.min(1.6, userRate * (LEVEL_RATE[level] || 1)));
 

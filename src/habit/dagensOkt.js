@@ -5,14 +5,14 @@
 export const OKT_KEY = "fransk-dagens-okt";
 export const DUE_TARGET = 8;          // answers needed to finish the repetition step
 export const DUE_MAX = 10;            // cards queued for it
-export const LISTEN_TARGET = 4;       // Tour-kommentar answers needed to finish the listening step
+export const LISTEN_TARGET = 10;      // Tour-kommentar answers needed to finish the listening step (~5 min)
 
 // Order is fixed: repeat → new words → speak → listen (Tour de France commentary).
 export const STEP_DEFS = [
   { id: "due",      label: "Repetisjon",       hint: "Ord du skal repetere nå",       minutes: 4, mode: "okt-due" },
   { id: "glose",    label: "Dagens gloser",    hint: "Fem nye ord",                    minutes: 4, mode: "dagens-glose" },
   { id: "say",      label: "Si ordet",         hint: "Si et ord høyt og få uttalescore", minutes: 2, mode: "si-ordet" },
-  { id: "listen",   label: "Hør: Tour de France", hint: "Hør kort sykkelkommentar og svar", minutes: 2, mode: "okt-listen" },
+  { id: "listen",   label: "Hør: Tour de France", hint: "Hør kort sykkelkommentar og svar", minutes: 5, mode: "okt-listen" },
 ];
 
 // Which steps the session contains today. Steps with nothing to do are dropped

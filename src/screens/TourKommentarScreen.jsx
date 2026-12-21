@@ -18,7 +18,7 @@ const POINTS_PER_CORRECT = 0.25;
 
 const SLOW_RATE = 0.6;
 // "Tour-kommentar": hear a short French commentator line, answer a question in Norwegian.
-// `short` = the listening step of Dagens økt: a 4-item round at the suggested level, started at once.
+// `short` = the listening step of Dagens økt: a 10-item round at the suggested level, started at once.
 export default function TourKommentarScreen({ onBack, short = false, words = [], setWords, isOnline = true, screen, showWords, onNav }) {
   const [level, setLevel] = useState(() => suggestedLevel(loadTourLog().answers));
   const [phase, setPhase] = useState(short ? "play" : "pick");
