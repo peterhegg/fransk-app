@@ -92,7 +92,9 @@ export const isWebView = (ua = "") => /; wv\)/.test(ua);
 // which the installed app has told the Worker). "" without a package: a link that names
 // no app only loads the same page again in the same Chrome tab (seen in the Worker's
 // trail, Chrome 159, 2026-12-19).
-const isPackage = (v) => typeof v === "string" && /^[A-Za-z0-9_.]{3,150}$/.test(v);
+// Only the package of an installed web app (the same pattern as the Worker's): the
+// name comes from the Worker, and a link built from it must never name another app.
+const isPackage = (v) => typeof v === "string" && /^(?:org\.chromium|com\.sec\.android\.app\.sbrowser)\.webapk\.[A-Za-z0-9_.]{1,120}$/.test(v);
 export function appLink(id, pkg, { host, pathname } = window.location) {
   if (!isPackage(pkg)) return "";
   const target = host + pathname + "?widget=" + id;

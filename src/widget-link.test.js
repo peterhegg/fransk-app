@@ -115,6 +115,10 @@ describe("widget link", () => {
     // A package that is no package never reaches the link.
     expect(handOffLink(id("a"), { app: "x;S.evil=1", ua: chrome, loc }).kind).toBe("none");
     expect(appLink(id("a"), "x;S.evil=1", loc)).toBe("");
+    // Nor does another app's package: only an installed web app is opened by name.
+    expect(appLink(id("a"), "com.example.mail", loc)).toBe("");
+    expect(handOffLink(id("a"), { app: "com.example.mail", ua: chrome, loc })).toEqual({ kind: "none", href: "" });
+    expect(appLink(id("a"), "com.sec.android.app.sbrowser.webapk.abc123", loc)).toContain(";package=com.sec.android.app.sbrowser.webapk.abc123;");
   });
 
   it("keeps an app's referrer whole and only the origin of a web page's", () => {
