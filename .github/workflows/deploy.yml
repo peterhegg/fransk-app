@@ -5,21 +5,19 @@ on:
     branches: [main]
   workflow_dispatch:
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+# No permissions by default: each job asks for exactly what it needs.
+permissions: {}
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  # Installs dependencies and runs their scripts: read-only token, no deploy rights.
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry_deploy.outputs.page_url }}
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -64,6 +62,18 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./dist
+
+  # Only this job can publish to Pages (pages + OIDC token); it runs no project code.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry_deploy.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
         continue-on-error: true

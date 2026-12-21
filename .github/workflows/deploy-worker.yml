@@ -10,13 +10,14 @@ on:
   workflow_dispatch:
 
 # The job only reads the repository; the Cloudflare token does the deploy.
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   deploy:
     if: ${{ vars.WORKER_AUTO_DEPLOY == 'true' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
