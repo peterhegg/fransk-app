@@ -215,6 +215,19 @@ describe("TranslationExerciseScreen retry scoring", () => {
     expect(container.textContent).toContain(FEEDBACK_TEXT.correctOnRetry);
   });
 
+  it("counts an answer as vocabulary, and as grammar for the grammar bank", () => {
+    const today = () => JSON.parse(localStorage.getItem("fransk-activity-log") || "[]").at(-1);
+    vi.spyOn(Math, "random").mockReturnValue(0.9);
+    render(<TranslationExerciseScreen {...base} setWords={() => {}} />);
+    typeInto(container.querySelector("input"), "katt");
+    click("Sjekk svar");
+    expect(today()).toMatchObject({ answers: 1, vocab: 1, grammar: 0 });
+    render(<TranslationExerciseScreen key="grammar" {...base} title="Oversett grammatikken" answerKind="grammar" setWords={() => {}} />);
+    typeInto(container.querySelector("input"), "hund");
+    click("Sjekk svar");
+    expect(today()).toMatchObject({ answers: 2, vocab: 1, grammar: 1 });
+  });
+
   it("is off by default (protected Oversett grammatikken)", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.9);
     render(<TranslationExerciseScreen {...base} setWords={() => {}} />);

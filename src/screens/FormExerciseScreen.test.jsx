@@ -2,6 +2,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { ArticleExerciseScreen, ConjugationExerciseScreen } from "./FormExerciseScreen.jsx";
+import { WORDS_KEY } from "../constants.js";
 
 globalThis.React = React; // vitest.config has no React plugin; components rely on the automatic runtime
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -75,6 +76,17 @@ describe("ConjugationExerciseScreen", () => {
     type("il parle");
     expect(feedback()).toBe("wrong");
     expect(container.textContent).toContain("je parle");
+  });
+
+  it("does not save the internal review hint with a mastered word that is answered wrong", () => {
+    const mastered = [{ ...parler[0], points: 20, level: 5, nextReview: 1, masteredRound: 3, retestRound: 30 }];
+    let saved = mastered;
+    const setWords = (update) => { saved = update(saved); };
+    render(<ConjugationExerciseScreen words={mastered} setWords={setWords} onBack={() => {}} speak={() => {}} onNav={() => {}} />);
+    type("il parle");
+    expect(saved[0].points).toBe(18);
+    expect(saved[0]).not.toHaveProperty("_srOverride");
+    expect(JSON.parse(localStorage.getItem(WORDS_KEY))[0]).not.toHaveProperty("_srOverride");
   });
 
   it("returns the card when only the second try is right", () => {

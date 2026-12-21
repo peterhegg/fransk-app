@@ -53,6 +53,7 @@ export default function MultipleChoiceOnlyScreen({
   screen, showWords, onNav,
   onFinish, autoPlay, onToggleAutoPlay, requeueWrong = false,
   minWords = 1, tooFewMsg,
+  answerKind = "vocab", // which tile of the activity history an answer counts in
 }) {
   const [queue, setQueue] = useState(() => {
     if (words.length < minWords) return [];
@@ -98,7 +99,7 @@ export default function MultipleChoiceOnlyScreen({
     setChecked(true); setResult(res);
     setHistory(h => [...h, passed ? "correct" : "wrong"]);
     setFinalStats(s => ({ correct: s.correct + (passed ? 1 : 0), wrong: s.wrong + (passed ? 0 : 1) }));
-    logDailyAnswer("vocab");
+    logDailyAnswer(answerKind);
     const gc = incrementAnswerCount();
     if (card.id) {
       const word = words.find(w => w.id === card.id);

@@ -13,7 +13,8 @@ import {
   VOCAB_LIST, STATIC_VOCAB, GRAMMAR_TOPICS, VOCAB_GOALS, VOCAB_CAT_MAP,
 } from "./content.js";
 import { getActiveLang } from "./languages/index.js";
-import { applyStreakTouch, lostStreak, STREAK_ANSWERS } from "./habit/streak.js";
+import { applyStreakTouch, lostStreak, streakGoalMet, STREAK_ANSWERS } from "./habit/streak.js";
+import { sessionDoneToday } from "./habit/dagensOkt.js";
 import { recordAidAnswer } from "./memory-aid/index.js";
 
 // --- Goal helpers ---
@@ -430,6 +431,15 @@ export function touchStreak() {
   }
 
   return state.current;
+}
+
+// Registers today as a streak day once the goal is met: Dagens økt finished or the
+// answer goal reached. Returns the streak, or null while the goal is not met.
+export function touchStreakIfGoalMet() {
+  const today = todayStr();
+  const entry = loadActivityLog().find(e => e.date === today);
+  const met = streakGoalMet({ answers: entry?.answers || 0, sessionDone: sessionDoneToday(today), goal: loadUserProfile().dailyGoal });
+  return met ? touchStreak() : null;
 }
 
 // --- Global answer counter ---

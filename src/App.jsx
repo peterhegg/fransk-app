@@ -7,7 +7,7 @@ import {
 import {
   loadWords, saveWords, loadGrammarWords, saveGrammarWords,
   loadGrammarProgress, saveGrammarProgress,
-  loadStreak, touchStreak, scheduleNext, shuffle, getDue,
+  loadStreak, touchStreakIfGoalMet, scheduleNext, shuffle, getDue,
   getQuizOptions, checkQuizAnswer, todayStr,
   getTodaysGloseWords, getCurrentGrammarTopic,
   incrementAnswerCount, updateWordPoints,
@@ -99,7 +99,7 @@ function speak(text, rate = 0.85) {
 import useDagensOkt from "./hooks/useDagensOkt.js";
 import { sessionDoneToday } from "./habit/dagensOkt.js";
 import { goalDate } from "./habit/readiness.js";
-import { streakGoalMet, historyDigits } from "./habit/streak.js";
+import { historyDigits } from "./habit/streak.js";
 import { widgetIdFromHash, loadWidgetLinks, addWidgetLink, removeWidgetLink, takePendingWidget, isEmptyCopy, showWidgetNotice, askWidget, noteWidget, handOffLink, canHandOff, tryHandOff, takeLaunchInfo } from "./widget-link.js";
 import { nextWordId } from "./wordbank/ids.js";
 import { DUE_MAX } from "./habit/dagensOkt.js";
@@ -226,7 +226,7 @@ export default function App() {
   useEffect(() => {
     syncWidgetData();
     // Also when the app is left: that is when the home screen widget is looked at next.
-    const onVisibility = () => syncWidgetData();
+    const onVisibility = () => { touchStreakIfNew(); syncWidgetData(); };
     document.addEventListener("visibilitychange", onVisibility);
     return () => document.removeEventListener("visibilitychange", onVisibility);
   }, []);
@@ -922,18 +922,18 @@ export default function App() {
 
   // --- Points toast ---
   const maybeTouchStreak = () => {
-    const entry = loadActivityLog().find(e => e.date === todayStr());
-    const profile = loadUserProfile();
     // Streak counts when Dagens økt is finished or the (reachable) answer goal is met.
-    if (streakGoalMet({ answers: entry?.answers || 0, sessionDone: sessionDoneToday(todayStr()), goal: profile.dailyGoal })) {
-      const newStreak = touchStreak();
-      setStreak(newStreak);
-      syncWidgetData(newStreak);
-    }
+    const newStreak = touchStreakIfGoalMet();
+    if (newStreak == null) return;
+    setStreak(newStreak);
+    syncWidgetData(newStreak);
   };
+  // The goal can be reached on any screen, and the app can be closed without a visit
+  // to Hjem: a day that met the goal must not be lost. Does nothing once today counts.
+  const touchStreakIfNew = () => { if (loadStreak().lastDate !== todayStr()) maybeTouchStreak(); };
 
   useEffect(() => {
-    if (screen === "home") maybeTouchStreak();
+    if (screen === "home") maybeTouchStreak(); else touchStreakIfNew();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [screen]);
 
@@ -1078,14 +1078,14 @@ export default function App() {
   if (screen === "oversett-grammatikken") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <TranslationExerciseScreen title="Oversett grammatikken" icon={<TranslateIcon />} emptyMsg="Ingen grammatikk lært ennå. Gjør Daglig grammatikk for å låse opp." words={gramWords} setWords={setGrammarWords} onBack={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} {...navProps} />
+      <TranslationExerciseScreen title="Oversett grammatikken" answerKind="grammar" icon={<TranslateIcon />} emptyMsg="Ingen grammatikk lært ennå. Gjør Daglig grammatikk for å låse opp." words={gramWords} setWords={setGrammarWords} onBack={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} {...navProps} />
     </>
   );
 
   if (screen === "grammatikk-flervalg") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <MultipleChoiceOnlyScreen title="Grammatikkflervalg" minWords={3} tooFewMsg={`Du trenger minst 3 grammatikkord. Nå har du ${gramWords.length}. Gjør Daglig grammatikk for å få flere.`} requeueWrong={requeuesWrong("grammatikk-flervalg")} icon={<MultiChoiceIcon />} emptyMsg="Ingen grammatikk lært ennå. Gjør Daglig grammatikk for å låse opp." words={gramWords} setWords={setGrammarWords} onBack={backToHub} onFinish={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} {...navProps} />
+      <MultipleChoiceOnlyScreen title="Grammatikkflervalg" answerKind="grammar" minWords={3} tooFewMsg={`Du trenger minst 3 grammatikkord. Nå har du ${gramWords.length}. Gjør Daglig grammatikk for å få flere.`} requeueWrong={requeuesWrong("grammatikk-flervalg")} icon={<MultiChoiceIcon />} emptyMsg="Ingen grammatikk lært ennå. Gjør Daglig grammatikk for å låse opp." words={gramWords} setWords={setGrammarWords} onBack={backToHub} onFinish={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} {...navProps} />
     </>
   );
 

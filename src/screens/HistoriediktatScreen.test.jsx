@@ -75,6 +75,39 @@ describe.each([["Enkel"], ["Avansert"]])("story dictation, %s", mode => {
   });
 });
 
+describe("story dictation, counting", () => {
+  const today = () => JSON.parse(localStorage.getItem("fransk-activity-log") || "[]").at(-1);
+  const fill = async (a, b) => {
+    const [first, second] = container.querySelectorAll("input");
+    await type(first, a);
+    await type(second, b);
+    await click("Sjekk svar");
+  };
+
+  it("counts a story and each of its words once, also after «Prøv igjen»", async () => {
+    await click("Enkel");
+    await click("Klar til å fylle inn");
+    await fill("chat", "dor");
+    expect(today()).toMatchObject({ games: 2, answers: 1, vocab: 1, sentences: 1 });
+    await click("Prøv igjen");
+    await fill("chat", "dor");
+    expect(today()).toMatchObject({ games: 2, answers: 1, vocab: 1, sentences: 1 });
+    await click("Prøv igjen");
+    await fill("chat", "dort"); // the word that was wrong before counts when it is right
+    expect(today()).toMatchObject({ games: 2, answers: 2, vocab: 2, sentences: 2 });
+  });
+
+  it("counts a new story again", async () => {
+    await click("Enkel");
+    await click("Klar til å fylle inn");
+    await fill("chat", "dort");
+    await click("Ny historie");
+    await click("Klar til å fylle inn");
+    await fill("chat", "dort");
+    expect(today()).toMatchObject({ games: 4, answers: 4 });
+  });
+});
+
 describe("story dictation, leaving early", () => {
   it("goes straight back when nothing is typed", async () => {
     await click("Enkel");

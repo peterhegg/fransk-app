@@ -21,6 +21,7 @@ export default function TranslationExerciseScreen({
   onBack, speak,
   screen, showWords, onNav,
   onFinish, autoPlay, onToggleAutoPlay, retryOnce = false,
+  answerKind = "vocab", // which tile of the activity history an answer counts in
 }) {
   const [queue, setQueue] = useState(() => {
     if (!words.length) return [];
@@ -56,7 +57,7 @@ export default function TranslationExerciseScreen({
   // Points, repetition and daily count for one graded attempt.
   const scoreAnswer = (res) => {
     const passed = res !== "wrong";
-    logDailyAnswer("vocab");
+    logDailyAnswer(answerKind);
     const gc = incrementAnswerCount();
     if (card.id) {
       const word = words.find(w => w.id === card.id);
