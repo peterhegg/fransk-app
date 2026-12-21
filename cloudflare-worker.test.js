@@ -189,6 +189,72 @@ describe("KV quota protection", () => {
     expect(JSON.parse(kv._m.get(`widget:${widget}`))).toEqual({ owner: app });
   });
 
+  it("leaves a paired widget with its app when someone else opens a pairing window", async () => {
+    const kv = makeKV(), env = makeEnv(kv);
+    const app = "a".repeat(24), stranger = "c".repeat(24), widget = "e".repeat(24), fresh = "f".repeat(24);
+    const read = async (id) => (await worker.fetch(new Request(`https://w.example/widget/${id}`), env, ctx)).json();
+    const pair = async (body) => (await worker.fetch(post("/widget/pair", body), env, ctx)).json();
+    await worker.fetch(post("/widget/sync", { uuid: app, streak: 31 }), env, ctx);
+    await worker.fetch(post("/widget/sync", { uuid: stranger, streak: 9999 }), env, ctx);
+    await pair({ uuid: app });
+    expect((await read(widget)).streak).toBe(31);
+
+    // Anyone with the public token can open a window: the widget's next request must not move it.
+    await pair({ uuid: stranger });
+    expect((await read(widget)).streak).toBe(31);
+    expect(JSON.parse(kv._m.get(`widget:${widget}`))).toEqual({ owner: app });
+    expect(await pair({ uuid: stranger, check: true })).toEqual({ open: true, paired: false });
+    // The window is still there for a widget that nobody holds.
+    expect((await read(fresh)).streak).toBe(9999);
+
+    // The app's own window on its own widget: nothing to move, and the app hears that it is linked.
+    await pair({ uuid: app });
+    expect((await read(widget)).streak).toBe(31);
+    expect(await pair({ uuid: app, check: true })).toEqual({ open: false, paired: true });
+
+    // An app that has not synced for 14 days has no record left: its widget is free again.
+    kv._m.delete(`widget:${app}`);
+    await pair({ uuid: stranger });
+    expect((await read(widget)).streak).toBe(9999);
+  });
+
+  it("lets every widget go when the app forgets them, a stranger's too", async () => {
+    const kv = makeKV(), env = makeEnv(kv);
+    const app = "a".repeat(24), next = "b".repeat(24), other = "c".repeat(24);
+    const widget = "e".repeat(24), taken = "f".repeat(24), old = "1".repeat(24), theirs = "2".repeat(24);
+    const read = async (id) => (await worker.fetch(new Request(`https://w.example/widget/${id}`), env, ctx)).json();
+    const pair = (body) => worker.fetch(post("/widget/pair", body), env, ctx);
+    // The app's own widget, a stranger's that took a pairing window, one from an older
+    // link (the data itself under the widget's id), and one that another app holds.
+    await worker.fetch(post("/widget/sync", { uuid: app, streak: 31, widgets: [old], launch: { ref: "", mode: "standalone" } }), env, ctx);
+    await worker.fetch(post("/widget/sync", { uuid: other, streak: 2, link: theirs }), env, ctx);
+    await pair({ uuid: app }); await read(widget);
+    await pair({ uuid: app }); await read(taken);
+    expect((await read(taken)).streak).toBe(31);
+    expect((await read(old)).streak).toBe(31);
+
+    expect((await pair({ uuid: app, forget: "yes" })).status).toBe(400);
+    expect((await read(widget)).streak).toBe(31);
+    const res = await pair({ uuid: app, forget: true, widgets: [old, theirs, "nope"] });
+    expect(await res.json()).toEqual({ ok: true });
+    for (const id of [widget, taken, old, app]) expect(await read(id)).toEqual({ waiting: true });
+    expect(kv._m.has(`widget-launch:${app}`)).toBe(false);
+    expect((await read(theirs)).streak).toBe(2); // another app's widget is not this app's to drop
+
+    // The app goes on under a new id, and its widget can be paired to that.
+    await worker.fetch(post("/widget/sync", { uuid: next, streak: 32 }), env, ctx);
+    await pair({ uuid: next });
+    expect((await read(widget)).streak).toBe(32);
+    expect(await read(taken)).toEqual({ waiting: true });
+  });
+
+  it("does not report a forget as done when the storage fails", async () => {
+    const kv = makeKV();
+    kv.delete = async () => { throw new Error("quota"); };
+    const res = await worker.fetch(post("/widget/pair", { uuid: "a".repeat(24), forget: true }), makeEnv(kv), ctx);
+    expect(res.status).toBe(503);
+  });
+
   it("gives a widget to the app that confirms its link, and rejects a bad pairing call", async () => {
     const kv = makeKV(), env = makeEnv(kv);
     const app = "a".repeat(24), copy = "c".repeat(24), widget = "e".repeat(24);

@@ -1159,11 +1159,24 @@ async function handleWidgetSync(body, env, corsHeaders, userAgent = "") {
 }
 
 // The app opens a pairing window ({ uuid }), asks how it went ({ uuid, check: true }),
-// or asks whose a widget is ({ uuid, ask }).
+// asks whose a widget is ({ uuid, ask }), or lets every widget go ({ uuid, forget: true }).
 async function handleWidgetPair(body, env, corsHeaders) {
-  const { uuid, check, ask, note } = body || {};
+  const { uuid, check, ask, note, forget, widgets } = body || {};
   if (!isWidgetId(uuid)) return jsonResponse({ error: "Bad request" }, 400, corsHeaders);
   try {
+    // { forget: true }: the app is about to take a new id. Its record goes, so every
+    // widget that points to it (a stranger's too) reads nothing from now on and can be
+    // paired again. So do the records of the widgets it lists, unless another app holds them.
+    if (forget !== undefined) {
+      if (forget !== true) return jsonResponse({ error: "Bad request" }, 400, corsHeaders);
+      const listed = Array.isArray(widgets) ? [...new Set(widgets)].filter((id) => isWidgetId(id) && id !== uuid && id !== WIDGET_SAMPLE_ID).slice(0, 2) : [];
+      const held = await Promise.all(listed.map((id) => env.RATE_LIMIT_KV.get(`widget:${id}`)));
+      const own = listed.filter((id, i) => { const o = widgetOwner(held[i]); return held[i] && (!o || o === uuid); });
+      await Promise.all([uuid, ...own].map((id) => env.RATE_LIMIT_KV.delete(`widget:${id}`)));
+      await env.RATE_LIMIT_KV.delete(`widget-launch:${uuid}`);
+      await addTrail(env, { who: uuid.slice(0, 6), ev: "forget" });
+      return jsonResponse({ ok: true }, 200, corsHeaders);
+    }
     // { note: "auto-app" }: what a copy did with the widget's link, for the trail.
     if (note !== undefined) {
       if (typeof note !== "string" || !/^[a-z-]{1,24}$/.test(note)) return jsonResponse({ error: "Bad request" }, 400, corsHeaders);
@@ -1221,14 +1234,21 @@ export async function handleWidgetData(uuid, env) {
   try {
     const [pairRaw, raw] = await Promise.all([env.RATE_LIMIT_KV.get(WIDGET_PAIR_KEY), env.RATE_LIMIT_KV.get(`widget:${uuid}`)]);
     let owner = widgetOwner(raw);
+    let data = owner ? await env.RATE_LIMIT_KV.get(`widget:${owner}`) : raw;
     // An open pairing window: this widget now belongs to the app that opened it.
+    // Not a widget that another app holds and still syncs to: anyone with the public
+    // token can open a window, and would take the widget at its next request. Such a
+    // widget is free again when its app lets it go ("forget") or has not synced for
+    // 14 days (its record is gone).
     const pair = openWidgetPair(pairRaw);
-    if (pair && pair.uuid !== uuid) {
-      if (owner !== pair.uuid) await env.RATE_LIMIT_KV.put(`widget:${uuid}`, JSON.stringify({ owner: pair.uuid }));
+    if (pair && pair.uuid !== uuid && !(owner && owner !== pair.uuid && data)) {
+      if (owner !== pair.uuid) {
+        await env.RATE_LIMIT_KV.put(`widget:${uuid}`, JSON.stringify({ owner: pair.uuid }));
+        data = await env.RATE_LIMIT_KV.get(`widget:${pair.uuid}`);
+      }
       await env.RATE_LIMIT_KV.put(WIDGET_PAIR_KEY, JSON.stringify({ ...pair, done: uuid }), { expirationTtl: 600 });
       owner = pair.uuid;
     }
-    const data = owner ? await env.RATE_LIMIT_KV.get(`widget:${owner}`) : raw;
     w = data ? JSON.parse(data) : null;
   } catch {
     return reply({ error: "Storage unavailable" }, 503);
