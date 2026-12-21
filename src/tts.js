@@ -1,11 +1,13 @@
 // Single text-to-speech engine for the whole app (browser speechSynthesis).
 // Every screen goes through here so voice choice, Android quirks and long-text
-// handling live in one place.
+// handling live in one place. Listening exercises may ask for a neural voice clip
+// (`neural`); when there is none, the device voice speaks as before.
 import { speechLocale, voicePrefix } from "./content.js";
+import { hasNeural, getClip, prefetchClips, voiceFor } from "./tts-clips.js";
 
 let voices = [];
 let voicesBound = false;
-let current = null; // { done, text, chunks, i, utt, fallback, keepAlive }
+let current = null; // { done, text, chunks, i, utt, fallback, keepAlive, audio, url }
 const listeners = new Set();
 
 function loadVoices() {
@@ -68,6 +70,8 @@ function clearCall(call) {
   call.done = true;
   clearTimeout(call.fallback);
   clearInterval(call.keepAlive);
+  if (call.audio) { call.audio.onended = call.audio.onerror = null; call.audio.pause(); call.audio = null; }
+  if (call.url) { URL.revokeObjectURL(call.url); call.url = null; }
   if (current === call) current = null;
 }
 
@@ -109,16 +113,11 @@ function playNext(call, rate, onEnd) {
   synth.speak(utt);
 }
 
-export function speak(text, { rate = 0.85, onEnd } = {}) {
+// Device voice for a call that is already `current`.
+function startDevice(call, rate, onEnd) {
   const synth = window.speechSynthesis;
-  const clean = cleanText(text);
-  if (!synth || !clean) { onEnd?.(); return; }
+  if (!synth) { clearCall(call); notify(false); onEnd?.(); return; }
   bindVoices();
-
-  if (current) clearCall(current);
-  const call = { done: false, text: clean, chunks: chunkText(clean), i: 0, utt: null, fallback: null, keepAlive: null };
-  current = call;
-  notify(true);
   synth.cancel();
 
   // Chrome Android pauses TTS after ~1 s — poll to resume immediately.
@@ -126,6 +125,52 @@ export function speak(text, { rate = 0.85, onEnd } = {}) {
 
   // Chrome Android needs a brief pause after cancel before speak works.
   setTimeout(() => playNext(call, rate, onEnd), 50);
+}
+
+// Neural clip for a call that is already `current`; any problem hands over to the device voice.
+function startNeural(call, rate, onEnd, voice) {
+  const device = () => { if (!call.done) startDevice(call, rate, onEnd); };
+  window.speechSynthesis?.cancel();
+  getClip(call.text, voice || voiceFor(call.text)).then((blob) => {
+    if (call.done) return;
+    if (!blob) return device();
+    call.url = URL.createObjectURL(blob);
+    const audio = new Audio(call.url);
+    call.audio = audio;
+    audio.preservesPitch = true;
+    audio.playbackRate = rate;
+    audio.onended = () => { if (call.done) return; clearCall(call); notify(false); onEnd?.(); };
+    const failed = () => {
+      if (call.done || call.audio !== audio) return;
+      audio.onended = audio.onerror = null;
+      audio.pause();
+      call.audio = null;
+      device();
+    };
+    audio.onerror = failed;
+    Promise.resolve(audio.play()).catch(failed);
+  }, device);
+}
+
+// `neural`: true, or a voice name from tts-clips.js. Rate 1.0 is natural pace for both kinds of voice.
+export function speak(text, { rate = 0.85, onEnd, neural = false } = {}) {
+  const clean = cleanText(text);
+  const useNeural = !!neural && hasNeural();
+  if ((!window.speechSynthesis && !useNeural) || !clean) { onEnd?.(); return; }
+
+  if (current) clearCall(current);
+  const call = { done: false, text: clean, chunks: chunkText(clean), i: 0, utt: null, fallback: null, keepAlive: null, audio: null, url: null };
+  current = call;
+  notify(true);
+
+  if (useNeural) startNeural(call, rate, onEnd, typeof neural === "string" ? neural : null);
+  else startDevice(call, rate, onEnd);
+}
+
+// Fetch neural clips ahead of time for lines about to be played ({ text, voice? } or plain strings).
+export function prefetchSpeech(items) {
+  if (!hasNeural()) return;
+  prefetchClips((items || []).map((it) => (typeof it === "string" ? { text: cleanText(it) } : { ...it, text: cleanText(it?.text) }))).catch(() => {});
 }
 
 export function stop() {

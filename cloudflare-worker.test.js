@@ -1056,3 +1056,115 @@ describe("/voice correction language", () => {
     expect(sent.system).toContain("kort forklaring på norsk");
   });
 });
+
+// ── Neural speech (/tts) ───────────────────────────────────────────────────
+
+describe("/tts", () => {
+  const isTts = (url) => String(url).includes("tts.speech.microsoft.com");
+  const mp3 = () => new Response(new Uint8Array([1, 2, 3, 4]), { status: 200, headers: { "Content-Type": "audio/mpeg" } });
+  let azure;
+  beforeEach(() => {
+    azure = vi.fn(async () => mp3());
+    vi.stubGlobal("fetch", vi.fn((url, init) => (isTts(url) ? azure(url, init) : upstream(url, init))));
+  });
+
+  it("asks Azure for the clip in the chosen voice and returns the audio", async () => {
+    const res = await worker.fetch(post("/tts", { text: "L'écart est d'une minute & <vingt>.", voice: "fr-FR-DeniseNeural" }), azureEnv(), ctx);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Content-Type")).toBe("audio/mpeg");
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
+    expect(new Uint8Array(await res.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3, 4]));
+    const [url, init] = azure.mock.calls[0];
+    expect(url).toBe("https://westeurope.tts.speech.microsoft.com/cognitiveservices/v1");
+    expect(init.headers["Ocp-Apim-Subscription-Key"]).toBe("azkey");
+    expect(init.headers["X-Microsoft-OutputFormat"]).toContain("mp3");
+    expect(init.body).toContain("<voice name='fr-FR-DeniseNeural'>");
+    expect(init.body).toContain("L&apos;écart est d&apos;une minute &amp; &lt;vingt&gt;.");
+    expect(upstream).not.toHaveBeenCalled(); // never an Anthropic call
+  });
+
+  it("uses the first listed voice for an unknown or missing one", async () => {
+    await worker.fetch(post("/tts", { text: "Bonjour", voice: "en-US-EvilNeural'><break/>" }), azureEnv(), ctx);
+    await worker.fetch(post("/tts", { text: "Bonjour" }), azureEnv(), ctx);
+    for (const [, init] of azure.mock.calls) expect(init.body).toContain("<voice name='fr-FR-HenriNeural'>");
+  });
+
+  it("rejects bad input without calling Azure", async () => {
+    for (const body of [{}, { text: "" }, { text: "   " }, { text: 5 }, { text: "a".repeat(401) }, { text: "Hallo", language: "de-CH" }, { text: "Bonjour", language: 3 }]) {
+      const res = await worker.fetch(post("/tts", body), azureEnv(), ctx);
+      expect(res.status).toBe(400);
+      expect((await res.json()).code).toBe("bad_request");
+    }
+    expect(azure).not.toHaveBeenCalled();
+  });
+
+  it("requires origin and token like the other routes", async () => {
+    const bad = await worker.fetch(post("/tts", { text: "Bonjour" }, { "X-App-Token": "nope" }), azureEnv(), ctx);
+    expect(bad.status).toBe(403);
+    const noOrigin = await worker.fetch(new Request("https://w.example/tts", { method: "POST", body: "{}" }), azureEnv(), ctx);
+    expect(noOrigin.status).toBe(403);
+    expect(azure).not.toHaveBeenCalled();
+  });
+
+  it("answers 503 tts_unconfigured without a key, with a bad region, or when Azure refuses the key", async () => {
+    const noKey = await worker.fetch(post("/tts", { text: "Bonjour" }), makeEnv(), ctx);
+    expect(noKey.status).toBe(503);
+    const badRegion = await worker.fetch(post("/tts", { text: "Bonjour" }), { ...azureEnv(), AZURE_SPEECH_REGION: "evil.example/x" }, ctx);
+    expect(badRegion.status).toBe(503);
+    expect(azure).not.toHaveBeenCalled();
+    azure.mockResolvedValueOnce(new Response("no", { status: 401 }));
+    const refused = await worker.fetch(post("/tts", { text: "Bonjour" }), azureEnv(), ctx);
+    expect(refused.status).toBe(503);
+    expect((await refused.json()).code).toBe("tts_unconfigured");
+  });
+
+  it("answers 502 tts_error when Azure fails, and counts the call but no characters", async () => {
+    const kv = makeKV();
+    azure.mockResolvedValueOnce(new Response("boom", { status: 500 }));
+    const res = await worker.fetch(post("/tts", { text: "Bonjour" }), azureEnv(kv), ctx);
+    expect(res.status).toBe(502);
+    expect((await res.json()).code).toBe("tts_error");
+    const day = [...kv._m.entries()].find(([k]) => /^tts:\d{4}-\d{2}-\d{2}$/.test(k));
+    expect(day[1]).toBe("1,0");
+    azure.mockRejectedValueOnce(new Error("network"));
+    const down = await worker.fetch(post("/tts", { text: "Bonjour" }), azureEnv(kv), ctx);
+    expect(down.status).toBe(502);
+  });
+
+  it("counts characters per day and month and stops at the daily cap", async () => {
+    const kv = makeKV(), env = azureEnv(kv);
+    const text = "a".repeat(400);
+    let last;
+    for (let i = 0; i < 50; i++) last = await worker.fetch(post("/tts", { text }, { "CF-Connecting-IP": `7.7.${i}.1` }), env, ctx);
+    expect(last.status).toBe(200);
+    const keys = [...kv._m.keys()];
+    expect(kv._m.get(keys.find(k => /^tts:\d{4}-\d{2}-\d{2}$/.test(k)))).toBe("50,20000");
+    expect(kv._m.get(keys.find(k => /^tts-month:\d{4}-\d{2}$/.test(k)))).toBe("50,20000");
+    const over = await worker.fetch(post("/tts", { text: "Bonjour" }, { "CF-Connecting-IP": "7.8.1.1" }), env, ctx);
+    expect(over.status).toBe(429);
+    expect((await over.json()).code).toBe("tts_daily_limit");
+    expect(azure).toHaveBeenCalledTimes(50);
+  });
+
+  it("stops at the monthly cap", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    await worker.fetch(post("/tts", { text: "Bonjour" }), env, ctx); // creates today's keys
+    const monthKey = [...kv._m.keys()].find(k => k.startsWith("tts-month:"));
+    kv._m.set(monthKey, "900,449998");
+    const res = await worker.fetch(post("/tts", { text: "Bonjour" }), env, ctx);
+    expect(res.status).toBe(429);
+    expect((await res.json()).code).toBe("tts_monthly_limit");
+  });
+
+  it("limits requests per minute from one address", async () => {
+    const env = azureEnv();
+    const from = { "CF-Connecting-IP": "6.6.6.6" };
+    let last;
+    for (let i = 0; i < 18; i++) last = await worker.fetch(post("/tts", { text: "Bonjour" }, from), env, ctx);
+    expect(last.status).toBe(200);
+    last = await worker.fetch(post("/tts", { text: "Bonjour" }, from), env, ctx);
+    expect(last.status).toBe(429);
+    expect((await last.json()).code).toBe("rate_limited");
+  });
+});

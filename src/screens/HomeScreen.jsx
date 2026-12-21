@@ -1303,7 +1303,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
           <>
             <DagensOktCard session={okt.session} dueCount={dueCount} dagensDone={!!dagensDone} hasWords={words.length > 0} streak={streak}
               onStart={okt.start} onResume={okt.resume} onSkip={okt.skip} />
-            <TourCountdown words={words} />
+            <TourCountdown words={words} onStart={onStart} />
           </>
         )}
 

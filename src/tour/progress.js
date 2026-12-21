@@ -11,7 +11,7 @@ export const LEVEL_LABELS = { 1: "Rolig", 2: "Normal", 3: "Rask, som på TV" };
 // Speech rate multiplier per level, on top of the user's own slow/normal/fast choice.
 export const LEVEL_RATE = { 1: 0.85, 2: 1.0, 3: 1.15 };
 export const ROUND_SIZE = 8;       // full round from Øv
-export const OKT_ROUND_SIZE = 4;   // short round inside Dagens økt (~1-2 min)
+export const OKT_ROUND_SIZE = 10;  // round inside Dagens økt (~5 min): listening is the main goal, so it gets the largest share
 
 export const rateFor = (level, userRate = 1) => Math.max(0.5, Math.min(1.6, userRate * (LEVEL_RATE[level] || 1)));
 
@@ -24,9 +24,12 @@ export function loadTourLog() {
 }
 
 // ok: answered correctly. peek: the French text was revealed before answering.
-export function logTourAnswer({ id, level, ok, peek = false }, now = Date.now()) {
+// n: number of answer options shown (the readiness number takes away what guessing gives).
+export function logTourAnswer({ id, level, ok, peek = false, n }, now = Date.now()) {
   const log = loadTourLog();
-  const answers = [...log.answers, { id, level, ok: !!ok, peek: !!peek, t: now }].slice(-LOG_MAX);
+  const entry = { id, level, ok: !!ok, peek: !!peek, t: now };
+  if (Number.isInteger(n) && n >= 2) entry.n = n;
+  const answers = [...log.answers, entry].slice(-LOG_MAX);
   try { localStorage.setItem(TOUR_LOG_KEY, JSON.stringify({ answers })); } catch { /* quota or private mode */ }
   return answers;
 }

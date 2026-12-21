@@ -5,11 +5,13 @@ import { OptionButton, AudioButton } from "../components/GameUI.jsx";
 import { ExerciseFrame, FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT } from "../components/frame/index.js";
 import { useListeningSpeed } from "../hooks/useListeningSpeed.js";
 import { useSpeechSynthesis } from "../hooks/useSpeechSynthesis.jsx";
+import { prefetchSpeech } from "../tts.js";
 import { logGameSession, updateWordPoints, incrementAnswerCount, logWordAnswer } from "../utils.jsx";
 import { revealOnMount } from "../reveal.js";
 import { getActiveLang } from "../languages/index.js";
 import { LEVELS, LEVEL_LABELS, ROUND_SIZE, OKT_ROUND_SIZE, rateFor, loadTourLog, logTourAnswer, suggestedLevel, buildRound } from "../tour/progress.js";
 import { loadGenerated, generateCommentary, needsGeneration } from "../tour/generate.js";
+import { markHeard } from "../tour/heard.js";
 
 // Hand-written lines plus cached AI lines built from the word bank.
 const pool = () => [...getActiveLang().tourCommentary.lines, ...loadGenerated()];
@@ -18,7 +20,7 @@ const POINTS_PER_CORRECT = 0.25;
 
 const SLOW_RATE = 0.6;
 // "Tour-kommentar": hear a short French commentator line, answer a question in Norwegian.
-// `short` = the listening step of Dagens økt: a 4-item round at the suggested level, started at once.
+// `short` = the listening step of Dagens økt: a 10-item round at the suggested level, started at once.
 export default function TourKommentarScreen({ onBack, short = false, words = [], setWords, isOnline = true, screen, showWords, onNav }) {
   const [level, setLevel] = useState(() => suggestedLevel(loadTourLog().answers));
   const [phase, setPhase] = useState(short ? "play" : "pick");
@@ -55,8 +57,14 @@ export default function TourKommentarScreen({ onBack, short = false, words = [],
   const play = useCallback((rate) => {
     if (!current) return;
     stop();
-    speak(current.fr, { rate });
+    // Neural voice clip when there is one (Worker + device cache); the device voice otherwise.
+    speak(current.fr, { rate, neural: true });
   }, [current, speak, stop]);
+
+  // Fetch the clips for this line and the next two ahead of time, so they start at once.
+  useEffect(() => {
+    if (phase === "play") prefetchSpeech(rounds.slice(idx, idx + 3).map(r => r.fr));
+  }, [phase, idx, rounds]);
 
   // Auto-play once per new item.
   useEffect(() => {
@@ -79,7 +87,7 @@ export default function TourKommentarScreen({ onBack, short = false, words = [],
     const ok = opt === current.correct;
     setSelected(opt);
     if (ok) setScore(s => s + 1);
-    logTourAnswer({ id: current.id, level, ok, peek: peeked });
+    logTourAnswer({ id: current.id, level, ok, peek: peeked, n: current.options.length });
     if (ok && !peeked) creditWords(current.bankWords);
   };
 
@@ -87,6 +95,7 @@ export default function TourKommentarScreen({ onBack, short = false, words = [],
   // logged like other exercises. Wrong answers do not cost points: missing the question says
   // little about one particular word.
   const creditWords = (ids) => {
+    markHeard(ids); // feeds «ord på øret» in the readiness number
     if (!setWords || !ids?.length) return;
     const gc = incrementAnswerCount();
     const credit = (w) => { const { _srOverride: _, ...u } = updateWordPoints(w, "correct", gc, POINTS_PER_CORRECT); return u; };

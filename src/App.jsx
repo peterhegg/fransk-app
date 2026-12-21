@@ -49,6 +49,7 @@ const MemoryMatchScreen = lazy(() => import("./screens/MemoryMatchScreen.jsx"));
 const TidspressScreen = lazy(() => import("./screens/TidspressScreen.jsx"));
 const LyttedetektivScreen = lazy(() => import("./screens/LyttedetektivScreen.jsx"));
 const TourKommentarScreen = lazy(() => import("./screens/TourKommentarScreen.jsx"));
+const TourProveScreen = lazy(() => import("./screens/TourProveScreen.jsx"));
 const ByggSetningenScreen = lazy(() => import("./screens/ByggSetningenScreen.jsx"));
 const KommentatorScreen = lazy(() => import("./screens/KommentatorScreen.jsx"));
 const LydbiterScreen = lazy(() => import("./screens/LydbiterScreen.jsx"));
@@ -602,6 +603,7 @@ export default function App() {
     else if (id === "okt-question") { setOktIntervju(true); setScreen("intervju"); }
     else if (id === "okt-listen") { setOktTour(true); setScreen("tour-kommentar"); }
     else if (id === "tour-kommentar") { setOktTour(false); setScreen("tour-kommentar"); }
+    else if (id === "tour-prove") setScreen("tour-prove");
     else if (id === "dagens-glose") startDagensGlose();
     else if (id === "glose") startGlose();
     else if (id === "glose-tier-0") startGloseTier([0]);
@@ -1182,6 +1184,10 @@ export default function App() {
 
   if (screen === "tour-kommentar") return (
     <TourKommentarScreen key={oktTour ? "okt" : "hub"} short={oktTour} words={gloseWords} setWords={setWords} isOnline={isOnline} onBack={backToHub} {...navProps} />
+  );
+
+  if (screen === "tour-prove") return (
+    <TourProveScreen words={gloseWords} setWords={setWords} isOnline={isOnline} onBack={backToHub} {...navProps} />
   );
 
   if (screen === "bygg-setningen") return (
