@@ -5,6 +5,7 @@ import { OptionButton, AudioButton } from "../components/GameUI.jsx";
 import { ExerciseFrame, FeedbackBox, AnswerLine, ResultScreen, SpeakableWord, FEEDBACK_TEXT, BUTTON_TEXT, RESULT_TEXT } from "../components/frame/index.js";
 import { useListeningSpeed } from "../hooks/useListeningSpeed.js";
 import { useSpeechSynthesis } from "../hooks/useSpeechSynthesis.jsx";
+import { prefetchSpeech } from "../tts.js";
 import { logGameSession, updateWordPoints, incrementAnswerCount, logWordAnswer } from "../utils.jsx";
 import { revealOnMount } from "../reveal.js";
 import { getActiveLang } from "../languages/index.js";
@@ -55,8 +56,14 @@ export default function TourKommentarScreen({ onBack, short = false, words = [],
   const play = useCallback((rate) => {
     if (!current) return;
     stop();
-    speak(current.fr, { rate });
+    // Neural voice clip when there is one (Worker + device cache); the device voice otherwise.
+    speak(current.fr, { rate, neural: true });
   }, [current, speak, stop]);
+
+  // Fetch the clips for this line and the next two ahead of time, so they start at once.
+  useEffect(() => {
+    if (phase === "play") prefetchSpeech(rounds.slice(idx, idx + 3).map(r => r.fr));
+  }, [phase, idx, rounds]);
 
   // Auto-play once per new item.
   useEffect(() => {

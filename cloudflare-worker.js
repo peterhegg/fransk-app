@@ -365,6 +365,101 @@ async function handlePronounceUsage(env, corsHeaders) {
   }, 200, corsHeaders);
 }
 
+// ── Neural speech for listening exercises (Azure text-to-speech) ─────────────
+// Same Azure Speech resource and key as /pronounce, another endpoint. The app
+// keeps every clip on the device, so one text in one voice is normally fetched
+// once. Not verified against real Azure yet (built against mocked responses).
+const TTS_MAX_CHARS = 400;
+const TTS_RATE_PER_MINUTE = 18;             // the free F0 tier takes 20 requests per minute
+const TTS_DAILY_CALLS = 600;
+const TTS_DAILY_CHARS = 20000;
+// 0.45 M is a safety margin under the free F0 tier's 0.5 M neural characters
+// per month (tier assumed, not checked against the Azure portal).
+const TTS_MONTHLY_CHARS = 450000;
+const TTS_TIMEOUT_MS = 10000;
+const TTS_FORMAT = "audio-24khz-48kbitrate-mono-mp3";
+// Allowed `language` values on /tts → the voices the app may ask for. The first
+// one is used when the request names none, or one that is not listed.
+const TTS_VOICES = {
+  "fr-FR": ["fr-FR-HenriNeural", "fr-FR-DeniseNeural", "fr-FR-RemyMultilingualNeural", "fr-FR-VivienneMultilingualNeural"],
+};
+
+const xmlEscape = (text) => text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" }[c]));
+
+// Counters in KV, "calls,chars", on Oslo time: tts:<YYYY-MM-DD> and tts-month:<YYYY-MM>.
+async function readTtsUsage(env) {
+  const date = osloDateStr();
+  const dayKey = `tts:${date}`;
+  const monthKey = `tts-month:${date.slice(0, 7)}`;
+  const [dayRaw, monthRaw] = await Promise.all([kvGet(env, dayKey), kvGet(env, monthKey)]);
+  const read = (raw) => { const c = parseCounter(raw); return { calls: c.calls, chars: c.seconds }; };
+  const day = read(dayRaw);
+  return { dayKey, monthKey, day, month: monthRaw ? read(monthRaw) : { ...day } };
+}
+
+async function addTtsUsage(env, usage, chars) {
+  for (const c of [usage.day, usage.month]) { c.calls += 1; c.chars += chars; }
+  const put = (key, c, ttl) => env.RATE_LIMIT_KV.put(key, `${c.calls},${c.chars}`, { expirationTtl: ttl });
+  try {
+    await Promise.all([put(usage.dayKey, usage.day, AZURE_DAY_TTL), put(usage.monthKey, usage.month, AZURE_MONTH_TTL)]);
+  } catch {}
+}
+
+// POST /tts { text, voice?, language? } → MP3 bytes. Errors are JSON `{ error, code }`
+// so the app can fall back to the device voice.
+async function handleTts(body, env, corsHeaders) {
+  const err = (status, code, msg, extra) => jsonResponse({ error: msg, code }, status, corsHeaders, extra);
+
+  if (!env.AZURE_SPEECH_KEY || !/^[a-z0-9]{3,30}$/.test(env.AZURE_SPEECH_REGION || "")) {
+    return err(503, "tts_unconfigured", "Speech is not configured");
+  }
+  const language = body.language === undefined ? "fr-FR" : body.language;
+  if (typeof language !== "string" || !Object.hasOwn(TTS_VOICES, language)) return err(400, "bad_request", "Unsupported language");
+  // Control characters are not valid in XML 1.0, escaped or not.
+  // eslint-disable-next-line no-control-regex
+  const text = typeof body.text === "string" ? body.text.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim() : "";
+  if (!text || text.length > TTS_MAX_CHARS) return err(400, "bad_request", "Invalid text");
+  const voices = TTS_VOICES[language];
+  const voice = voices.includes(body.voice) ? body.voice : voices[0];
+
+  const usage = await readTtsUsage(env);
+  if (usage.month.chars + text.length > TTS_MONTHLY_CHARS) {
+    return err(429, "tts_monthly_limit", "Monthly speech quota used.", { "Retry-After": "86400" });
+  }
+  if (usage.day.calls >= TTS_DAILY_CALLS || usage.day.chars + text.length > TTS_DAILY_CHARS) {
+    return err(429, "tts_daily_limit", "Daily speech limit reached.", { "Retry-After": "86400" });
+  }
+
+  const ssml = `<speak version='1.0' xml:lang='${language}'><voice name='${voice}'>${xmlEscape(text)}</voice></speak>`;
+  let res = null;
+  try {
+    res = await fetch(`https://${env.AZURE_SPEECH_REGION}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+      method: "POST",
+      headers: {
+        "Ocp-Apim-Subscription-Key": env.AZURE_SPEECH_KEY,
+        "Content-Type": "application/ssml+xml",
+        "X-Microsoft-OutputFormat": TTS_FORMAT,
+        "User-Agent": "language-app-worker",
+      },
+      body: ssml,
+      signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
+    });
+  } catch {}
+  const audio = res?.ok ? await res.arrayBuffer().catch(() => null) : null;
+  // Every attempt counts as a call, so a failing upstream cannot be hammered; characters only when Azure made the clip.
+  await addTtsUsage(env, usage, audio?.byteLength ? text.length : 0);
+  if (!res) return err(502, "tts_error", "Service unavailable");
+  if (!res.ok) {
+    console.error(`Azure TTS error ${res.status}`);
+    // 401/403 = bad key/region; surface as unconfigured so the app falls back quietly.
+    return res.status === 401 || res.status === 403
+      ? err(503, "tts_unconfigured", "Speech is not configured")
+      : err(502, "tts_error", "Upstream error");
+  }
+  if (!audio?.byteLength) return err(502, "tts_error", "Empty upstream response");
+  return new Response(audio, { status: 200, headers: { ...corsHeaders, "Content-Type": "audio/mpeg", "Cache-Control": "no-store" } });
+}
+
 // Header value for the `Pronunciation-Assessment` request header (base64 JSON).
 const ASSESSMENT_PARAMS = {
   GradingSystem: "HundredMark",
@@ -1325,6 +1420,15 @@ async function handleRequest(request, env, ctx) {
         return jsonResponse({ error: "Too Many Requests", code: "rate_limited" }, 429, corsHeaders, { "Retry-After": "60" });
       }
       return handlePronounceUsage(env, corsHeaders);
+    }
+    // Azure speech for listening exercises: like /pronounce it never calls Anthropic
+    // and has its own caps (characters per day and month).
+    if (pathname === "/tts") {
+      const ttsIp = clientKey(request.headers.get("CF-Connecting-IP") || "unknown");
+      if (!await checkRateLimit(env, ttsIp, "rlt", TTS_RATE_PER_MINUTE)) {
+        return jsonResponse({ error: "Too Many Requests", code: "rate_limited" }, 429, corsHeaders, { "Retry-After": "60" });
+      }
+      return handleTts(body, env, corsHeaders);
     }
 
     if (!await checkBudget(env)) {

@@ -5,7 +5,7 @@ export function useSpeechSynthesis() {
   const [isSpeaking, setIsSpeaking] = useState(ttsIsSpeaking);
   useEffect(() => subscribeSpeaking(setIsSpeaking), []);
 
-  const speak = useCallback((text, { rate = 0.85, onEnd } = {}) => ttsSpeak(text, { rate, onEnd }), []);
+  const speak = useCallback((text, { rate = 0.85, onEnd, neural = false } = {}) => ttsSpeak(text, { rate, onEnd, neural }), []);
   const stop = useCallback(() => ttsStop(), []);
 
   return { speak, stop, isSpeaking };
