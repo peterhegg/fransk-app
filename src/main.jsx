@@ -35,6 +35,18 @@ installSystemBars();
 // A new build reloads the page when that is safe, and is looked for whenever the app returns to the foreground.
 installUpdateReload();
 
+// A lazy screen whose chunk vanished after an update: reload once for the new build.
+// The session flag stops a reload loop when the chunk is missing for another reason.
+window.addEventListener("vite:preloadError", (e) => {
+  try {
+    if (sessionStorage.getItem("fransk-preload-reloaded")) return;
+    sessionStorage.setItem("fransk-preload-reloaded", "1");
+  } catch { return; }
+  e.preventDefault();
+  window.location.reload();
+});
+setTimeout(() => { try { sessionStorage.removeItem("fransk-preload-reloaded"); } catch {} }, 15000);
+
 // Ask the browser not to evict localStorage under storage pressure.
 try { navigator.storage?.persist?.(); } catch {}
 

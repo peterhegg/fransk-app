@@ -3,6 +3,8 @@ import { MASTERY_LABELS, MASTERY_COLORS, SR_INTERVALS, MASTERY_POINTS } from "..
 import { GRAMMAR_TOPICS } from "../content.js";
 import { getWordTier } from "../utils.jsx";
 import { nextWordId } from "../wordbank/ids.js";
+import { clampPoints } from "../wordbank/import.js";
+import { downloadText } from "../download-text.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { FrameTopBar, EmptyState, SpeakableWord } from "../components/frame/index.js";
 
@@ -79,11 +81,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
       return `◐ ${w.fr}${w.no ? ` = ${w.no}` : ""}${ph ? ` (${ph})` : ""} [pts:${pts}]${topic}`;
     });
     const text = `Grammatikkbank — ${grammarWords.length} ord\n${"=".repeat(40)}\n\n` + lines.join("\n");
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "grammatikkbank.txt"; a.click();
-    URL.revokeObjectURL(url);
+    downloadText("grammatikkbank.txt", text);
   };
 
   const importGrammarWords = () => {
@@ -103,7 +101,7 @@ export default function GrammatikkbankenScreen({ grammarWords, setGrammarWords, 
         const importedTopic = topicMatch ? topicMatch[1].trim() : null;
         if (topicMatch) rest = rest.slice(0, topicMatch.index).trim();
         const ptsMatch = rest.match(/\[pts:([\d.]+)\]\s*$/);
-        const importedPoints = ptsMatch ? parseFloat(ptsMatch[1]) : null;
+        const importedPoints = ptsMatch && Number.isFinite(parseFloat(ptsMatch[1])) ? clampPoints(parseFloat(ptsMatch[1])) : null;
         if (ptsMatch) rest = rest.slice(0, ptsMatch.index).trim();
         const pm = rest.match(/\(([^)]+)\)\s*$/);
         const phonetic = pm ? pm[1].trim() : "";

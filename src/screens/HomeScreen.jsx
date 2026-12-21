@@ -5,7 +5,7 @@ import { TutorAnimated } from "../components/Tutor/Tutor.jsx";
 import { tutorVisible } from "../hooks/useTutorPrefs.js";
 import { usePushSubscription, syncPushSubscription, sendTestPush } from "../hooks/usePushSubscription.js";
 import OnboardingScreen from "./OnboardingScreen.jsx";
-import { DAGENS_GLOSE_KEY, MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
+import { DAGENS_GLOSE_KEY, DEFAULT_DAILY_GOAL, MASTERY_LABELS, MASTERY_COLORS, MASTERY_POINTS } from "../constants.js";
 import { GRAMMAR_TOPICS, VOCAB_GOALS, ORDMESTER_GOALS, dateLocale, greeting, brand, modeImages as MODE_IMAGES, goalImages, ACCENTS_OPTIONAL } from "../content.js";
 import { canVibrate } from "../components/frame/effects.js";
 import SortableList from "../components/SortableList.jsx";
@@ -19,7 +19,7 @@ import OrdmesterTeller from "../components/OrdmesterTeller.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import LanguagePicker from "../components/LanguagePicker.jsx";
 import WordDetailModal from "../components/WordDetailModal.jsx";
-import { exportBackup, parseBackup, restoreBackup } from "../backup.js";
+import { exportBackup, parseBackup, restoreBackup, MAX_BACKUP_BYTES } from "../backup.js";
 import { openWidgetPairing, checkWidgetPairing, disconnectWidgets } from "../widget-link.js";
 import { saveResume, loadResume } from "../session-resume.js";
 import { pageLangId } from "../storage-namespace.js";
@@ -576,13 +576,16 @@ function BackupSection() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file) return;
+    if (file.size > MAX_BACKUP_BYTES) { setMsg("Filen er for stor til å være en sikkerhetskopi"); return; }
     try {
       const data = parseBackup(await file.text());
       if (!window.confirm(`Gjenopprette ${Object.keys(data).length} lagrede verdier? Dette overskriver nåværende ord og fremgang.`)) return;
       restoreBackup(data);
       window.location.reload();
-    } catch {
-      setMsg("Filen er ikke en gyldig sikkerhetskopi");
+    } catch (err) {
+      setMsg(err?.message === "restore-failed"
+        ? "Kunne ikke gjenopprette (lagringen er full?). Ingenting er endret."
+        : "Filen er ikke en gyldig sikkerhetskopi");
     }
   };
 
@@ -840,7 +843,7 @@ export function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, o
           <div style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", fontWeight: 600, marginBottom: 6 }}>Daglig mål (svar per dag)</div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
             {[20, 40, 60, 100, 150].map(n => (
-              <Choice key={n} on={(profile.dailyGoal || 40) === n} onClick={() => set("dailyGoal", n)} style={{ flex: "1 1 auto" }}>
+              <Choice key={n} on={(profile.dailyGoal || DEFAULT_DAILY_GOAL) === n} onClick={() => set("dailyGoal", n)} style={{ flex: "1 1 auto" }}>
                 {n}
               </Choice>
             ))}
@@ -1083,7 +1086,7 @@ export default function HomeScreen({ okt, words, setWords, grammarWords, streak,
       }).slice(0, 20)
     : [];
 
-  const dailyGoal = profile.dailyGoal || 40;
+  const dailyGoal = profile.dailyGoal || DEFAULT_DAILY_GOAL;
   const sentenceGoal = profile.sentenceGoal || 5;
   const answerCount = loadAnswerCount();
   const todayLog = loadActivityLog().find(e => e.date === todayStr());

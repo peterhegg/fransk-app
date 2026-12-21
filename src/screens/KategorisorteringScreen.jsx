@@ -33,9 +33,8 @@ function buildGame(words) {
     if (!byCategory[cat]) byCategory[cat] = [];
     byCategory[cat].push(w);
   }
-  const eligible = Object.entries(byCategory)
-    .filter(([, ws]) => ws.length >= MIN_WORDS_PER_CAT)
-    .sort(() => Math.random() - 0.5)
+  const eligible = shuffle(Object.entries(byCategory)
+    .filter(([, ws]) => ws.length >= MIN_WORDS_PER_CAT))
     .slice(0, MAX_CATS);
 
   if (eligible.length < 2) return null;

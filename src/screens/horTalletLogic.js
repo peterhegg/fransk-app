@@ -62,6 +62,7 @@ export function shuffled(list, rng = Math.random) {
 
 // `count` items from `items`, never the same one twice in a row, each used about equally often.
 export function drawBags(items, count, rng = Math.random) {
+  if (!items.length) return [];
   const out = [];
   while (out.length < count) {
     const bag = shuffled(items, rng);

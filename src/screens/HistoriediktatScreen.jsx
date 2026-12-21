@@ -4,7 +4,7 @@ import { ListeningSpeedControl } from "../components/AudioControls.jsx";
 import { useListeningSpeed } from "../hooks/useListeningSpeed.js";
 import { useState, useRef, useCallback, useEffect } from "react";
 import { getActiveLang } from "../languages/index.js";
-import { loadUserProfile, getActiveGoal, loadGoalOrder, logDailyAnswer, logSentenceAnswer, logGameSession } from "../utils.jsx";
+import { shuffle, loadUserProfile, getActiveGoal, loadGoalOrder, logDailyAnswer, logSentenceAnswer, logGameSession } from "../utils.jsx";
 import BottomNav from "../components/BottomNav.jsx";
 import { Waveform, AudioButton } from "../components/GameUI.jsx";
 import {
@@ -26,9 +26,7 @@ function normalize(str) {
 async function fetchStory(words, profile, signal) {
   const lang = getActiveLang();
   const goal = getActiveGoal(words, loadGoalOrder());
-  const sampleWords = words
-    .slice()
-    .sort(() => Math.random() - 0.5)
+  const sampleWords = shuffle(words)
     .slice(0, 12)
     .map(w => w.fr)
     .join(", ");

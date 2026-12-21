@@ -43,7 +43,7 @@ function cleanText(text) {
 
 // Chrome cuts long utterances (~15 s) — speak sentence-sized chunks in turn.
 function chunkText(text, max = 220) {
-  const sentences = text.split(/(?<=[.!?…])\s+/);
+  const sentences = text.replace(/([.!?…])\s+/g, "$1\n").split("\n");
   const chunks = [];
   let buf = "";
   for (const s of sentences) {

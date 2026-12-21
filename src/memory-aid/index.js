@@ -30,7 +30,10 @@ function writeJson(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage full or blocked */ }
 }
 
-const wordKey = (fr) => String(fr || "").trim().normalize("NFC");
+// "__proto__" can't be a plain-object key, so such a word simply has no aid.
+const wordKey = (fr) => { const k = String(fr || "").trim().normalize("NFC"); return k === "__proto__" ? "" : k; };
+// Own-property lookup: a word like "constructor" must not hit Object.prototype.
+const own = (obj, k) => (obj && Object.hasOwn(obj, k) ? obj[k] : undefined);
 
 // Pre-written hooks and le/la/l' are French only. Other languages share
 // spellings (Taxi, Sprint), so a lookup by spelling alone is not enough.
@@ -68,14 +71,14 @@ export function getMemoryAid(card) {
   const fr = wordKey(card?.fr);
   if (!fr) return null;
   const builtinAids = hasBuiltinAids();
-  const builtin = builtinAids ? MEMORY_AIDS[fr] : null;
-  const pregenerated = builtinAids ? PREGENERATED_AIDS[fr] : null;
-  const generated = readJson(CACHE_KEY, {})[fr];
+  const builtin = builtinAids ? own(MEMORY_AIDS, fr) : null;
+  const pregenerated = builtinAids ? own(PREGENERATED_AIDS, fr) : null;
+  const generated = own(readJson(CACHE_KEY, {}), fr);
   const base = builtin ? { ...builtin, source: "builtin" }
     : pregenerated ? { ...pregenerated, source: "pregenerated" }
     : generated ? { ...generated, source: "generated" } : null;
   if (!base) return null;
-  const customText = readJson(CUSTOM_KEY, {})[fr];
+  const customText = own(readJson(CUSTOM_KEY, {}), fr);
   return { ...base, emoji: base.emoji || "", customText: typeof customText === "string" && customText.trim() ? customText : null };
 }
 
@@ -87,6 +90,7 @@ export function hookText(aid) {
 
 export function saveCustomHook(fr, text) {
   const k = wordKey(fr);
+  if (!k) return;
   const store = readJson(CUSTOM_KEY, {});
   if (text && text.trim()) store[k] = text.trim().slice(0, 300);
   else delete store[k];
@@ -152,9 +156,12 @@ export async function generateMemoryAid(card, { signal } = {}) {
   const text = data?.content?.find?.(b => b.type === "text")?.text || "";
   const aid = parseAidResponse(text);
   if (!aid) throw new Error("Fikk ikke laget huskehjelp. Prøv igjen.");
-  const store = readJson(CACHE_KEY, {});
-  store[wordKey(card.fr)] = { ...aid, generatedAt: Date.now() };
-  writeJson(CACHE_KEY, store);
+  const key = wordKey(card.fr);
+  if (key) {
+    const store = readJson(CACHE_KEY, {});
+    store[key] = { ...aid, generatedAt: Date.now() };
+    writeJson(CACHE_KEY, store);
+  }
   return getMemoryAid(card);
 }
 
@@ -166,7 +173,7 @@ export function markAidShown(fr) {
   const k = wordKey(fr);
   if (!k) return;
   const log = readJson(LOG_KEY, {});
-  const entry = log[k] || emptyEntry();
+  const entry = own(log, k) || emptyEntry();
   if (entry.aidShown) return;
   entry.aidShown = true;
   entry.firstShown = Date.now();
@@ -181,7 +188,7 @@ export function recordAidAnswer(fr, result) {
   const k = wordKey(fr);
   if (!k || !result) return;
   const log = readJson(LOG_KEY, {});
-  const entry = log[k] || emptyEntry();
+  const entry = own(log, k) || emptyEntry();
   const bucket = entry.aidShown ? entry.aided : entry.unaided;
   bucket.total += 1;
   if (result !== "wrong") bucket.correct += 1;

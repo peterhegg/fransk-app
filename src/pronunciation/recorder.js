@@ -19,17 +19,31 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
   }
 
   const chunks = [];
-  const recorder = new MediaRecorder(stream);
-  recorder.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
+  let recorder, actx, analyser;
+  let poll = null;
+  let maxTimer = null;
+  const releaseCapture = () => {
+    clearInterval(poll);
+    clearTimeout(maxTimer);
+    stream.getTracks().forEach(t => t.stop());
+    try { actx?.close?.(); } catch {}
+  };
   let recorderFailed = false;
-  recorder.onerror = () => { recorderFailed = true; };
+  try {
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
+    recorder.onerror = () => { recorderFailed = true; };
 
-  // Level meter + silence detection run on a separate analysis context.
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  const actx = new Ctx();
-  const analyser = actx.createAnalyser();
-  analyser.fftSize = 1024;
-  actx.createMediaStreamSource(stream).connect(analyser);
+    // Level meter + silence detection run on a separate analysis context.
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    actx = new Ctx();
+    analyser = actx.createAnalyser();
+    analyser.fftSize = 1024;
+    actx.createMediaStreamSource(stream).connect(analyser);
+  } catch (e) {
+    releaseCapture();
+    throw Object.assign(new Error(e?.message || "mic"), { code: "audio-capture" });
+  }
   const buf = new Float32Array(analyser.fftSize);
   // Created after an await, so iOS may leave this context suspended. Then the
   // meter reads silence: never auto-stop on it and never call the take "silent".
@@ -42,12 +56,7 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
   let finished = false;
   const startedAt = Date.now();
 
-  const cleanup = () => {
-    clearInterval(poll);
-    clearTimeout(maxTimer);
-    stream.getTracks().forEach(t => t.stop());
-    actx.close?.();
-  };
+  const cleanup = releaseCapture;
 
   const finish = () => new Promise((resolve, reject) => {
     if (finished) { reject(new Error("already-stopped")); return; }
@@ -77,7 +86,7 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
     onAutoStop?.(autoPromise);
   };
 
-  const poll = setInterval(() => {
+  poll = setInterval(() => {
     if (actx.state !== "running") return; // no level data: manual stop / max timer only
     meterWorked = true;
     analyser.getFloatTimeDomainData(buf);
@@ -90,9 +99,12 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
     else if (heardSpeech && Date.now() - lastSpeechAt >= silenceMs) autoStop();
     else if (!heardSpeech && Date.now() - startedAt > 4000 + silenceMs) autoStop(); // never spoke
   }, POLL_MS);
-  const maxTimer = setTimeout(autoStop, maxSeconds * 1000);
+  maxTimer = setTimeout(autoStop, maxSeconds * 1000);
 
-  recorder.start();
+  try { recorder.start(); } catch (e) {
+    releaseCapture();
+    throw Object.assign(new Error(e?.message || "mic"), { code: "audio-capture" });
+  }
 
   return {
     // Resolves with { wav, durationSec, heardSpeech }; if auto-stop already fired, returns that result.

@@ -179,7 +179,7 @@ function germanSoundsOfWord(rawWord) {
   if (!w) return [];
   // "chs" is [ks] (sechs); "sch" is its own sound.
   if (/([ieäöülnrd]|eu|äu)ch(?!s)/.test(w)) out.add("de_ich");
-  if (/([ao]|(?<![eä])u)ch(?!s)/.test(w)) out.add("de_ach");
+  if (/([ao]|(?:^|[^eä])u)ch(?!s)/.test(w)) out.add("de_ach");
   if (/ü/.test(w)) out.add("de_ue");
   if (/ö/.test(w)) out.add("de_oe");
   // A "u" of its own: not part of au, eu, äu or qu.
@@ -189,7 +189,7 @@ function germanSoundsOfWord(rawWord) {
   if (/z|tion/.test(w)) out.add("de_z");
   if (/sch|^(ver|auf|vor)?s[pt]/.test(w)) out.add("de_sch");
   // Final devoicing; "-ng" is not a [k].
-  if (/(b|d|(?<!n)g)$/.test(w)) out.add("de_final");
+  if (/(b|d|(?:^|[^n])g)$/.test(w)) out.add("de_final");
   if (/v/.test(w)) out.add("de_v");
   if (/r/.test(w)) out.add("de_r");
   return [...out];

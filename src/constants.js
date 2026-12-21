@@ -1126,6 +1126,9 @@ export const MASTERY_COLORS = [
 export const SR_INTERVALS = [1, 2, 4, 8, 16, 32];
 
 export const MASTERY_POINTS = 20;
+
+// Daily answer goal used whenever the profile has none (also the streak threshold).
+export const DEFAULT_DAILY_GOAL = 40;
 export const MASTERY_PAUSE_MIN = 20;
 export const MASTERY_PAUSE_MAX = 40;
 

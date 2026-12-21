@@ -54,7 +54,7 @@ export default function useDagensOkt({ enabled, words, screen, launch }) {
   useEffect(() => {
     if (!enabled || screen !== "home") return;
     const s = loadSession(todayStr());
-    if (!s || isFinished(s) || !s.current || !s.base) { if (s) setSession(s); return; }
+    if (!s || isFinished(s) || !s.current || !s.base) { setSession(s); return; }
     const done = stepCompleted(s.current, counters(s.base.t), { answers: s.base.answers, pronAttempts: 0, listenAnswers: 0 });
     persist(done ? completeStep(s, s.current) : s);
   }, [enabled, screen, persist]);

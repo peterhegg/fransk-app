@@ -7,7 +7,9 @@
 //    day just does not count). The week is the one the missed day belongs to.
 //  - Stored shape is backwards compatible: { current, lastDate, startDate, freezeWeek? }.
 
-export const STREAK_ANSWERS = 40;   // ~10 min of answers
+import { DEFAULT_DAILY_GOAL } from "../constants.js";
+
+export const STREAK_ANSWERS = DEFAULT_DAILY_GOAL;   // ~10 min of answers
 
 export const streakGoalMet = ({ answers = 0, sessionDone = false, goal = STREAK_ANSWERS } = {}) =>
   !!sessionDone || answers >= goal;

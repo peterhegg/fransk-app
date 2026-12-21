@@ -9,7 +9,8 @@ import { searchWords } from "../wordbank/search.js";
 import { MoveSheet, SelectBar } from "../components/WordSelection.jsx";
 import { speak as ttsSpeak } from "../tts.js";
 import { nextWordId } from "../wordbank/ids.js";
-import { sanitizeImportedWord } from "../wordbank/import.js";
+import { sanitizeImportedWord, clampPoints } from "../wordbank/import.js";
+import { downloadText } from "../download-text.js";
 
 const CAT_TO_GOAL = { "Tour de France": "tdf" };
 
@@ -273,7 +274,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
             : (importedCat ? (CAT_TO_GOAL[importedCat] || CAT_TO_GOAL[VOCAB_CAT_MAP[fr]] || "core") : "core");
           const ptsMatch = rest.match(/\[pts:([\d.]+)\]\s*$/);
           const parsedPoints = ptsMatch ? parseFloat(ptsMatch[1]) : NaN;
-          const importedPoints = Number.isFinite(parsedPoints) ? parsedPoints : null;
+          const importedPoints = Number.isFinite(parsedPoints) ? clampPoints(parsedPoints) : null;
           if (ptsMatch) rest = rest.slice(0, ptsMatch.index).trim();
           const pm = rest.match(/\(([^)]+)\)\s*$/);
           const phonetic = pm ? pm[1].trim() : "";
@@ -333,11 +334,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
         lines.push(`${v.fr} = ${v.no}${ph ? `  (${ph})` : ""}${known}`);
       }
     }
-    const blob = new Blob([lines.join("\n")], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "app-vokabular.txt"; a.click();
-    URL.revokeObjectURL(url);
+    downloadText("app-vokabular.txt", lines.join("\n"));
   };
 
   const downloadWords = () => {
@@ -353,11 +350,7 @@ export default function WordsScreen({ words, setWords, onBack, onClearWords, scr
         return `✓ ${w.fr} = ${w.no}${ph ? ` (${ph})` : ""} [pts:${pts}] [goal:${goal}] [cat:${cat}]`;
       });
     const text = `Ordbank — ${words.length} ord\n${"=".repeat(40)}\n\n` + lines.join("\n");
-    const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url; a.download = "ordbank.txt"; a.click();
-    URL.revokeObjectURL(url);
+    downloadText("ordbank.txt", text);
   };
 
   const clearWords = () => {

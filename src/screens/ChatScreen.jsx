@@ -104,7 +104,7 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
       if (mode?.id === "teksthjelp" && text) {
         setRecentTexts(prev => {
           const n2 = [text, ...prev.filter(t => t !== text)].slice(0, 5);
-          localStorage.setItem("fransk-recent-texts", JSON.stringify(n2));
+          try { localStorage.setItem("fransk-recent-texts", JSON.stringify(n2)); } catch {}
           return n2;
         });
       }

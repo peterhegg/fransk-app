@@ -3,9 +3,9 @@ import { useState, useRef, useEffect, lazy } from "react";
 import {
   MODES, EXIT_PHRASES,
   DAGENS_GLOSE_KEY, WORDS_KEY, SR_INTERVALS, SESSION_SCREEN_KEY, MASTERY_POINTS, 
-  PROXY_URL, APP_TOKEN} from "./constants.js";
+  PROXY_URL, APP_TOKEN, DEFAULT_DAILY_GOAL} from "./constants.js";
 import {
-  loadWords, saveWords, loadGrammarWords, saveGrammarWords,
+  loadWords, saveWords, didWordsLoadFail, loadGrammarWords, saveGrammarWords,
   loadGrammarProgress, saveGrammarProgress,
   loadStreak, touchStreakIfGoalMet, scheduleNext, shuffle, getDue,
   getQuizOptions, checkQuizAnswer, todayStr,
@@ -147,7 +147,7 @@ export default function App() {
   const toggleAutoPlay = () => setAutoPlay(prev => { const next = !prev; saveUserProfile({ ...loadUserProfile(), autoPlay: next }); return next; });
   const [, setLang, langId] = useLang();
   const [tutorPrefs, updateTutorPrefs] = useTutorPrefs();
-  const [showOnboarding, setShowOnboarding] = useState(() => !localStorage.getItem(TUTOR_PREFS_KEY));
+  const [showOnboarding, setShowOnboarding] = useState(() => { try { return !localStorage.getItem(TUTOR_PREFS_KEY); } catch { return false; } });
   const [streakLost, setStreakLost] = useState(() => wasStreakTaptShownToday() ? 0 : checkStreakBroken());
   const [dagensPointsInfo, setDagensPointsInfo] = useState(null);
   const [glosePointsInfo, setGlosePointsInfo] = useState(null);
@@ -213,7 +213,7 @@ export default function App() {
   const [gramOvHistory, setGramOvHistory] = useState([]);
 
   // --- Persist words ---
-  useEffect(() => { saveWords(words); }, [words]);
+  useEffect(() => { if (didWordsLoadFail() && words.length === 0) return; saveWords(words); }, [words]);
   useEffect(() => { saveGrammarWords(grammarWords); }, [grammarWords]);
 
   // --- Online status ---
@@ -478,7 +478,7 @@ export default function App() {
       if (phase === 2) {
         const savedFill = Array.isArray(ex.fillFr)
           ? words.filter(w => ex.fillFr.includes(w.fr))
-          : words.filter(w => !ex.words.some(d => d.fr === w.fr)).sort(() => Math.random() - 0.5).slice(0, 5);
+          : shuffle(words.filter(w => !ex.words.some(d => d.fr === w.fr))).slice(0, 5);
         const all = [...ex.words, ...savedFill]; setDagensWords(all);
         const p2 = shuffle(all).map(w => ({ ...w, reverse: true })); setDagensQueue(p2); setDagensCard(p2[0]);
       }
@@ -708,16 +708,17 @@ export default function App() {
         const unmastered = dagensWords.filter(w => !newMastered.has(w.fr)).map(w => dagensPhase === 2 ? { ...w, reverse: true } : w);
         setDagensQueue(unmastered); setDagensCard(unmastered[0]); return;
       }
-      const saved = JSON.parse(localStorage.getItem(DAGENS_GLOSE_KEY) || "{}");
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(DAGENS_GLOSE_KEY) || "{}"); } catch {}
       if (dagensPhase === 1) {
-        const fill = words.filter(w => !dagensWords.some(d => d.fr === w.fr)).sort(() => Math.random() - 0.5).slice(0, 5);
-        localStorage.setItem(DAGENS_GLOSE_KEY, JSON.stringify({ ...saved, phase1done: true, fillFr: fill.map(w => w.fr) }));
+        const fill = shuffle(words.filter(w => !dagensWords.some(d => d.fr === w.fr))).slice(0, 5);
+        try { localStorage.setItem(DAGENS_GLOSE_KEY, JSON.stringify({ ...saved, phase1done: true, fillFr: fill.map(w => w.fr) })); } catch {}
         const allWords = [...dagensWords, ...fill]; setDagensWords(allWords);
         const p2 = shuffle(allWords).map(w => ({ ...w, reverse: true }));
         setDagensQueue(p2); setDagensCard(p2[0]); setDagensPhase(2);
         setDagensStats({ correct: 0, wrong: 0 }); setDagensMastered(new Set()); setDagensHistory([]);
       } else {
-        localStorage.setItem(DAGENS_GLOSE_KEY, JSON.stringify({ ...saved, phase2done: true }));
+        try { localStorage.setItem(DAGENS_GLOSE_KEY, JSON.stringify({ ...saved, phase2done: true })); } catch {}
         logVocabSession();
         setDagensPhase(3); maybeTouchStreak();
       }
@@ -908,9 +909,9 @@ export default function App() {
         widgets: loadWidgetLinks(), // home screen widgets that read the same data under their own id
         link: linkId || undefined,  // a widget the person has just confirmed as theirs
         launch: takeLaunchInfo() || undefined, // how the app was started, once for each start
-        log: historyDigits(activity, profile.dailyGoal || 20, todayStr()),
+        log: historyDigits(activity, profile.dailyGoal || DEFAULT_DAILY_GOAL, todayStr()),
         todayAnswers: entry?.answers || 0,
-        dailyGoal: profile.dailyGoal || 20,
+        dailyGoal: profile.dailyGoal || DEFAULT_DAILY_GOAL,
         dagensDone,
         sessionDone: sessionDoneToday(todayStr()),
         interviewDate: goalDate(), // field name kept for the Worker; now the Tour de France date

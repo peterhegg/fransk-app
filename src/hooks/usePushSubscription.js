@@ -17,7 +17,7 @@ function urlBase64ToUint8Array(base64String) {
 // on app start (refreshes the server-side 90-day TTL) and after profile saves
 // (so a changed reminder time actually reaches the server).
 async function postSubscription(sub) {
-  await fetch(`${PROXY_URL}/push/subscribe`, {
+  const res = await fetch(`${PROXY_URL}/push/subscribe`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-App-Token": APP_TOKEN },
     body: JSON.stringify({
@@ -27,6 +27,7 @@ async function postSubscription(sub) {
       brand,
     }),
   });
+  if (!res.ok) throw new Error(`push subscribe ${res.status}`);
 }
 
 export async function syncPushSubscription() {
@@ -69,7 +70,7 @@ export async function sendTestPush() {
 
 export function usePushSubscription() {
   const [error, setError] = useState(null);
-  const [enabled, setEnabled] = useState(() => localStorage.getItem(STORAGE_KEY) === "true");
+  const [enabled, setEnabled] = useState(() => { try { return localStorage.getItem(STORAGE_KEY) === "true"; } catch { return false; } });
   const [loading, setLoading] = useState(false);
   const supported = "serviceWorker" in navigator && "PushManager" in window && !!VAPID_PUBLIC_KEY;
 
@@ -84,7 +85,7 @@ export function usePushSubscription() {
         applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
       });
       await postSubscription(sub);
-      localStorage.setItem(STORAGE_KEY, "true");
+      try { localStorage.setItem(STORAGE_KEY, "true"); } catch {}
       setEnabled(true);
     } catch (err) {
       console.error("Push subscribe failed:", err);
@@ -134,7 +135,7 @@ export function usePushSubscription() {
           postSubscription(sub).catch(() => {});
         }
       })
-    );
+    ).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps -- re-sync the stored subscription once on mount, not on every toggle
   }, []);
 

@@ -42,7 +42,8 @@ export function useConversation() {
 
     try {
       const res = await proxyFetch({
-        history: historyRef.current.slice(-20),
+        // The proxy appends userMessage itself, so leave out the one just pushed.
+        history: historyRef.current.slice(-21, -1),
         userMessage,
         language: langCode,
       }, { path: VOICE_PATH });
@@ -76,7 +77,9 @@ export function useConversation() {
     setErrorMessage("");
     setStatus("listening");
     startRec((transcript, meta) => {
-      if (!transcript.trim()) {
+      // The recognizer joins its alternatives with "|"; the first is the best guess.
+      const best = transcript.split("|")[0].trim();
+      if (!best) {
         // Nothing usable heard — don't send an empty turn to the API.
         if (meta?.error && meta.error !== "no-speech") fail(micErrorText(meta.error));
         else {
@@ -85,7 +88,7 @@ export function useConversation() {
         }
         return;
       }
-      sendToApi(transcript);
+      sendToApi(best);
     });
   }, [isSpeaking, stopSpeaking, startRec, sendToApi, fail]);
 

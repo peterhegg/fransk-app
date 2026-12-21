@@ -51,6 +51,8 @@ async function fetchClip(cache, key, text, voice) {
     // A used-up quota, a missing key or an older Worker without the route will not change in a minute;
     // the per-minute limit and upstream hiccups will.
     const code = await res.json().then(d => d?.code, () => null);
+    // A 400 is about this one text (too long, invalid): it must not silence every other clip.
+    if (res.status === 400 || code === "bad_request") return null;
     const lasting = code !== "rate_limited" && [429, 503, 403, 404].includes(res.status);
     pausedUntil = Date.now() + (lasting ? QUOTA_PAUSE_MS : ERROR_PAUSE_MS);
     return null;

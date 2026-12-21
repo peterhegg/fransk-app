@@ -111,7 +111,8 @@ export function checkQuizAnswer(input, card, reverse = false, { strictParticles 
       Math.min(levenshtein(inp, v), levenshtein(inpStripped, stripParticles(v)))
     ));
     const maxLen = Math.max(...variants.map(v => v.length));
-    const threshold = Math.max(2, Math.floor(maxLen / 4));
+    // Never so lenient that a complete rewrite of a very short word counts as close.
+    const threshold = Math.min(Math.max(2, Math.floor(maxLen / 4)), maxLen - 1);
     result = minDist <= threshold ? "close" : "wrong";
   }
   if (result === "correct" && accentStrict(reverse)) {
@@ -152,11 +153,6 @@ export function getQuizOptions(card, bank = [], isReverse = false) {
   for (const s of scored) {
     if (distractors.length >= 3) break;
     if (s.opt !== correct && !distractors.includes(s.opt)) distractors.push(s.opt);
-  }
-  while (distractors.length < Math.min(3, candidates.length)) {
-    const fb = candidates[Math.floor(Math.random() * candidates.length)];
-    const opt = (isReverse ? fb.fr : fb.no).split(/\s*\/\s*/)[0].trim();
-    if (opt !== correct && !distractors.includes(opt)) distractors.push(opt);
   }
   return shuffle([...distractors, correct]);
 }
@@ -342,13 +338,25 @@ function stashIdRepairBackup(key, raw) {
 }
 
 // Keep an unparseable value under a side key so a later save of the empty
-// fallback can't destroy the only copy of the user's data.
+// fallback can't destroy the only copy of the user's data. The first copy is
+// never overwritten; a different later value gets its own timestamped key.
 function stashCorrupt(key, raw) {
+  if (!raw) return;
   try {
-    const stashKey = key + "-corrupt-backup";
-    if (raw && !localStorage.getItem(stashKey)) localStorage.setItem(stashKey, raw);
-  } catch {}
+    let stashKey = key + "-corrupt-backup";
+    const existing = localStorage.getItem(stashKey);
+    if (existing === raw) return;
+    if (existing) stashKey += `-${Date.now()}`;
+    localStorage.setItem(stashKey, raw);
+  } catch (e) {
+    console.error(`Could not stash unreadable ${key}`, e);
+  }
 }
+
+// True when the stored word bank existed but could not be loaded. The caller must
+// not auto-save the empty fallback over it.
+let wordsLoadFailed = false;
+export function didWordsLoadFail() { return wordsLoadFailed; }
 
 export function loadWords() {
   let s = null;
@@ -375,7 +383,7 @@ export function loadWords() {
     }
     markWordBankMigrationsDone();
     return [];
-  } catch { stashCorrupt(WORDS_KEY, s); return []; }
+  } catch { wordsLoadFailed = !!s; stashCorrupt(WORDS_KEY, s); return []; }
 }
 export function saveWords(w) { try { localStorage.setItem(WORDS_KEY, JSON.stringify(w)); } catch {} }
 
@@ -398,11 +406,11 @@ export function loadGrammarProgress() {
 export function saveGrammarProgress(arr) { try { localStorage.setItem(GRAMMAR_PROGRESS_KEY, JSON.stringify(arr)); } catch {} }
 
 export function loadStreak() {
-  try { const s = localStorage.getItem(STREAK_KEY); return s ? JSON.parse(s) : { current: 0, lastDate: null, startDate: null }; }
+  try { const s = localStorage.getItem(STREAK_KEY); const v = s ? JSON.parse(s) : null; return v && typeof v === "object" ? v : { current: 0, lastDate: null, startDate: null }; }
   catch { return { current: 0, lastDate: null, startDate: null }; }
 }
 export function loadBestStreak() {
-  try { const s = localStorage.getItem(BEST_STREAK_KEY); return s ? JSON.parse(s) : { days: 0, startDate: null, endDate: null }; }
+  try { const s = localStorage.getItem(BEST_STREAK_KEY); const v = s ? JSON.parse(s) : null; return v && typeof v === "object" ? v : { days: 0, startDate: null, endDate: null }; }
   catch { return { days: 0, startDate: null, endDate: null }; }
 }
 export function checkStreakBroken() {
@@ -444,7 +452,10 @@ export function touchStreakIfGoalMet() {
 
 // --- Global answer counter ---
 export function loadAnswerCount() {
-  try { return parseInt(localStorage.getItem(ANSWER_COUNT_KEY) || "0", 10); } catch { return 0; }
+  try {
+    const n = parseInt(localStorage.getItem(ANSWER_COUNT_KEY) || "0", 10);
+    return Number.isFinite(n) ? n : 0;
+  } catch { return 0; }
 }
 export function incrementAnswerCount() {
   const n = loadAnswerCount() + 1;
@@ -613,11 +624,14 @@ export function touchMasteryCount(count) {
 const ACTIVITY_LOG_KEY = "fransk-activity-log";
 
 function saveActivityLog(log) {
-  try { localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(log.sort((a, b) => a.date.localeCompare(b.date)).slice(-90))); } catch {}
+  try { localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(log.filter(e => e && typeof e.date === "string").sort((a, b) => a.date.localeCompare(b.date)).slice(-90))); } catch {}
 }
 
 export function loadActivityLog() {
-  try { return JSON.parse(localStorage.getItem(ACTIVITY_LOG_KEY) || "[]"); } catch { return []; }
+  try {
+    const log = JSON.parse(localStorage.getItem(ACTIVITY_LOG_KEY) || "[]");
+    return Array.isArray(log) ? log.filter(e => e && typeof e.date === "string") : [];
+  } catch { return []; }
 }
 
 function touchDay(update) {
@@ -717,16 +731,17 @@ export function loadTodaysWordAnswers() {
 // ─── Widget UUID ─────────────────────────────────────────────────────────────
 const WIDGET_UUID_KEY = "fransk-widget-uuid";
 export function getOrCreateWidgetUUID() {
-  let id = localStorage.getItem(WIDGET_UUID_KEY);
+  let id = null;
+  try { id = localStorage.getItem(WIDGET_UUID_KEY); } catch {}
   if (!id) {
     id = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
-    localStorage.setItem(WIDGET_UUID_KEY, id);
+    try { localStorage.setItem(WIDGET_UUID_KEY, id); } catch {}
   }
   return id;
 }
 // A new secret id for this app: nothing that knew the old one can read its data again.
 export function renewWidgetUUID() {
-  localStorage.removeItem(WIDGET_UUID_KEY);
+  try { localStorage.removeItem(WIDGET_UUID_KEY); } catch {}
   return getOrCreateWidgetUUID();
 }
 
@@ -853,7 +868,7 @@ export function getTodaysGloseWords(words, generatedVocab = [], goalId = "core")
   const newVocab = allVocab.filter(v => !learnedFr.has(v.fr) && !isSentenceLike(v.fr) && !SENTENCE_ENTRIES.has(v.fr));
   const selected = newVocab.slice(0, 5);
   const exercise = { date: todayStr(), goal: goalId, words: selected, phase1done: false, phase2done: false };
-  localStorage.setItem(DAGENS_GLOSE_KEY, JSON.stringify(exercise));
+  try { localStorage.setItem(DAGENS_GLOSE_KEY, JSON.stringify(exercise)); } catch {}
   return exercise;
 }
 
