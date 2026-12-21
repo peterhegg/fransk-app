@@ -72,7 +72,7 @@ widget = {
   actions: { async refresh(ctx) { await widget.load(ctx); } },
   async load(ctx) {
     const s = ctx.state;
-    if (!/^[a-f0-9]{24}$/.test(s.id ?? "")) s.id = Array.from({ length: 24 }, () => Math.floor(Math.random() * 16).toString(16)).join("");   // this widget's own id, made once and kept
+    if (!/^[a-f0-9]{24}$/.test(s.id ?? "")) s.id = Array.from({ length: 24 }, () => (globalThis.crypto?.getRandomValues ? globalThis.crypto.getRandomValues(new Uint8Array(1))[0] & 15 : Math.floor(Math.random() * 16)).toString(16)).join("");   // this widget's own id, made once and kept
     const r = await fetch(DATA + s.id);
     if (!r.ok) throw new Error("HTTP " + r.status);
     const j = await r.json();
