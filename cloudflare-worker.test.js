@@ -717,6 +717,17 @@ describe("Azure usage: monthly counter and /pronounce/usage", () => {
     expect(kv._m.get(keyOf(kv, "azure:"))).toBe("4,1.50");
   });
 
+  it("stops debug probes at the daily call cap and counts each one before it is made", async () => {
+    const kv = makeKV();
+    const env = azureEnv(kv);
+    const oslo = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Oslo" }).format(new Date());
+    kv._m.set(`azure:${oslo}`, "398,0.00");
+    azure.mockResolvedValue(new Response("bad", { status: 400 }));
+    const data = await (await worker.fetch(post("/pronounce", pronBody({ debug: true })), env, ctx)).json();
+    expect(data.debug.probes).toHaveLength(1);
+    expect(kv._m.get(`azure:${oslo}`)).toBe("400,0.00");
+  });
+
   it("stops at the monthly limit with its own code, before calling Azure", async () => {
     const kv = makeKV();
     const env = azureEnv(kv);

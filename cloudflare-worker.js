@@ -7,6 +7,10 @@ const MAX_CONTENT_LENGTH = 4000;
 const MAX_SYSTEM_LENGTH = 6000;
 const RATE_LIMIT_PER_MINUTE = 20;
 const DAILY_IP_LIMIT = 200;
+const DEFAULT_DAILY_GOAL = 40;              // keep in sync with DEFAULT_DAILY_GOAL in src/constants.js
+const MAX_PUSH_SUBSCRIPTIONS = 20;          // one person uses this app: a long list is abuse
+const PUSH_SEND_TIMEOUT_MS = 8000;
+const WIDGET_OWNER_TTL = 60 * 60 * 24 * 365; // owner posts must outlive the 14 day data record
 
 // USD per token, by model. Unknown models are priced like Sonnet (worst case).
 const PRICING = {
@@ -126,10 +130,15 @@ function memoryTotal(map, key, seen = 0, add = 0) {
 // Drops the totals of earlier days and months.
 function pruneSharedTotals(date) {
   if (sharedTotals.size <= 16) return;
-  const month = `azure-month:${date.slice(0, 7)}`;
-  for (const key of sharedTotals.keys()) if (!key.includes(date) && !key.startsWith(month)) sharedTotals.delete(key);
+  const months = [`azure-month:${date.slice(0, 7)}`, `tts-month:${date.slice(0, 7)}`];
+  for (const key of sharedTotals.keys()) if (!key.includes(date) && !months.some((m) => key.startsWith(m))) sharedTotals.delete(key);
 }
 
+// The daily budget is a soft cap: the check runs before the call and the cost is
+// booked after the answer (recordCost), so calls already in flight when the budget
+// runs out still finish, and two isolates can overwrite each other's KV update.
+// Worst case per call is about $0.13 (see unbilledAttemptTokens); a hard cap needs
+// an atomic counter (Durable Object), which this Worker does not have.
 async function checkBudget(env) {
   const key = todayKey();
   const spent = parseFloat((await kvGet(env, key)) || "0");
@@ -195,8 +204,57 @@ async function checkDailyIPLimit(env, ip) {
 }
 
 // IPv6 clients can rotate freely inside their /64, so key limits on the prefix.
-function clientKey(ip) {
-  return ip.includes(":") ? ip.split(":").slice(0, 4).join(":") : ip;
+// Shortened ("::") addresses are expanded first, so each gets the prefix it really has.
+// Groups are not padded: full addresses keep the key they had before.
+export function clientKey(ip) {
+  if (!ip.includes(":")) return ip;
+  const groups = ipv6Groups(ip);
+  return groups ? groups.slice(0, 4).map((g) => g.toString(16)).join(":") : ip.split(":").slice(0, 4).join(":");
+}
+
+// The 8 groups of an IPv6 address as numbers, or null when it is not valid.
+function ipv6Groups(ip) {
+  let text = ip.split("%")[0];
+  const v4 = /(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(text);
+  if (v4) {
+    const [a, b, c, d] = v4.slice(1).map(Number);
+    if ([a, b, c, d].some((n) => n > 255)) return null;
+    text = `${text.slice(0, v4.index)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const halves = text.split("::");
+  if (halves.length > 2) return null;
+  const parse = (part) => (part === "" ? [] : part.split(":"));
+  const head = parse(halves[0]);
+  const tail = halves.length === 2 ? parse(halves[1]) : [];
+  const missing = 8 - head.length - tail.length;
+  if (halves.length === 2 ? missing < 1 : missing !== 0) return null;
+  const all = [...head, ...Array(halves.length === 2 ? missing : 0).fill("0"), ...tail];
+  if (all.some((g) => !/^[0-9a-fA-F]{1,4}$/.test(g))) return null;
+  return all.map((g) => parseInt(g, 16));
+}
+
+// Compares two secrets without stopping at the first differing byte.
+async function safeEqual(a, b) {
+  const enc = new TextEncoder();
+  const [x, y] = await Promise.all([a, b].map(async (v) => new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(String(v ?? ""))))));
+  let diff = 0;
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
+  return diff === 0;
+}
+
+// The messages the API accepts: no empty turns, and the first one from the user
+// (a history cut with slice() can start on an assistant turn, which the API rejects).
+export function normalizeMessages(list) {
+  const out = list.filter((m) => m.content);
+  while (out.length && out[0].role !== "user") out.shift();
+  return out;
+}
+
+const isStr = (v) => typeof v === "string" && v.trim() !== "";
+// The model's correction, or null unless all three parts are real strings.
+function cleanCorrection(c) {
+  if (!c || typeof c !== "object" || !isStr(c.original) || !isStr(c.corrected) || !isStr(c.explanation)) return null;
+  return { original: c.original.slice(0, 300), corrected: c.corrected.slice(0, 300), explanation: c.explanation.slice(0, 300) };
 }
 
 // An attempt that times out or drops gives no usage numbers, but the request was
@@ -210,7 +268,8 @@ function unbilledAttemptTokens(payload) {
   return { input: Math.ceil(chars / 3), output: payload.max_tokens > 0 ? payload.max_tokens : 0 };
 }
 
-// Anthropic call with a timeout and one retry on overload/5xx.
+// Anthropic call with a timeout and at most one retry (two attempts in all), on a
+// network error/timeout or on overload/5xx.
 async function callAnthropic(env, payload, ctx) {
   const attempt = () => fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -230,13 +289,13 @@ async function callAnthropic(env, payload, ctx) {
   let res;
   try {
     res = await attempt();
-    if (res.status === 529 || res.status === 503 || res.status === 502) {
-      await new Promise(r => setTimeout(r, 600));
-      res = await attempt();
-    }
   } catch {
     // network error or timeout → single retry
-    res = await attempt();
+    return attempt();
+  }
+  if (res.status === 529 || res.status === 503 || res.status === 502) {
+    await new Promise(r => setTimeout(r, 600));
+    try { res = await attempt(); } catch { /* keep the first answer */ }
   }
   return res;
 }
@@ -256,13 +315,12 @@ async function handleVoice(body, env, ctx, corsHeaders) {
           role: m.role === "user" ? "user" : "assistant",
           content: typeof m.content === "string" ? m.content.slice(0, 500) : "",
         }))
-        .filter(m => m.content)
     : [];
 
-  const messages = [
+  const messages = normalizeMessages([
     ...safeHistory,
     { role: "user", content: userMessage.trim().slice(0, 500) },
-  ];
+  ]);
 
   let response;
   try {
@@ -302,21 +360,31 @@ async function handleVoice(body, env, ctx, corsHeaders) {
     ctx.waitUntil(recordCost(env, LOCKED_MODEL, data.usage.input_tokens ?? 0, data.usage.output_tokens ?? 0));
   }
 
-  const rawText = data.content?.[0]?.text || "";
-  let reply = rawText;
+  const rawText = typeof data.content?.[0]?.text === "string" ? data.content[0].text : "";
+  let reply = null;
   let correction = null;
 
   try {
     const jsonMatch = rawText.match(/\{[\s\S]*\}/);
     if (jsonMatch) {
       const parsed = JSON.parse(jsonMatch[0]);
-      if (parsed.reply) {
+      if (isStr(parsed.reply)) {
         reply = parsed.reply;
-        correction = parsed.correction || null;
+        correction = cleanCorrection(parsed.correction);
       }
     }
   } catch {
-    // use rawText as reply with no correction
+    // not valid JSON: handled below
+  }
+  if (reply === null) {
+    // Cut-off or malformed JSON must not reach the learner as raw text.
+    if (/^\s*[{[]|"reply"\s*:/.test(rawText)) {
+      return new Response(JSON.stringify({ error: "Invalid upstream response" }), {
+        status: 502,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    reply = rawText;
   }
 
   return new Response(JSON.stringify({ reply, correction }), {
@@ -455,11 +523,23 @@ async function readTtsUsage(env) {
   const [dayRaw, monthRaw] = await Promise.all([kvGet(env, dayKey), kvGet(env, monthKey)]);
   const read = (raw) => { const c = parseCounter(raw); return { calls: c.calls, chars: c.seconds }; };
   const day = read(dayRaw);
-  return { dayKey, monthKey, day, month: monthRaw ? read(monthRaw) : { ...day } };
+  const usage = { dayKey, monthKey, day, month: monthRaw ? read(monthRaw) : { ...day } };
+  pruneSharedTotals(date);
+  ttsTotal(dayKey, usage.day);
+  ttsTotal(monthKey, usage.month);
+  return usage;
+}
+
+// Like azureTotal: the higher of KV and this isolate's own count, so the caps still
+// hold when KV reads fail or its write quota is used up.
+function ttsTotal(key, counter, calls = 0, chars = 0) {
+  counter.calls = memoryTotal(sharedTotals, `${key}:calls`, counter.calls, calls);
+  counter.chars = memoryTotal(sharedTotals, `${key}:chars`, counter.chars, chars);
 }
 
 async function addTtsUsage(env, usage, chars) {
-  for (const c of [usage.day, usage.month]) { c.calls += 1; c.chars += chars; }
+  ttsTotal(usage.dayKey, usage.day, 1, chars);
+  ttsTotal(usage.monthKey, usage.month, 1, chars);
   const put = (key, c, ttl) => env.RATE_LIMIT_KV.put(key, `${c.calls},${c.chars}`, { expirationTtl: ttl });
   try {
     await Promise.all([put(usage.dayKey, usage.day, AZURE_DAY_TTL), put(usage.monthKey, usage.month, AZURE_MONTH_TTL)]);
@@ -734,15 +814,17 @@ async function handlePronounce(body, env, corsHeaders) {
   if (dbg && res.status === 400) {
     dbg.azure.errorBody = (await res.text().catch(() => "")).slice(0, 400);
     for (const probe of DEBUG_PROBES) {
+      // A probe is a real Azure call: it needs room under the same caps as any call, and is counted before it is made.
+      if (usage.day.calls >= AZURE_DAILY_CALLS || usage.day.seconds + info.durationSec > AZURE_DAILY_SECONDS
+        || usage.month.seconds + info.durationSec > AZURE_MONTHLY_SECONDS) break;
+      await addAzureUsage(env, usage, 1, 0);
       const t = Date.now();
       let r = null;
       try { r = await callAzure(env, locale, wav, referenceText, probe.overrides); } catch {}
       dbg.probes.push({ label: probe.label, status: r ? r.status : null, ms: Date.now() - t });
       if (r?.ok) { res = r; dbg.usedProbe = probe.label; dbg.accepted = probe.accepted; break; }
     }
-    // Probes are real Azure calls: count them. The audio seconds of the one
-    // that succeeds are added below, like any successful call.
-    await addAzureUsage(env, usage, dbg.probes.length, 0);
+    // The audio seconds of the probe that succeeds are added below, like any successful call.
   }
   if (!res.ok) {
     const errBody = dbg?.azure.errorBody ?? await res.text().catch(() => "");
@@ -1010,6 +1092,7 @@ async function sendPush(sub, payload, env) {
       "TTL": "86400",
     },
     body,
+    signal: AbortSignal.timeout(PUSH_SEND_TIMEOUT_MS),
   });
 }
 
@@ -1042,6 +1125,11 @@ async function handlePushSubscribe(body, env, corsHeaders) {
   };
   const key = `push:sub:${b64urlEncode(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sub.endpoint))))}`;
   try {
+    // A known subscription may always refresh itself; a new one needs room under the cap.
+    const existing = await env.RATE_LIMIT_KV.list({ prefix: "push:sub:", limit: MAX_PUSH_SUBSCRIPTIONS + 1 }).catch(() => null);
+    if (existing && existing.keys.length >= MAX_PUSH_SUBSCRIPTIONS && !existing.keys.some((k) => k.name === key)) {
+      return new Response(JSON.stringify({ error: "Too many subscriptions" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     await env.RATE_LIMIT_KV.put(key, JSON.stringify(sub), { expirationTtl: 60 * 60 * 24 * 90 });
   } catch {
     return new Response(JSON.stringify({ error: "Storage unavailable" }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -1212,7 +1300,7 @@ async function handleWidgetSync(body, env, corsHeaders, userAgent = "") {
   const data = {
     streak: Math.max(0, parseInt(streak) || 0),
     todayAnswers: Math.max(0, parseInt(todayAnswers) || 0),
-    dailyGoal: Math.max(1, parseInt(dailyGoal) || 20),
+    dailyGoal: Math.max(1, parseInt(dailyGoal) || DEFAULT_DAILY_GOAL),
     dagensDone: !!dagensDone,
     sessionDone: sessionDone === true,
     interviewDate: isDateStr(interviewDate) ? interviewDate : undefined,
@@ -1229,15 +1317,21 @@ async function handleWidgetSync(body, env, corsHeaders, userAgent = "") {
   const isWidget = (id) => isWidgetId(id) && id !== uuid && id !== WIDGET_SAMPLE_ID;
   const listed = Array.isArray(widgets) ? [...new Set(widgets)].filter(isWidget).slice(0, 2) : [];
   // "link": the person has just confirmed in this app that the widget is theirs.
-  const claimed = isWidget(link) ? link : null;
+  let claimed = isWidget(link) ? link : null;
   try {
+    // A widget that another app holds, and that app still syncs, cannot be taken over:
+    // it is free when it has no owner, the owner is this app, or the owner's data is gone.
+    if (claimed) {
+      const owner = widgetOwner(await env.RATE_LIMIT_KV.get(`widget:${claimed}`));
+      if (owner && owner !== uuid && await env.RATE_LIMIT_KV.get(`widget:${owner}`)) claimed = null;
+    }
     const json = JSON.stringify(data);
     const held = await Promise.all(listed.map((id) => (id === claimed ? null : env.RATE_LIMIT_KV.get(`widget:${id}`))));
     // A widget with an owner reads the owner's record: nothing is written under its id.
     const mirrors = listed.filter((id, i) => id !== claimed && !widgetOwner(held[i]));
     await Promise.all([
       ...[uuid, ...mirrors].map((id) => env.RATE_LIMIT_KV.put(`widget:${id}`, json, { expirationTtl: 60 * 60 * 24 * 14 })),
-      claimed ? env.RATE_LIMIT_KV.put(`widget:${claimed}`, JSON.stringify({ owner: uuid })) : null,
+      claimed ? env.RATE_LIMIT_KV.put(`widget:${claimed}`, JSON.stringify({ owner: uuid }), { expirationTtl: WIDGET_OWNER_TTL }) : null,
     ]);
     if (launch && typeof launch === "object") {
       const ref = clip(launch.ref, 200);
@@ -1338,7 +1432,7 @@ export async function handleWidgetData(uuid, env) {
     const pair = openWidgetPair(pairRaw);
     if (pair && pair.uuid !== uuid && !(owner && owner !== pair.uuid && data)) {
       if (owner !== pair.uuid) {
-        await env.RATE_LIMIT_KV.put(`widget:${uuid}`, JSON.stringify({ owner: pair.uuid }));
+        await env.RATE_LIMIT_KV.put(`widget:${uuid}`, JSON.stringify({ owner: pair.uuid }), { expirationTtl: WIDGET_OWNER_TTL });
         data = await env.RATE_LIMIT_KV.get(`widget:${pair.uuid}`);
       }
       await env.RATE_LIMIT_KV.put(WIDGET_PAIR_KEY, JSON.stringify({ ...pair, done: uuid }), { expirationTtl: 600 });
@@ -1356,7 +1450,7 @@ export async function handleWidgetData(uuid, env) {
     // Older app versions did not send their local day: fall back to the Oslo day of the sync.
     date: isDateStr(w.date) ? w.date : (w.updatedAt ? osloDateStr(new Date(w.updatedAt)) : null),
     todayAnswers: Math.max(0, parseInt(w.todayAnswers) || 0),
-    dailyGoal: Math.max(1, parseInt(w.dailyGoal) || 20),
+    dailyGoal: Math.max(1, parseInt(w.dailyGoal) || DEFAULT_DAILY_GOAL),
     sessionDone: w.sessionDone === true,
     log: isDayLog(w.log) ? w.log : null,
     updatedAt: w.updatedAt || null,
@@ -1378,7 +1472,7 @@ export default {
       const allowed = [PROD_ORIGIN, env.DEV_ORIGIN].filter(Boolean).includes(origin);
       return new Response(JSON.stringify({ error: "Internal error" }), {
         status: 500,
-        headers: { "Content-Type": "application/json", ...(allowed ? { "Access-Control-Allow-Origin": origin } : {}) },
+        headers: { "Content-Type": "application/json", "Vary": "Origin", ...(allowed ? { "Access-Control-Allow-Origin": origin } : {}) },
       });
     }
   },
@@ -1434,6 +1528,7 @@ async function handleRequest(request, env, ctx) {
 
     const corsHeaders = {
       "Access-Control-Allow-Origin": origin,
+      "Vary": "Origin",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
       "Access-Control-Max-Age": "86400",
       "Access-Control-Allow-Headers": "Content-Type, X-App-Token",
@@ -1451,7 +1546,7 @@ async function handleRequest(request, env, ctx) {
     }
 
     const token = request.headers.get("X-App-Token");
-    if (!env.CLIENT_TOKEN || token !== env.CLIENT_TOKEN) {
+    if (!env.CLIENT_TOKEN || !(await safeEqual(token, env.CLIENT_TOKEN))) {
       return new Response(JSON.stringify({ error: "Invalid token" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
@@ -1543,22 +1638,22 @@ async function handleRequest(request, env, ctx) {
     }
 
     // Default: general Claude proxy
+    if (body.max_tokens !== undefined && !(Number.isInteger(body.max_tokens) && body.max_tokens > 0)) {
+      return new Response(JSON.stringify({ error: "Bad Request" }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
     const safeBody = {
       model: ALLOWED_MODELS.has(body.model) ? body.model : LOCKED_MODEL,
-      max_tokens: Math.min(
-        Number.isInteger(body.max_tokens) ? body.max_tokens : 800,
-        MAX_TOKENS_LIMIT
-      ),
+      max_tokens: Math.min(body.max_tokens === undefined ? 800 : body.max_tokens, MAX_TOKENS_LIMIT),
       system: typeof body.system === "string"
         ? body.system.slice(0, MAX_SYSTEM_LENGTH)
         : "",
       messages: Array.isArray(body.messages)
-        ? body.messages.slice(-MAX_MESSAGES).filter(m => m && typeof m === "object").map(m => ({
+        ? normalizeMessages(body.messages.slice(-MAX_MESSAGES).filter(m => m && typeof m === "object").map(m => ({
             role: m.role === "user" ? "user" : "assistant",
             content: typeof m.content === "string"
               ? m.content.slice(0, MAX_CONTENT_LENGTH)
               : "",
-          }))
+          })))
         : [],
     };
 
@@ -1589,6 +1684,15 @@ async function handleRequest(request, env, ctx) {
     } catch {
       return new Response(JSON.stringify({ error: "Invalid upstream response" }), {
         status: 502,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Anthropic's own error body (request ids, validation details) stays in the log.
+    if (!response.ok) {
+      console.error(`Anthropic error ${response.status}:`, JSON.stringify(data).slice(0, 500));
+      return new Response(JSON.stringify({ error: "Upstream error" }), {
+        status: response.status,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
