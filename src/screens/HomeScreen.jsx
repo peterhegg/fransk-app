@@ -10,7 +10,7 @@ import { canVibrate } from "../components/frame/effects.js";
 import SortableList from "../components/SortableList.jsx";
 import ExitConfirm from "../components/frame/ExitConfirm.jsx";
 import { useBackHandler } from "../components/frame/backGuard.js";
-import { getOrCreateWidgetUUID, todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, activityAmount, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, applyReadingMode } from "../utils.jsx";
+import { getOrCreateWidgetUUID, renewWidgetUUID, todayStr, dateStr, getDue, loadGrammarProgress, getMasteredCount, loadAnswerCount, getWordTier, loadOrdmesterGoals, saveOrdmesterGoals, resetOrdmesterGoals, loadGoalOrder, saveGoalOrder, resetGoalOrder, loadActivityLog, activityAmount, loadTodaysWordAnswers, loadUserProfile, saveUserProfile, getWordCountByGoal, loadBestStreak, loadStreak, loadWorstWords, applyReadingMode } from "../utils.jsx";
 import { motionAllowed, applyEffectsMode } from "../components/frame/effects.js";
 import BottomNav from "../components/BottomNav.jsx";
 import { IcoArrow, IcoUser, IcoSearch } from "../components/Icons.jsx";
@@ -19,7 +19,7 @@ import ThemeToggle from "../components/ThemeToggle.jsx";
 import LanguagePicker from "../components/LanguagePicker.jsx";
 import WordDetailModal from "../components/WordDetailModal.jsx";
 import { exportBackup, parseBackup, restoreBackup } from "../backup.js";
-import { openWidgetPairing, checkWidgetPairing } from "../widget-link.js";
+import { openWidgetPairing, checkWidgetPairing, disconnectWidgets } from "../widget-link.js";
 import { saveResume, loadResume } from "../session-resume.js";
 import { pageLangId } from "../storage-namespace.js";
 import { photo } from "../photos.js";
@@ -608,7 +608,10 @@ const PAIR_TEXT = {
   paired: "✓ Widgeten er koblet til appen",
   late: "Ikke koblet ennå. Trykk «Koble widget» og prøv igjen.",
   error: "Fikk ikke kontakt. Prøv igjen.",
+  forgetting: "Et øyeblikk …",
+  forgotten: "✓ Alle widgeter er koblet fra. Trykk «Koble widget» for å koble til din egen igjen.",
 };
+const FORGET_CONFIRM = "Koble fra alle widgeter?\n\nWidgeten på hjemskjermen slutter å vise tallene dine. Du kan koble den til igjen etterpå.";
 const PAIR_CHECK_MS = 4000;
 const PAIR_MAX_CHECKS = 90;
 
@@ -642,7 +645,19 @@ export function WidgetPairSection() {
       setState("waiting");
     } catch { setState("error"); }
   };
-  const busy = state === "starting" || state === "waiting";
+  // Lets every widget go: the app takes a new secret id, so a widget that someone else
+  // has linked to this app reads nothing again. Reminders follow the new id.
+  const forget = async () => {
+    if (!window.confirm(FORGET_CONFIRM)) return;
+    setState("forgetting");
+    try {
+      await disconnectWidgets(getOrCreateWidgetUUID(), renewWidgetUUID);
+      syncPushSubscription();
+      setState("forgotten");
+    } catch { setState("error"); }
+  };
+  const busy = state === "starting" || state === "waiting" || state === "forgetting";
+  const forgetBusy = state === "starting" || state === "forgetting";
 
   return (
     <div style={{ marginTop: 14 }}>
@@ -653,6 +668,9 @@ export function WidgetPairSection() {
       <div role="status" style={{ fontSize: "var(--ex-small-size)", color: "var(--text-subtle)", marginTop: 6, lineHeight: 1.5 }}>
         {PAIR_TEXT[state] || "Trykk her. Trykk så på pilen ↻ på widgeten."}
       </div>
+      <button onClick={forget} disabled={forgetBusy} style={{ width: "100%", background: "none", border: "none", padding: "8px 12px", marginTop: 4, minHeight: 44, color: "var(--text-subtle)", fontSize: "var(--ex-small-size)", textDecoration: "underline", cursor: forgetBusy ? "default" : "pointer", fontFamily: "var(--font-body)", opacity: forgetBusy ? 0.6 : 1 }}>
+        Koble fra alle widgeter
+      </button>
     </div>
   );
 }
