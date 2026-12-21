@@ -1078,14 +1078,14 @@ export default function App() {
   if (screen === "oversett-grammatikken") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <TranslationExerciseScreen title="Oversett grammatikken" icon={<TranslateIcon />} emptyMsg="Ingen grammatikk lært ennå. Gjør Daglig grammatikk for å låse opp." words={gramWords} setWords={setGrammarWords} onBack={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} {...navProps} />
+      <TranslationExerciseScreen title="Oversett grammatikken" answerKind="grammar" icon={<TranslateIcon />} emptyMsg="Ingen grammatikk lært ennå. Gjør Daglig grammatikk for å låse opp." words={gramWords} setWords={setGrammarWords} onBack={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} {...navProps} />
     </>
   );
 
   if (screen === "grammatikk-flervalg") return (
     <>
       {showExitDialog && <ExitDialog phraseIdx={exitPhraseIdx} onStay={() => { setShowExitDialog(false); window.history.pushState({ fransNav: true }, "", window.location.pathname + window.location.search + "#nav"); }} onExit={() => { exitIntentRef.current = true; setShowExitDialog(false); window.history.back(); }} />}
-      <MultipleChoiceOnlyScreen title="Grammatikkflervalg" minWords={3} tooFewMsg={`Du trenger minst 3 grammatikkord. Nå har du ${gramWords.length}. Gjør Daglig grammatikk for å få flere.`} requeueWrong={requeuesWrong("grammatikk-flervalg")} icon={<MultiChoiceIcon />} emptyMsg="Ingen grammatikk lært ennå. Gjør Daglig grammatikk for å låse opp." words={gramWords} setWords={setGrammarWords} onBack={backToHub} onFinish={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} {...navProps} />
+      <MultipleChoiceOnlyScreen title="Grammatikkflervalg" answerKind="grammar" minWords={3} tooFewMsg={`Du trenger minst 3 grammatikkord. Nå har du ${gramWords.length}. Gjør Daglig grammatikk for å få flere.`} requeueWrong={requeuesWrong("grammatikk-flervalg")} icon={<MultiChoiceIcon />} emptyMsg="Ingen grammatikk lært ennå. Gjør Daglig grammatikk for å låse opp." words={gramWords} setWords={setGrammarWords} onBack={backToHub} onFinish={backToHub} speak={speak} speaking={speaking} autoPlay={autoPlay} onToggleAutoPlay={toggleAutoPlay} {...navProps} />
     </>
   );
 

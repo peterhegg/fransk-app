@@ -12,10 +12,11 @@ const bank = [["le chat", "katten"], ["le chien", "hunden"], ["la maison", "huse
   .map(([fr, no], i) => ({ id: i + 1, fr, no, points: 4 }));
 
 let root, container, speak;
-function Harness() {
+function Harness(props) {
   const [words, setWords] = useState(bank);
-  return <MultipleChoiceOnlyScreen words={words} setWords={setWords} title="Flervalg" onBack={() => {}} speak={speak} onNav={() => {}} />;
+  return <MultipleChoiceOnlyScreen words={words} setWords={setWords} title="Flervalg" onBack={() => {}} speak={speak} onNav={() => {}} {...props} />;
 }
+const today = () => JSON.parse(localStorage.getItem("fransk-activity-log") || "[]").at(-1);
 beforeEach(() => {
   localStorage.clear();
   Element.prototype.scrollIntoView = () => {};
@@ -42,6 +43,14 @@ const answer = pick => {
 const marked = mark => options().filter(o => o.dataset.mark === mark).map(o => o.textContent);
 
 describe("MultipleChoiceOnlyScreen", () => {
+  it("counts an answer as vocabulary, and as grammar for the grammar bank", () => {
+    answer("right");
+    expect(today()).toMatchObject({ answers: 1, vocab: 1, grammar: 0 });
+    act(() => { root.render(<Harness key="grammar" answerKind="grammar" />); });
+    answer("wrong");
+    expect(today()).toMatchObject({ answers: 2, vocab: 1, grammar: 1 });
+  });
+
   it("keeps the options and marks the right and the wrong one", () => {
     const { right, chosen } = answer("wrong");
     expect(options()).toHaveLength(4);
