@@ -137,8 +137,8 @@ describe("clientKey", () => {
     expect(clientKey("2001:db8::1:2:3:4")).toBe("2001:db8:0:0");
     expect(clientKey("2001:db8:0:0:1:2:3:4")).toBe("2001:db8:0:0");
     expect(clientKey("2001:db8:aaaa::1")).toBe("2001:db8:aaaa:0");
-    expect(clientKey("::1")).toBe("0:0:0:0");
-    expect(clientKey("::ffff:192.0.2.1")).toBe("0:0:0:0");
+    expect(clientKey("::1")).toBe("::1");
+    expect(clientKey("::ffff:192.0.2.1")).toBe("192.0.2.1");
   });
   it("gives the same key to every address inside one /64", () => {
     expect(clientKey("2001:db8:1:2::1")).toBe(clientKey("2001:db8:1:2:ffff:ffff:ffff:ffff"));
@@ -149,12 +149,14 @@ describe("clientKey", () => {
 });
 
 describe("push subscriptions", () => {
-  const sub = (n) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: "a", auth: "b" } });
-  it("stops accepting new subscriptions at the cap, but lets a known one refresh", async () => {
+  const sub = (n) => ({ endpoint: `https://fcm.googleapis.com/fcm/send/${n}`, keys: { p256dh: "BDUfFdbi9y40ULLhxkMYE654XNOd1fz3yuq1cAqvzG9B2wnkXsPcU2dfKaW3QhMXQJbrvyO8jTETXv73YBlHJeI", auth: "-N3nTOVptAeRGngMtZZirw" } });
+  it("at the cap the oldest subscription makes room, and a known one may refresh", async () => {
     const env = makeEnv(makeKV());
     for (let i = 0; i < 20; i++) expect((await worker.fetch(post("/push/subscribe", sub(i), { "CF-Connecting-IP": `7.7.${i}.1` }), env, ctx)).status).toBe(200);
-    expect((await worker.fetch(post("/push/subscribe", sub(99), { "CF-Connecting-IP": "7.7.99.1" }), env, ctx)).status).toBe(429);
+    expect((await worker.fetch(post("/push/subscribe", sub(99), { "CF-Connecting-IP": "7.7.99.1" }), env, ctx)).status).toBe(200);
+    expect([...env.RATE_LIMIT_KV._m.keys()].filter(k => k.startsWith("push:sub:"))).toHaveLength(20);
     expect((await worker.fetch(post("/push/subscribe", sub(3), { "CF-Connecting-IP": "7.7.98.1" }), env, ctx)).status).toBe(200);
+    expect([...env.RATE_LIMIT_KV._m.keys()].filter(k => k.startsWith("push:sub:"))).toHaveLength(20);
   });
 });
 

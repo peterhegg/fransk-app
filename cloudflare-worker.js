@@ -10,7 +10,9 @@ const DAILY_IP_LIMIT = 200;
 const DEFAULT_DAILY_GOAL = 40;              // keep in sync with DEFAULT_DAILY_GOAL in src/constants.js
 const MAX_PUSH_SUBSCRIPTIONS = 20;          // one person uses this app: a long list is abuse
 const PUSH_SEND_TIMEOUT_MS = 8000;
-const WIDGET_OWNER_TTL = 60 * 60 * 24 * 365; // owner posts must outlive the 14 day data record
+const WIDGET_OWNER_TTL = 60 * 60 * 24 * 365; // owner posts must outlive the 14 day data record (renewed on every sync)
+const MAX_UPSTREAM_BYTES = 1_000_000;       // Anthropic/Azure replies are a few KB; anything larger is refused
+const MAX_TTS_AUDIO_BYTES = 2_000_000;      // one clip of at most TTS_MAX_CHARS characters
 
 // USD per token, by model. Unknown models are priced like Sonnet (worst case).
 const PRICING = {
@@ -208,6 +210,10 @@ async function checkDailyIPLimit(env, ip) {
 // Groups are not padded: full addresses keep the key they had before.
 export function clientKey(ip) {
   if (!ip.includes(":")) return ip;
+  // IPv4-mapped (::ffff:a.b.c.d) is a single IPv4 client; loopback gets its own bucket.
+  const mapped = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/i.exec(ip);
+  if (mapped) return mapped[1];
+  if (ip === "::1") return "::1";
   const groups = ipv6Groups(ip);
   return groups ? groups.slice(0, 4).map((g) => g.toString(16)).join(":") : ip.split(":").slice(0, 4).join(":");
 }
@@ -338,7 +344,7 @@ async function handleVoice(body, env, ctx, corsHeaders) {
   }
 
   if (!response.ok) {
-    const errBody = await response.text().catch(() => "");
+    const errBody = await readUpstreamText(response).catch(() => "");
     console.error(`Anthropic error ${response.status}:`, errBody.slice(0, 500));
     return new Response(JSON.stringify({ error: "Upstream error" }), {
       status: 502,
@@ -348,7 +354,7 @@ async function handleVoice(body, env, ctx, corsHeaders) {
 
   let data;
   try {
-    data = await response.json();
+    data = await readUpstreamJson(response);
   } catch {
     return new Response(JSON.stringify({ error: "Invalid upstream response" }), {
       status: 502,
@@ -377,8 +383,9 @@ async function handleVoice(body, env, ctx, corsHeaders) {
     // not valid JSON: handled below
   }
   if (reply === null) {
-    // Cut-off or malformed JSON must not reach the learner as raw text.
-    if (/^\s*[{[]|"reply"\s*:/.test(rawText)) {
+    // The model should have answered in JSON: cut-off or malformed JSON must not reach the
+    // learner as raw text. Plain text that merely starts with "[" (e.g. "[Pierre] ...") is fine.
+    if (/^\s*\{|"reply"\s*:/.test(rawText)) {
       return new Response(JSON.stringify({ error: "Invalid upstream response" }), {
         status: 502,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -586,7 +593,7 @@ async function handleTts(body, env, corsHeaders) {
       signal: AbortSignal.timeout(TTS_TIMEOUT_MS),
     });
   } catch {}
-  const audio = res?.ok ? await res.arrayBuffer().catch(() => null) : null;
+  const audio = res?.ok ? await readUpstreamBytes(res, MAX_TTS_AUDIO_BYTES).catch(() => null) : null;
   // Every attempt counts as a call, so a failing upstream cannot be hammered; characters only when Azure made the clip.
   await addTtsUsage(env, usage, audio?.byteLength ? text.length : 0);
   if (!res) return err(502, "tts_error", "Service unavailable");
@@ -803,6 +810,9 @@ async function handlePronounce(body, env, corsHeaders) {
   } catch (e) {
     if (dbg) dbg.azure = { status: null, ms: Date.now() - azureStarted, attempts: meta.attempts, failure: String(e?.name || "error").slice(0, 40) };
     return err(502, "azure_error", "Service unavailable");
+  } finally {
+    // The first attempt was counted up front; a retry inside callAzure is another call.
+    if (meta.attempts > 1) await addAzureUsage(env, usage, meta.attempts - 1, 0);
   }
   if (dbg) {
     dbg.azure = { status: res.status, ms: Date.now() - azureStarted, attempts: meta.attempts };
@@ -812,7 +822,7 @@ async function handlePronounce(body, env, corsHeaders) {
   }
 
   if (dbg && res.status === 400) {
-    dbg.azure.errorBody = (await res.text().catch(() => "")).slice(0, 400);
+    dbg.azure.errorBody = (await readUpstreamText(res).catch(() => "")).slice(0, 400);
     for (const probe of DEBUG_PROBES) {
       // A probe is a real Azure call: it needs room under the same caps as any call, and is counted before it is made.
       if (usage.day.calls >= AZURE_DAILY_CALLS || usage.day.seconds + info.durationSec > AZURE_DAILY_SECONDS
@@ -827,7 +837,7 @@ async function handlePronounce(body, env, corsHeaders) {
     // The audio seconds of the probe that succeeds are added below, like any successful call.
   }
   if (!res.ok) {
-    const errBody = dbg?.azure.errorBody ?? await res.text().catch(() => "");
+    const errBody = dbg?.azure.errorBody ?? await readUpstreamText(res).catch(() => "");
     if (dbg) dbg.azure.errorBody = errBody.slice(0, 400);
     console.error(`Azure error ${res.status}:`, errBody.slice(0, 300));
     // 401/403 = bad key/region; surface as unconfigured so the client falls back quietly.
@@ -837,7 +847,7 @@ async function handlePronounce(body, env, corsHeaders) {
   }
 
   let data;
-  try { data = await res.json(); } catch { return err(502, "azure_error", "Invalid upstream response"); }
+  try { data = await readUpstreamJson(res); } catch { return err(502, "azure_error", "Invalid upstream response"); }
   if (dbg) {
     dbg.found = inspectAzureJson(data);
     dbg.raw = trimDeep(data);
@@ -845,12 +855,14 @@ async function handlePronounce(body, env, corsHeaders) {
 
   await addAzureUsage(env, usage, 0, info.durationSec);
 
-  if (!isSingleWord(referenceText) && missedEverything(data)) {
-    // One retry, scored against the reference. Counted like any call.
+  const hasRoom = usage.day.calls < AZURE_DAILY_CALLS && usage.day.seconds + info.durationSec <= AZURE_DAILY_SECONDS
+    && usage.month.seconds + info.durationSec <= AZURE_MONTHLY_SECONDS;
+  if (!isSingleWord(referenceText) && missedEverything(data) && hasRoom) {
+    // One retry, scored against the reference. Counted like any call, and only under the same caps.
     let retry = null;
     try { retry = await callAzure(env, locale, wav, referenceText, SCORE_AGAINST_REFERENCE, {}, "interactive"); } catch {}
     await addAzureUsage(env, usage, 1, retry?.ok ? info.durationSec : 0);
-    const retried = retry?.ok ? await retry.json().catch(() => null) : null;
+    const retried = retry?.ok ? await readUpstreamJson(retry).catch(() => null) : null;
     if (dbg) dbg.retryWithoutMiscue = { status: retry ? retry.status : null, used: !!retried && !missedEverything(retried) };
     if (retried && !missedEverything(retried)) data = retried;
   }
@@ -981,7 +993,7 @@ async function handleCoach(body, env, ctx, corsHeaders) {
     return jsonResponse({ error: "Upstream error" }, 502, corsHeaders);
   }
   let data;
-  try { data = await response.json(); } catch { return jsonResponse({ error: "Invalid upstream response" }, 502, corsHeaders); }
+  try { data = await readUpstreamJson(response); } catch { return jsonResponse({ error: "Invalid upstream response" }, 502, corsHeaders); }
 
   if (data.usage) ctx.waitUntil(recordCost(env, COACH_MODEL, data.usage.input_tokens ?? 0, data.usage.output_tokens ?? 0));
 
@@ -1092,6 +1104,8 @@ async function sendPush(sub, payload, env) {
       "TTL": "86400",
     },
     body,
+    // The VAPID Authorization header must never follow a redirect to another host.
+    redirect: "manual",
     signal: AbortSignal.timeout(PUSH_SEND_TIMEOUT_MS),
   });
 }
@@ -1111,6 +1125,17 @@ function isPushEndpoint(endpoint) {
   } catch { return false; }
 }
 
+// A browser's p256dh is an uncompressed P-256 point (65 bytes) and its auth secret 16 bytes.
+// Anything else could never be encrypted to, and would sit in the list until it expires.
+async function validPushKeys(keys) {
+  try {
+    const p256dh = b64urlDecode(keys.p256dh);
+    if (p256dh.length !== 65 || p256dh[0] !== 4 || b64urlDecode(keys.auth).length !== 16) return false;
+    await crypto.subtle.importKey("raw", p256dh, { name: "ECDH", namedCurve: "P-256" }, false, []);
+    return true;
+  } catch { return false; }
+}
+
 async function handlePushSubscribe(body, env, corsHeaders) {
   if (!body?.endpoint || !body?.keys?.p256dh || !body?.keys?.auth || !isPushEndpoint(body.endpoint)
     || String(body.endpoint).length > 1000 || String(body.keys.p256dh).length > 200 || String(body.keys.auth).length > 100) {
@@ -1123,14 +1148,18 @@ async function handlePushSubscribe(body, env, corsHeaders) {
     widgetUuid: /^[a-f0-9]{24}$/.test(body.widgetUuid) ? body.widgetUuid : null,
     brand: typeof body.brand === "string" ? body.brand.slice(0, 30) : "",
   };
+  if (!(await validPushKeys(sub.keys))) return new Response("Bad subscription", { status: 400, headers: corsHeaders });
   const key = `push:sub:${b64urlEncode(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(sub.endpoint))))}`;
   try {
-    // A known subscription may always refresh itself; a new one needs room under the cap.
-    const existing = await env.RATE_LIMIT_KV.list({ prefix: "push:sub:", limit: MAX_PUSH_SUBSCRIPTIONS + 1 }).catch(() => null);
-    if (existing && existing.keys.length >= MAX_PUSH_SUBSCRIPTIONS && !existing.keys.some((k) => k.name === key)) {
-      return new Response(JSON.stringify({ error: "Too many subscriptions" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    // At the cap the oldest subscriptions make room (endpoints rotate, so the newest one is
+    // the live one). A subscription is stamped when it is stored; unstamped ones are oldest.
+    const listed = await env.RATE_LIMIT_KV.list({ prefix: "push:sub:", limit: 1000 });
+    const others = listed.keys.filter((k) => k.name !== key);
+    if (others.length >= MAX_PUSH_SUBSCRIPTIONS) {
+      others.sort((a, b) => (a.metadata?.at ?? 0) - (b.metadata?.at ?? 0));
+      await Promise.all(others.slice(0, others.length - MAX_PUSH_SUBSCRIPTIONS + 1).map((k) => env.RATE_LIMIT_KV.delete(k.name)));
     }
-    await env.RATE_LIMIT_KV.put(key, JSON.stringify(sub), { expirationTtl: 60 * 60 * 24 * 90 });
+    await env.RATE_LIMIT_KV.put(key, JSON.stringify(sub), { expirationTtl: 60 * 60 * 24 * 90, metadata: { at: Date.now() } });
   } catch {
     return new Response(JSON.stringify({ error: "Storage unavailable" }), { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } });
   }
@@ -1329,9 +1358,11 @@ async function handleWidgetSync(body, env, corsHeaders, userAgent = "") {
     const held = await Promise.all(listed.map((id) => (id === claimed ? null : env.RATE_LIMIT_KV.get(`widget:${id}`))));
     // A widget with an owner reads the owner's record: nothing is written under its id.
     const mirrors = listed.filter((id, i) => id !== claimed && !widgetOwner(held[i]));
+    // Owner posts this app holds are renewed on every sync, so an active widget never expires.
+    const renewed = listed.filter((id, i) => id !== claimed && widgetOwner(held[i]) === uuid);
     await Promise.all([
       ...[uuid, ...mirrors].map((id) => env.RATE_LIMIT_KV.put(`widget:${id}`, json, { expirationTtl: 60 * 60 * 24 * 14 })),
-      claimed ? env.RATE_LIMIT_KV.put(`widget:${claimed}`, JSON.stringify({ owner: uuid }), { expirationTtl: WIDGET_OWNER_TTL }) : null,
+      ...[claimed, ...renewed].filter(Boolean).map((id) => env.RATE_LIMIT_KV.put(`widget:${id}`, JSON.stringify({ owner: uuid }), { expirationTtl: WIDGET_OWNER_TTL })),
     ]);
     if (launch && typeof launch === "object") {
       const ref = clip(launch.ref, 200);
@@ -1406,7 +1437,7 @@ const WIDGET_SAMPLE_ID = "0123456789abcdef01234567";
 function widgetSample() {
   return {
     streak: 12, lastDate: osloDateStr(new Date(Date.now() - 86400000)), freezeWeek: null,
-    date: osloDateStr(), todayAnswers: 12, dailyGoal: 40, sessionDone: false, updatedAt: Date.now(),
+    date: osloDateStr(), todayAnswers: 12, dailyGoal: DEFAULT_DAILY_GOAL, sessionDone: false, updatedAt: Date.now(),
     log: "4403442".repeat(11).slice(0, 71) + "4".repeat(12) + "1",
   };
 }
@@ -1501,6 +1532,32 @@ async function readBodyCapped(request, maxBytes) {
   for (const c of chunks) { out.set(c, offset); offset += c.byteLength; }
   return new TextDecoder().decode(out);
 }
+
+// Reads an upstream (Anthropic/Azure) response body, giving up past maxBytes. The fetch
+// timeout (AbortSignal.timeout) stays active until the body is read, so a stalled body
+// is cut off by it too. Rejects when the body is larger than maxBytes.
+async function readUpstreamBytes(res, maxBytes = MAX_UPSTREAM_BYTES) {
+  if (!res.body) return new Uint8Array(0);
+  const reader = res.body.getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      try { await reader.cancel(); } catch {}
+      throw new Error("upstream body too large");
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const c of chunks) { out.set(c, offset); offset += c.byteLength; }
+  return out;
+}
+const readUpstreamText = async (res, maxBytes) => new TextDecoder().decode(await readUpstreamBytes(res, maxBytes));
+const readUpstreamJson = async (res, maxBytes) => JSON.parse(await readUpstreamText(res, maxBytes));
 
 async function handleRequest(request, env, ctx) {
     const url = new URL(request.url);
@@ -1680,7 +1737,7 @@ async function handleRequest(request, env, ctx) {
 
     let data;
     try {
-      data = await response.json();
+      data = await readUpstreamJson(response);
     } catch {
       return new Response(JSON.stringify({ error: "Invalid upstream response" }), {
         status: 502,
@@ -1691,8 +1748,11 @@ async function handleRequest(request, env, ctx) {
     // Anthropic's own error body (request ids, validation details) stays in the log.
     if (!response.ok) {
       console.error(`Anthropic error ${response.status}:`, JSON.stringify(data).slice(0, 500));
+      // 401/403/429 from Anthropic are this Worker's own key, billing or quota problem, not the
+      // client's: they must not surface as the client's 403/429 (which the app reads as "update the app"
+      // or "daily limit"). Other 4xx are request validation errors and stay as they are.
       return new Response(JSON.stringify({ error: "Upstream error" }), {
-        status: response.status,
+        status: [401, 403, 429].includes(response.status) ? 502 : response.status,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }

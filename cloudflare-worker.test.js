@@ -79,7 +79,7 @@ describe("rate limiting", () => {
 
 describe("KV quota protection", () => {
   const ip = { "CF-Connecting-IP": "9.9.9.9" };
-  const subBody = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh: "p", auth: "a" } };
+  const subBody = { endpoint: "https://fcm.googleapis.com/fcm/send/x", keys: { p256dh: "BDUfFdbi9y40ULLhxkMYE654XNOd1fz3yuq1cAqvzG9B2wnkXsPcU2dfKaW3QhMXQJbrvyO8jTETXv73YBlHJeI", auth: "-N3nTOVptAeRGngMtZZirw" } };
   const countingKV = () => {
     const kv = makeKV();
     const put = kv.put; kv.puts = 0;
@@ -407,7 +407,7 @@ describe("KV quota protection", () => {
 });
 
 describe("push subscribe", () => {
-  const sub = (endpoint) => ({ endpoint, keys: { p256dh: "a", auth: "b" }, scheduledTime: "07:00" });
+  const sub = (endpoint) => ({ endpoint, keys: { p256dh: "BDUfFdbi9y40ULLhxkMYE654XNOd1fz3yuq1cAqvzG9B2wnkXsPcU2dfKaW3QhMXQJbrvyO8jTETXv73YBlHJeI", auth: "-N3nTOVptAeRGngMtZZirw" }, scheduledTime: "07:00" });
   it("rejects endpoints that are not real push services", async () => {
     const res = await worker.fetch(post("/push/subscribe", sub("https://evil.example/x")), makeEnv(), ctx);
     expect(res.status).toBe(400);
@@ -438,7 +438,7 @@ describe("malformed input", () => {
     }
   });
   it("only stores push endpoints on the FCM host, not any googleapis.com host", async () => {
-    const keys = { p256dh: "p", auth: "a" };
+    const keys = { p256dh: "BDUfFdbi9y40ULLhxkMYE654XNOd1fz3yuq1cAqvzG9B2wnkXsPcU2dfKaW3QhMXQJbrvyO8jTETXv73YBlHJeI", auth: "-N3nTOVptAeRGngMtZZirw" };
     const bad = await worker.fetch(post("/push/subscribe", { endpoint: "https://storage.googleapis.com/bucket/x", keys }), makeEnv(), ctx);
     expect(bad.status).toBe(400);
     const good = await worker.fetch(post("/push/subscribe", { endpoint: "https://fcm.googleapis.com/fcm/send/abc", keys }), makeEnv(), ctx);
