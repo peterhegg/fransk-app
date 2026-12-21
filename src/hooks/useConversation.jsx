@@ -20,6 +20,10 @@ export function useConversation() {
 
   const historyRef = useRef([]);
   const pendingCorrectionRef = useRef(null);
+  // Bumped whenever the conversation is reset or the screen is left, so a reply that
+  // arrives afterwards is dropped instead of being spoken or added to the history.
+  const epochRef = useRef(0);
+  const abortRef = useRef(null);
 
   const { startListening: startRec, stopListening: stopRec } = useVoiceRecognition();
   const { speak, stop: stopSpeaking, isSpeaking } = useSpeechSynthesis();
@@ -35,7 +39,16 @@ export function useConversation() {
     setTimeout(() => setStatus(s => (s === "error" ? "idle" : s)), 3000);
   }, []);
 
+  const cancelPending = useCallback(() => {
+    epochRef.current += 1;
+    abortRef.current?.abort();
+    abortRef.current = null;
+  }, []);
+
   const sendToApi = useCallback(async (userMessage) => {
+    const epoch = epochRef.current;
+    const controller = new AbortController();
+    abortRef.current = controller;
     setStatus("thinking");
     setCurrentCorrection(null);
     pushMessage({ role: "user", content: userMessage });
@@ -46,9 +59,10 @@ export function useConversation() {
         history: historyRef.current.slice(-21, -1),
         userMessage,
         language: langCode,
-      }, { path: VOICE_PATH });
+      }, { path: VOICE_PATH, signal: controller.signal });
 
       const data = await res.json().catch(() => ({}));
+      if (epoch !== epochRef.current) return;
       if (!res.ok) { fail(apiErrorText(data, res.status)); return; }
       if (!data.reply) { fail(NO_REPLY_MSG); return; }
 
@@ -67,6 +81,7 @@ export function useConversation() {
         },
       });
     } catch {
+      if (epoch !== epochRef.current) return;
       fail(SERVICE_UNREACHABLE_MSG);
     }
   }, [speak, fail]);
@@ -106,11 +121,13 @@ export function useConversation() {
   // Unmount cleanup: stop the underlying engines only — no state updates,
   // since the component driving them is already gone.
   const stopAll = useCallback(() => {
+    cancelPending();
     stopRec();
     stopSpeaking();
-  }, [stopRec, stopSpeaking]);
+  }, [cancelPending, stopRec, stopSpeaking]);
 
   const reset = useCallback(() => {
+    cancelPending();
     stopSpeaking();
     historyRef.current = [];
     setHistory([]);
@@ -118,7 +135,7 @@ export function useConversation() {
     setCurrentCorrection(null);
     setErrorMessage("");
     pendingCorrectionRef.current = null;
-  }, [stopSpeaking]);
+  }, [cancelPending, stopSpeaking]);
 
   return {
     history,

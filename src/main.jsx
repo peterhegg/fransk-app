@@ -25,6 +25,8 @@ import { loadActiveLangId } from "./languages/index.js";
 import { loadUserProfile, applyReadingMode } from "./utils.jsx";
 import { applyEffectsMode } from "./components/frame/effects.js";
 import { installUpdateReload } from "./sw-update.js";
+import { shouldReloadForPreloadError } from "./preload-guard.js";
+import { BUILD_ID } from "./build-info.js";
 
 // Theme the document for the active language (CSS [data-lang="…"]).
 document.documentElement.setAttribute("data-lang", loadActiveLangId());
@@ -36,16 +38,12 @@ installSystemBars();
 installUpdateReload();
 
 // A lazy screen whose chunk vanished after an update: reload once for the new build.
-// The session flag stops a reload loop when the chunk is missing for another reason.
+// At most one reload per build per session, so a chunk that is missing for another reason cannot loop.
 window.addEventListener("vite:preloadError", (e) => {
-  try {
-    if (sessionStorage.getItem("fransk-preload-reloaded")) return;
-    sessionStorage.setItem("fransk-preload-reloaded", "1");
-  } catch { return; }
+  if (!shouldReloadForPreloadError(BUILD_ID)) return;
   e.preventDefault();
   window.location.reload();
 });
-setTimeout(() => { try { sessionStorage.removeItem("fransk-preload-reloaded"); } catch {} }, 15000);
 
 // Ask the browser not to evict localStorage under storage pressure.
 try { navigator.storage?.persist?.(); } catch {}

@@ -5,7 +5,10 @@ const SPEECH_RMS = 0.012;  // above this counts as speech (iOS noise suppression
 const MAYBE_SPEECH_RMS = 0.005; // below this the take is treated as silence and not sent
 const POLL_MS = 80;
 
-// Rejects with an Error whose `code` is "not-allowed" | "audio-capture" | "unsupported".
+// Rejects with an Error whose `code` is "not-allowed" | "audio-capture" (no input device) |
+// "unsupported" | "start-failed" (anything else); the original error is kept as `cause`.
+const fail = (e, code) => Object.assign(new Error(e?.message || "mic", { cause: e }), { code, cause: e });
+const NO_DEVICE = new Set(["NotFoundError", "DevicesNotFoundError", "OverconstrainedError"]);
 export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel, onAutoStop } = {}) {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
     throw Object.assign(new Error("unsupported"), { code: "unsupported" });
@@ -15,7 +18,7 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
     stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
   } catch (e) {
     const denied = e?.name === "NotAllowedError" || e?.name === "SecurityError";
-    throw Object.assign(new Error(e?.message || "mic"), { code: denied ? "not-allowed" : "audio-capture" });
+    throw fail(e, denied ? "not-allowed" : NO_DEVICE.has(e?.name) ? "audio-capture" : "start-failed");
   }
 
   const chunks = [];
@@ -42,7 +45,7 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
     actx.createMediaStreamSource(stream).connect(analyser);
   } catch (e) {
     releaseCapture();
-    throw Object.assign(new Error(e?.message || "mic"), { code: "audio-capture" });
+    throw fail(e, e?.name === "NotSupportedError" ? "unsupported" : "start-failed");
   }
   const buf = new Float32Array(analyser.fftSize);
   // Created after an await, so iOS may leave this context suspended. Then the
@@ -103,7 +106,7 @@ export async function startRecording({ maxSeconds = 8, silenceMs = 1200, onLevel
 
   try { recorder.start(); } catch (e) {
     releaseCapture();
-    throw Object.assign(new Error(e?.message || "mic"), { code: "audio-capture" });
+    throw fail(e, e?.name === "NotSupportedError" ? "unsupported" : "start-failed");
   }
 
   return {

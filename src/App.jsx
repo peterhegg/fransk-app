@@ -213,7 +213,7 @@ export default function App() {
   const [gramOvHistory, setGramOvHistory] = useState([]);
 
   // --- Persist words ---
-  useEffect(() => { if (didWordsLoadFail() && words.length === 0) return; saveWords(words); }, [words]);
+  useEffect(() => { if (didWordsLoadFail()) return; saveWords(words); }, [words]);
   useEffect(() => { saveGrammarWords(grammarWords); }, [grammarWords]);
 
   // --- Online status ---

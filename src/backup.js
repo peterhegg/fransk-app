@@ -7,7 +7,9 @@ import { PAREN_REPAIR_KEY } from "./wordbank/paren-repair.js";
 
 const BACKUP_APP = "sprakappen";
 const BACKUP_VERSION = 1;
-export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
+// Measured on the raw file text. The values are JSON strings inside JSON, so a backup of a
+// nearly full localStorage is larger than the data it holds.
+export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 // Device-level keys that must not travel between devices.
 const EXCLUDED_KEYS = new Set(["fransk-widget-uuid", "fransk-widget-links", "fransk-push-enabled"]);
 
@@ -100,10 +102,12 @@ export function restoreBackup(data) {
       for (const flag of MIGRATION_FLAGS[k] ?? []) if (!restored.has(flag)) rawStorage.removeItem(flag);
     }
   } catch {
+    let rollbackFailed = false;
     for (const [k, v] of snapshot) {
-      try { if (v === null) rawStorage.removeItem(k); else rawStorage.setItem(k, v); } catch { /* best effort */ }
+      try { if (v === null) rawStorage.removeItem(k); else rawStorage.setItem(k, v); } catch { rollbackFailed = true; }
     }
-    throw new Error("restore-failed");
+    // "restore-partial": the rollback itself failed, so some keys may hold backup values.
+    throw new Error(rollbackFailed ? "restore-partial" : "restore-failed");
   }
   return own.length;
 }

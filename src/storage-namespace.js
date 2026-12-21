@@ -22,6 +22,7 @@ const GLOBAL_KEYS = new Set([
   "fransk-widget-uuid",   // one home-screen widget per device, not per language
   "fransk-widget-links",  // ids of the widgets placed on this device's home screen
   "fransk-push-enabled",  // one physical push subscription per device
+  "fransk-goal-150-migrated", // one-time migration of the global profile's daily goal
   "fransk-user-profile",  // name, dysleksi, daily goal, push time, etc.
 ]);
 

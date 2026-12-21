@@ -1,4 +1,4 @@
-import { proxyFetch, apiErrorText, SERVICE_UNREACHABLE_MSG } from "../api.js";
+import { proxyFetch, apiErrorText, SERVICE_UNREACHABLE_MSG, PROXY_LIMITS } from "../api.js";
 import { useState, useRef, useEffect } from "react";
 import { SESSION_KEY } from "../constants.js";
 import { nextWordId } from "../wordbank/ids.js";
@@ -80,22 +80,31 @@ export default function ChatScreen({ mode, words, setWords, isOnline, speak, spe
       try { localStorage.setItem(SESSION_KEY, JSON.stringify({ date: todayStr(), count: n })); } catch {}
       return n;
     });
-    const wordSample = words.length > 0
+    let wordSample = words.length > 0
       ? [...words].sort((a, b) => (a.points || 0) - (b.points || 0)).slice(0, 80)
       : [];
     const san = s => String(s || "").replace(/\n/g, " ").slice(0, 60);
-    const wordCtx = wordSample.length > 0
+    const buildWordCtx = () => wordSample.length > 0
       ? `\n\nElevens ordbank (${words.length} ord totalt, viser ${wordSample.length} minst mestrede):\n` +
         wordSample.map(w => `- ${san(w.fr)}${w.no ? ` = ${san(w.no)}` : ""}${w.phonetic ? ` (${san(w.phonetic)})` : ""} [niv. ${w.level}]`).join("\n") +
         `\n\nDisse ordene KAN eleven. Ikke re-introduser dem som nye. Bygg heller samtaler der disse ordene inngår naturlig.`
       : "";
+    // The Worker cuts a system prompt at PROXY_LIMITS.system, which would drop the mode line
+    // at the end: fewer words go along instead.
+    const baseSystem = buildSystemPrompt(loadUserProfile());
+    const modeLine = `\nModus: ${mode?.label?.toUpperCase()}`;
+    let wordCtx = buildWordCtx();
+    while (wordSample.length > 0 && (baseSystem + wordCtx + modeLine).length > PROXY_LIMITS.system) {
+      wordSample = wordSample.slice(0, Math.max(0, wordSample.length - 5));
+      wordCtx = buildWordCtx();
+    }
     const controller = new AbortController();
     abortRef.current = controller;
     try {
       const res = await proxyFetch({
           model: "claude-sonnet-4-6",
           max_tokens: 800,
-          system: buildSystemPrompt(loadUserProfile()) + wordCtx + `\nModus: ${mode?.label?.toUpperCase()}`,
+          system: baseSystem + wordCtx + modeLine,
           messages: next.map(m => ({ role: m.role, content: m.content })),
         }, { signal: controller.signal });
       const data = await res.json().catch(() => ({}));

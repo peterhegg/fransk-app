@@ -142,11 +142,14 @@ export function getQuizOptions(card, bank = [], isReverse = false) {
   const candidates = bank.filter(v => v.no !== card.no && v.fr !== card.fr);
   if (candidates.length === 0) return [correct];
 
+  // One bounded pass: empty fields never become options, and the ranking below
+  // covers the whole bank so four distinct options come out whenever they exist.
   const scored = candidates.map(w => {
-    const field = (isReverse ? w.fr : w.no).split(/\s*\/\s*/)[0].trim();
+    const field = String((isReverse ? w.fr : w.no) || "").split(/\s*\/\s*/)[0].trim();
+    if (!field) return null;
     const lenDiff = Math.abs(field.length - correctLen);
     return { opt: field, score: lenDiff * 0.6 + Math.random() * Math.max(3, correctLen * 0.4) };
-  });
+  }).filter(Boolean);
   scored.sort((a, b) => a.score - b.score);
 
   const distractors = [];
@@ -316,7 +319,7 @@ function runWordBankMigrations(words) {
     saveWords(result);
   }
 
-  localStorage.setItem(WB_MIGRATION_KEY, WB_MIGRATION_VERSION.toString());
+  try { localStorage.setItem(WB_MIGRATION_KEY, WB_MIGRATION_VERSION.toString()); } catch {}
   return result;
 }
 
@@ -359,11 +362,17 @@ let wordsLoadFailed = false;
 export function didWordsLoadFail() { return wordsLoadFailed; }
 
 export function loadWords() {
-  let s = null;
-  try {
-    s = localStorage.getItem(WORDS_KEY);
-    if (s) {
-      const arr = JSON.parse(s);
+  let s;
+  try { s = localStorage.getItem(WORDS_KEY); } catch { return []; }
+  if (s) {
+    // Only unparseable data counts as corrupt. Any other exception (e.g. quota while
+    // migrating) leaves the stored value alone: nothing is stashed or flagged.
+    let arr;
+    try {
+      arr = JSON.parse(s);
+      if (!Array.isArray(arr)) throw new Error("not-an-array");
+    } catch { wordsLoadFailed = true; stashCorrupt(WORDS_KEY, s); return []; }
+    try {
       const migrated = arr.map(migrateWord);
       const langId = getActiveLang().id;
       const phoneticDone = runParenRepair(
@@ -372,18 +381,24 @@ export function loadWords() {
       );
       const cleaned = repairDuplicateIds(phoneticDone);
       if (cleaned !== phoneticDone) stashIdRepairBackup(WORDS_KEY, s);
-      const dirty = cleaned !== migrated || migrated.some((w, i) => w !== arr[i]);
-      if (dirty) saveWords(cleaned);
+      // Write back only when a migration actually changed something.
+      if (JSON.stringify(cleaned) !== s) saveWords(cleaned);
       return cleaned;
+    } catch (e) {
+      console.error("Word bank migration failed; keeping stored words unchanged", e);
+      wordsLoadFailed = true; // never auto-save over a bank that could not be migrated
+      return arr.filter(w => w && typeof w === "object");
     }
+  }
+  try {
     const old = localStorage.getItem("fransk-laering-ord");
     if (old) {
       const arr = JSON.parse(old);
       if (Array.isArray(arr)) return arr.map((w, i) => ({ id: Date.now() + i, fr: w, no: "", phonetic: "", level: 0, nextReview: Date.now(), added: Date.now() }));
     }
-    markWordBankMigrationsDone();
-    return [];
-  } catch { wordsLoadFailed = !!s; stashCorrupt(WORDS_KEY, s); return []; }
+  } catch {}
+  markWordBankMigrationsDone();
+  return [];
 }
 export function saveWords(w) { try { localStorage.setItem(WORDS_KEY, JSON.stringify(w)); } catch {} }
 
@@ -686,7 +701,7 @@ const WORD_ERRORS_KEY = "fransk-word-errors";
 export function clearWordError(fr) {
   try {
     const store = JSON.parse(localStorage.getItem(WORD_ERRORS_KEY) || "{}");
-    if (store[fr]) { delete store[fr]; localStorage.setItem(WORD_ERRORS_KEY, JSON.stringify(store)); }
+    if (Object.hasOwn(store, fr)) { delete store[fr]; localStorage.setItem(WORD_ERRORS_KEY, JSON.stringify(store)); }
   } catch {}
 }
 
@@ -694,7 +709,7 @@ function logWordError(fr, no, phonetic) {
   try {
     const today = todayStr();
     const store = JSON.parse(localStorage.getItem(WORD_ERRORS_KEY) || "{}");
-    const entry = store[fr] || { fr, no: no || "", phonetic: phonetic || "", errors: {} };
+    const entry = Object.hasOwn(store, fr) ? store[fr] : { fr, no: no || "", phonetic: phonetic || "", errors: {} };
     entry.errors[today] = (entry.errors[today] || 0) + 1;
     // prune keys older than 15 days
     const cutoff = dateStr(-15);
@@ -747,6 +762,7 @@ export function renewWidgetUUID() {
 
 // ─── User profile ────────────────────────────────────────────────────────────
 const USER_PROFILE_KEY = "fransk-user-profile";
+const GOAL_MIGRATED_KEY = "fransk-goal-150-migrated";
 
 export const DEFAULT_PROFILE = {
   name: "Peter",
@@ -772,9 +788,17 @@ export function loadUserProfile() {
     const s = localStorage.getItem(USER_PROFILE_KEY);
     if (!s) return { ...DEFAULT_PROFILE, teacherName: tutorName() };
     // The tutor name chosen in the tutor picker is the single source of truth.
-    const p = { ...DEFAULT_PROFILE, ...JSON.parse(s), teacherName: tutorName() };
-    // Old default (150) was unreachable in 10–15 min/day; only the exact old default is migrated.
-    if (p.dailyGoal === 150) p.dailyGoal = STREAK_ANSWERS;
+    const stored = JSON.parse(s);
+    const p = { ...DEFAULT_PROFILE, ...stored, teacherName: tutorName() };
+    // Old default (150) was unreachable in 10–15 min/day. It is migrated once; after
+    // that 150 is a valid choice in the profile picker and must survive loading.
+    if (p.dailyGoal === 150 && !localStorage.getItem(GOAL_MIGRATED_KEY)) {
+      p.dailyGoal = STREAK_ANSWERS;
+      saveUserProfile({ ...stored, dailyGoal: STREAK_ANSWERS });
+    }
+    try { localStorage.setItem(GOAL_MIGRATED_KEY, "1"); } catch {}
+    // A hand-edited null/0/negative goal would make every day count as met.
+    if (!(Number(p.dailyGoal) > 0)) p.dailyGoal = STREAK_ANSWERS;
     return p;
   } catch { return { ...DEFAULT_PROFILE }; }
 }

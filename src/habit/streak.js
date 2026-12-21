@@ -11,8 +11,9 @@ import { DEFAULT_DAILY_GOAL } from "../constants.js";
 
 export const STREAK_ANSWERS = DEFAULT_DAILY_GOAL;   // ~10 min of answers
 
+// A null/0/non-numeric goal (hand-edited profile) falls back to the default.
 export const streakGoalMet = ({ answers = 0, sessionDone = false, goal = STREAK_ANSWERS } = {}) =>
-  !!sessionDone || answers >= goal;
+  !!sessionDone || answers >= (Number(goal) > 0 ? Number(goal) : STREAK_ANSWERS);
 
 const toUtc = (s) => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
 

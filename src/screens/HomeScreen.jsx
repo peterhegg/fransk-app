@@ -583,8 +583,11 @@ function BackupSection() {
       restoreBackup(data);
       window.location.reload();
     } catch (err) {
-      setMsg(err?.message === "restore-failed"
-        ? "Kunne ikke gjenopprette (lagringen er full?). Ingenting er endret."
+      const code = err?.message;
+      setMsg(code === "restore-failed" ? "Kunne ikke gjenopprette (lagringen er full?). Ingenting er endret."
+        : code === "restore-partial" ? "Gjenopprettingen feilet midtveis og kunne ikke rulles helt tilbake. Noe kan være endret. Lagre en kopi nå, og last siden på nytt."
+        : code === "too-large" ? "Filen er for stor til å være en sikkerhetskopi"
+        : code === "unsupported-version" ? "Sikkerhetskopien er fra en nyere versjon av appen"
         : "Filen er ikke en gyldig sikkerhetskopi");
     }
   };

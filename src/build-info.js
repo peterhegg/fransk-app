@@ -3,6 +3,8 @@
 // screen so it is clear which version a phone is running.
 const RAW = typeof __BUILD_TIME__ === "string" ? __BUILD_TIME__ : "";
 
+export const BUILD_ID = RAW;
+
 export function formatBuildLabel(iso = RAW) {
   const d = new Date(iso);
   if (!iso || Number.isNaN(d.getTime())) return "";
