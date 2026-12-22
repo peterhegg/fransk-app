@@ -1,4 +1,5 @@
 import { proxyFetch } from "../api.js";
+import { isKeyRequired, keyRequiredError } from "../device-key/keyRequired.js";
 import { useState, useRef, useEffect } from "react";
 import { shuffle, logGameSession, logSentenceAnswer, loadUserProfile } from "../utils.jsx";
 import { getActiveLang } from "../languages/index.js";
@@ -50,6 +51,7 @@ JSON only, no markdown:
         messages: [{ role: "user", content: prompt }],
       });
     const data = await res.json();
+    if (isKeyRequired(data)) throw keyRequiredError();
     const text = data.content?.find(b => b.type === "text")?.text || "";
     const match = text.match(/\[[\s\S]*\]/);
     if (!match) return null;
@@ -57,8 +59,8 @@ JSON only, no markdown:
     return Array.isArray(parsed) ? parsed.filter(s => s.no && s.fr) : null;
   };
 
-  try { return await attempt(); } catch (err) { if (err.name === "AbortError") throw err; }
-  try { return await attempt(); } catch (err) { if (err.name === "AbortError") throw err; return null; }
+  try { return await attempt(); } catch (err) { if (err.name === "AbortError" || err.userText) throw err; }
+  try { return await attempt(); } catch (err) { if (err.name === "AbortError" || err.userText) throw err; return null; }
 }
 
 function tokenize(fr) {
@@ -71,6 +73,7 @@ function normalize(s) {
 
 export default function ByggSetningenScreen({ words, grammarWords, onBack, speak, speaking, isOnline, screen, showWords, onNav }) {
   const [phase, setPhase] = useState("mode");
+  const [errorText, setErrorText] = useState("");
   const [direction, setDirection] = useState("no-fr");
   const [sentences, setSentences] = useState([]);
   const [idx, setIdx] = useState(0);
@@ -91,6 +94,7 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
 
   async function load(dir) {
     setPhase("loading");
+    setErrorText("");
     setSentences([]);
     setIdx(0);
     setScore(0);
@@ -102,9 +106,9 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
       setSentences(result);
       initRound(result, 0, dir);
       setPhase("play");
-    } catch {
+    } catch (err) {
       // proxyFetch's timeout also rejects with AbortError; only leaving aborts ours.
-      if (!controller.signal.aborted) setPhase("error");
+      if (!controller.signal.aborted) { setErrorText(err.userText || ""); setPhase("error"); }
     }
   }
 
@@ -251,7 +255,7 @@ export default function ByggSetningenScreen({ words, grammarWords, onBack, speak
   // ── Error ─────────────────────────────────────────────────────────────────
   if (phase === "error") return (
     <ExerciseFrame {...frameProps} primary={{ label: BUTTON_TEXT.tryAgain, onClick: restart }}>
-      <EmptyState icon="📡" message="Fikk ikke laget setninger. Sjekk nettet." />
+      <EmptyState icon="📡" message={errorText || "Fikk ikke laget setninger. Sjekk nettet."} />
       <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>
     </ExerciseFrame>
   );

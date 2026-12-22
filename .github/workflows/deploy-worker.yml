@@ -6,7 +6,8 @@ name: Deploy Cloudflare Worker
 on:
   push:
     branches: [main]
-    paths: [cloudflare-worker.js, wrangler.toml]
+    # The Worker imports its key check from src/device-key.
+    paths: [cloudflare-worker.js, wrangler.toml, "src/device-key/**"]
   workflow_dispatch:
 
 # The job only reads the repository; the Cloudflare token does the deploy.
@@ -25,5 +26,7 @@ jobs:
       # Pinned to a commit: this action receives the Cloudflare token, and a tag can be moved.
       - uses: cloudflare/wrangler-action@9acf94ace14e7dc412b076f2c5c20b8ce93c79cd # v3.15.0
         with:
+          # Also read by scripts/koble-telefon.mjs, so the Mac uses the same version.
+          wranglerVersion: "3.90.0"
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

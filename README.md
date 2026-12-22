@@ -20,6 +20,7 @@ npm run dev      # utviklingsserver
 npm run build    # produksjonsbygg
 npm run lint     # ESLint
 npm test         # vitest (app + Worker)
+npm run koble-telefon   # gir en telefon sin egen nøkkel (kjøres i Terminal-appen)
 ```
 
 Appen ligger under base-stien `/fransk-app/` (se `vite.config.js`). Dev-server: **http://localhost:5173/fransk-app/** — `http://localhost:5173/` alene viser ikke appen. `.claude/launch.json` starter serveren med `--strictPort` på 5173 (feiler heller enn å falle til 5174 hvis porten er opptatt); naviger til `/fransk-app/` etter oppstart.
@@ -29,7 +30,8 @@ Appen ligger under base-stien `/fransk-app/` (se `vite.config.js`). Dev-server: 
 | Navn | Hvor | Bruk |
 |---|---|---|
 | `VITE_PROXY_URL` | `.env` / GitHub secret | Worker-URL |
-| `VITE_APP_TOKEN` | `.env` / GitHub secret | Delt token sendt til Worker (ligger i bundle, ikke en ekte hemmelighet) |
+| `VITE_APP_TOKEN` | `.env` / GitHub secret | Den gamle, delte app-nøkkelen (offentlig i bundle). Virker bare til den første `DEVICE_KEY_*` finnes |
+| `DEVICE_KEY_<NAVN>` | Worker secret, laget av `npm run koble-telefon` | Personlig nøkkel per telefon, se [docs/enhetsnokkel.md](docs/enhetsnokkel.md) |
 | `VITE_VAPID_PUBLIC_KEY` | `.env` / GitHub secret | Web Push |
 | `ANTHROPIC_API_KEY`, `CLIENT_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Worker secrets (`wrangler secret put`) | Server-side |
 
@@ -58,7 +60,7 @@ Worker (`cloudflare-worker.js`) svarer kun hvis `Origin`-headeren er `https://pe
    VITE_PROXY_URL=http://localhost:8787 VITE_APP_TOKEN=dev-local-token npm run dev
    ```
 
-**Alternativ: tillat localhost på den deployede Workeren.** Cloudflare-dashboard → Workers → `fransk-proxy` → Settings → Variables → legg til `DEV_ORIGIN` = `http://localhost:5173`. Bruk deretter prod-verdiene i din egen `.env`. Ulemper: utvider prod-CORS (token er fortsatt påkrevd, men det ligger i bundlen), AI-kall teller mot prod-budsjettet, og variabelen kan forsvinne ved neste `wrangler deploy` (CI) med mindre `keep_vars = true` settes. Fjern variabelen når du er ferdig.
+**Alternativ: tillat localhost på den deployede Workeren.** Cloudflare-dashboard → Workers → `fransk-proxy` → Settings → Variables → legg til `DEV_ORIGIN` = `http://localhost:5173`. Bruk deretter prod-verdiene i din egen `.env`. Ulemper: utvider prod-CORS (en gyldig nøkkel er fortsatt påkrevd), AI-kall teller mot prod-budsjettet, og variabelen kan forsvinne ved neste `wrangler deploy` (CI) med mindre `keep_vars = true` settes. Fjern variabelen når du er ferdig.
 
 **Nytt git worktree:** `.env` er gitignorert og følger ikke med. Uten den er `VITE_PROXY_URL` tom (CSP-advarsel i konsollen, AI-kall feiler). Kopier `.env` fra hovedkatalogen selv, eller bruk shell-variablene over.
 

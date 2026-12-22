@@ -1,4 +1,5 @@
-import { PROXY_URL, APP_TOKEN } from "./constants.js";
+import { workerPost } from "./device-key/workerPost.js";
+import { KEY_REQUIRED_TEXT, isKeyRequired } from "./device-key/keyRequired.js";
 
 const DEFAULT_TIMEOUT_MS = 45000;
 
@@ -17,9 +18,10 @@ export function fitProxyMessages(body) {
 }
 
 // POSTs a Claude request body to the Worker proxy. Returns the raw Response so
-// callers keep their own parsing. `path` selects a Worker route (e.g. "/pronounce"). Adds the app token and a timeout (with the
-// caller's optional AbortSignal honoured) in one place.
-export function proxyFetch(body, { signal, timeoutMs = DEFAULT_TIMEOUT_MS, path = "" } = {}) {
+// callers keep their own parsing. `path` selects a Worker route (e.g. "/pronounce"). Adds the phone's key (workerPost)
+// and a timeout (with the caller's optional AbortSignal honoured) in one place. `background`
+// marks a call nobody asked for (see reportKeyRequired).
+export function proxyFetch(body, { signal, timeoutMs = DEFAULT_TIMEOUT_MS, path = "", background = false } = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const onAbort = () => controller.abort();
@@ -27,12 +29,7 @@ export function proxyFetch(body, { signal, timeoutMs = DEFAULT_TIMEOUT_MS, path 
     if (signal.aborted) controller.abort();
     else signal.addEventListener("abort", onAbort, { once: true });
   }
-  return fetch(PROXY_URL + path, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-App-Token": APP_TOKEN },
-    signal: controller.signal,
-    body: JSON.stringify(path === "" ? fitProxyMessages(body) : body),
-  }).finally(() => {
+  return workerPost(path, path === "" ? fitProxyMessages(body) : body, { signal: controller.signal, background }).finally(() => {
     clearTimeout(timer);
     signal?.removeEventListener("abort", onAbort);
   });
@@ -45,6 +42,7 @@ export const SERVICE_UNREACHABLE_MSG = "Kunne ikke nå tjenesten. Prøv igjen se
 export function apiErrorText(data, status) {
   const raw = typeof data?.error === "string" ? data.error : data?.error?.message || "";
   const low = raw.toLowerCase();
+  if (isKeyRequired(data)) return KEY_REQUIRED_TEXT;
   if (status === 429 || low.includes("budget") || low.includes("daily")) {
     return low.includes("too many")
       ? "For mange forespørsler på kort tid. Vent litt og prøv igjen."

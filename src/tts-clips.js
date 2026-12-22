@@ -4,6 +4,7 @@
 // the caller falls back to the device voice (src/tts.js).
 import { proxyFetch } from "./api.js";
 import { speechLocale } from "./content.js";
+import { KEY_REQUIRED } from "./device-key/keyRequired.js";
 
 // Must match TTS_VOICES in cloudflare-worker.js (the Worker falls back to its first voice otherwise).
 export const NEURAL_VOICES = {
@@ -45,14 +46,15 @@ async function fetchClip(cache, key, text, voice) {
   if (Date.now() < pausedUntil || (typeof navigator !== "undefined" && navigator.onLine === false)) return null;
   let res;
   try {
-    res = await proxyFetch({ text, voice, language: speechLocale }, { path: "/tts", timeoutMs: FETCH_TIMEOUT_MS });
+    res = await proxyFetch({ text, voice, language: speechLocale }, { path: "/tts", timeoutMs: FETCH_TIMEOUT_MS, background: true });
   } catch { return null; } // offline or slow: just this clip, no pause
   if (!res.ok || !(res.headers.get("Content-Type") || "").startsWith("audio/")) {
     // A used-up quota, a missing key or an older Worker without the route will not change in a minute;
     // the per-minute limit and upstream hiccups will.
     const code = await res.json().then(d => d?.code, () => null);
     // A 400 is about this one text (too long, invalid): it must not silence every other clip.
-    if (res.status === 400 || code === "bad_request") return null;
+    // A missing key can be fixed at any moment, and workerPost.js already holds the calls back.
+    if (res.status === 400 || code === "bad_request" || code === KEY_REQUIRED) return null;
     const lasting = code !== "rate_limited" && [429, 503, 403, 404].includes(res.status);
     pausedUntil = Date.now() + (lasting ? QUOTA_PAUSE_MS : ERROR_PAUSE_MS);
     return null;

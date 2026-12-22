@@ -172,8 +172,8 @@ export async function requestFeedback({ turns, signal }) {
   try {
     text = await postMessages(body(FEEDBACK_MODEL), signal, 40000);
   } catch (e) {
-    // Rate limit or budget: the same Worker would refuse the fallback too.
-    if (e?.name === "AbortError" || e?.status === 429 || e?.status === 403) throw e;
+    // Rate limit, budget or no device key: the same Worker would refuse the fallback too.
+    if (e?.name === "AbortError" || [401, 403, 429].includes(e?.status)) throw e;
     text = await postMessages(body(FEEDBACK_FALLBACK_MODEL), signal, 30000);
   }
   const fb = parseFeedback(text, userLines);

@@ -13,7 +13,11 @@ export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
 // Device-level keys that must not travel between devices.
 const EXCLUDED_KEYS = new Set(["fransk-widget-uuid", "fransk-widget-links", "fransk-push-enabled"]);
 
-const isExcluded = (k) => EXCLUDED_KEYS.has(k) || k.endsWith("sprakappen-error-log");
+// Left out under every language's prefix: the error log, and the phone's key to the Worker,
+// which must never be in a file (nor come from one).
+const EXCLUDED_SUFFIXES = ["sprakappen-error-log", "sprakappen-device-key"];
+
+const isExcluded = (k) => EXCLUDED_KEYS.has(k) || EXCLUDED_SUFFIXES.some((s) => k.endsWith(s));
 const isBackupKey = (k) => isAppKey(k) && !isExcluded(k);
 
 // A migration flag says "this word list is already migrated", so after a restore

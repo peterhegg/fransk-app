@@ -79,7 +79,7 @@ export async function generateCommentary(level, words, { signal } = {}) {
     max_tokens: 3000,
     system: "You write French Tour de France commentary exercises. Respond only with a valid JSON array, no markdown.",
     messages: [{ role: "user", content: buildPrompt(level, promptWords) }],
-  }, { signal, timeoutMs: 30000 });
+  }, { signal, timeoutMs: 30000, background: true });
   if (!res.ok) throw new Error(`proxy ${res.status}`);
   const data = await res.json();
   const text = data?.content?.find?.(b => b.type === "text")?.text || "";

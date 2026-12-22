@@ -20,6 +20,8 @@ import ThemeToggle from "../components/ThemeToggle.jsx";
 import LanguagePicker from "../components/LanguagePicker.jsx";
 import WordDetailModal from "../components/WordDetailModal.jsx";
 import { exportBackup, parseBackup, restoreBackup, MAX_BACKUP_BYTES } from "../backup.js";
+import DeviceKeySettings from "../device-key/DeviceKeySettings.jsx";
+import { KEY_REQUIRED_TEXT, isKeyRequired } from "../device-key/keyRequired.js";
 import { openWidgetPairing, checkWidgetPairing, disconnectWidgets } from "../widget-link.js";
 import { saveResume, loadResume } from "../session-resume.js";
 import { pageLangId } from "../storage-namespace.js";
@@ -615,6 +617,7 @@ const PAIR_TEXT = {
   paired: "✓ Widgeten er koblet til appen",
   late: "Ikke koblet ennå. Trykk «Koble widget» og prøv igjen.",
   error: "Fikk ikke kontakt. Prøv igjen.",
+  noKey: KEY_REQUIRED_TEXT,
   forgetting: "Et øyeblikk …",
   forgotten: "✓ Alle widgeter er koblet fra. Trykk «Koble widget» for å koble til din egen igjen.",
 };
@@ -636,7 +639,10 @@ export function WidgetPairSection() {
         if (!live) return;
         if (res.paired) setState("paired");
         else if (++checks.current >= PAIR_MAX_CHECKS) setState("late");
-      } catch { /* offline for a moment: the next round asks again */ }
+      } catch (err) {
+        // Offline for a moment: the next round asks again. Without a good key it never helps.
+        if (live && isKeyRequired(err)) setState("noKey");
+      }
     };
     const timer = setInterval(check, PAIR_CHECK_MS);
     // Back from the home screen: ask at once.
@@ -650,7 +656,7 @@ export function WidgetPairSection() {
       await openWidgetPairing(getOrCreateWidgetUUID());
       checks.current = 0;
       setState("waiting");
-    } catch { setState("error"); }
+    } catch (err) { setState(isKeyRequired(err) ? "noKey" : "error"); }
   };
   // Lets every widget go: the app takes a new secret id, so a widget that someone else
   // has linked to this app reads nothing again. Reminders follow the new id.
@@ -661,7 +667,7 @@ export function WidgetPairSection() {
       await disconnectWidgets(getOrCreateWidgetUUID(), renewWidgetUUID);
       syncPushSubscription();
       setState("forgotten");
-    } catch { setState("error"); }
+    } catch (err) { setState(isKeyRequired(err) ? "noKey" : "error"); }
   };
   const busy = state === "starting" || state === "waiting" || state === "forgetting";
   const forgetBusy = state === "starting" || state === "forgetting";
@@ -881,6 +887,7 @@ export function UserProfileModal({ onClose, onSave, tutorPrefs, onChangeTutor, o
           <Switch on={!!profile.dysleksi} aria-label="Dysleksi-tilpasning" onClick={() => set("dysleksi", !profile.dysleksi)} />
         </div>
 
+        <DeviceKeySettings />
         <WidgetPairSection />
         <BackupSection />
       </div>

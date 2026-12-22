@@ -1,5 +1,6 @@
 // Calls the Worker's /pronounce (Azure scoring) and /pronounce/coach (Claude) routes.
 import { proxyFetch } from "../api.js";
+import { KEY_REQUIRED } from "../device-key/keyRequired.js";
 import { bytesToBase64 } from "./wav.js";
 import { activeLocale, DEFAULT_LOCALE } from "./locale.js";
 
@@ -8,7 +9,7 @@ export class PronounceError extends Error {
 }
 
 // Errors that mean "scoring is not available right now" → use the old Web Speech flow.
-const FALLBACK_CODES = new Set(["azure_unconfigured", "azure_daily_limit", "azure_monthly_limit", "azure_error", "network", "too_large", "language_unsupported"]);
+const FALLBACK_CODES = new Set(["azure_unconfigured", "azure_daily_limit", "azure_monthly_limit", "azure_error", "network", "too_large", "language_unsupported", KEY_REQUIRED]);
 export const shouldFallBack = (code) => FALLBACK_CODES.has(code);
 
 // `onDiagnostics` (optional) switches on the Worker's debug mode and receives one

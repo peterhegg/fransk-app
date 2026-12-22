@@ -5,7 +5,7 @@ Runde 1: sikkerhet 0K/1H/6M/12L, bugs 1K/5H/9M/14L. Runde 2: sikkerhet 0K/0H/4M/
 Tester: 142 filer / 2396 grønne. Ingen funn er rapportert kritisk etter fiks.
 
 ## Åpne punkter (trenger Peters beslutning)
-- VITE_APP_TOKEN ligger i offentlig bundle: ingen reell auth. Løsning: enhetshemmelighet + Cloudflare Rate Limiting-binding.
+- VITE_APP_TOKEN ligger i offentlig bundle: løst i koden med personlig nøkkel per telefon (docs/enhetsnokkel.md). Virker fra den første nøkkelen er laget med `npm run koble-telefon`. Etterpå skal den gamle nøkkelen fjernes.
 - Budsjett/kvoter i KV er ikke atomiske og fail-open ved KV-feil (Durable Object eller reserver før kall). Sett Spend limit i Anthropic Console.
 - Widget-paring: «første GET vinner» + global paringsnøkkel lekker eierdata. Trenger engangskode/lenke.
 - Flervalg vurderes med fuzzy checkQuizAnswer (App.jsx ~731) og «close»-semantikk i MultipleChoiceOnlyScreen: endrer øvelsesvurdering, krever godkjenning.

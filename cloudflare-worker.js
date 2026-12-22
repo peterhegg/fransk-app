@@ -1,3 +1,9 @@
+// Secrets for access: DEVICE_KEY_<NAME>, one personal key per phone, made by
+// `npm run koble-telefon`. When there is at least one, only these open the Worker.
+// CLIENT_TOKEN is the old shared token (LEGACY_TOKEN): public in the app's bundle, and
+// good only while there is no DEVICE_KEY_*. See docs/enhetsnokkel.md.
+import { identifyCaller } from "./src/device-key/deviceAuth.js";
+
 const PROD_ORIGIN = "https://peterhegg.github.io";
 const LOCKED_MODEL = "claude-sonnet-5-6";
 // Sonnet 4.6 stays allowed: cached app builds still ask for it.
@@ -174,6 +180,7 @@ async function recordCost(env, model, inputTokens, outputTokens) {
 // quota), and backs up the KV limits, which fail open once that quota is gone.
 const PUSH_WIDGET_RATE_PER_MINUTE = 30;
 const WIDGET_READ_RATE_PER_MINUTE = 60;
+const AUTH_FAIL_RATE_PER_MINUTE = 20;       // calls without a good key; a good key is never held back by it
 const memoryCounts = new Map();
 export function resetMemoryLimits() { memoryCounts.clear(); sharedTotals.clear(); ipDayTotals.clear(); }
 function memoryAllow(prefix, ip, limit) {
@@ -243,15 +250,6 @@ function ipv6Groups(ip) {
   const all = [...head, ...Array(halves.length === 2 ? missing : 0).fill("0"), ...tail];
   if (all.some((g) => !/^[0-9a-fA-F]{1,4}$/.test(g))) return null;
   return all.map((g) => parseInt(g, 16));
-}
-
-// Compares two secrets without stopping at the first differing byte.
-async function safeEqual(a, b) {
-  const enc = new TextEncoder();
-  const [x, y] = await Promise.all([a, b].map(async (v) => new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(String(v ?? ""))))));
-  let diff = 0;
-  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
-  return diff === 0;
 }
 
 // The messages the API accepts: no empty turns, and the first one from the user
@@ -1060,7 +1058,7 @@ export async function makeVapidJwt(endpoint, env) {
   const audience = new URL(endpoint).origin;
   const exp = Math.floor(Date.now() / 1000) + 43200;
   const toB64 = obj => btoa(JSON.stringify(obj)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
-  const unsignedToken = `${toB64({ typ: "JWT", alg: "ES256" })}.${toB64({ aud: audience, exp, sub: "mailto:peter@subjekt.no" })}`;
+  const unsignedToken = `${toB64({ typ: "JWT", alg: "ES256" })}.${toB64({ aud: audience, exp, sub: "https://peterhegg.github.io/fransk-app/" })}`;
   const pubBytes = b64urlDecode(env.VAPID_PUBLIC_KEY);
   const privateKey = await crypto.subtle.importKey(
     "jwk",
@@ -1611,10 +1609,18 @@ async function handleRequest(request, env, ctx) {
       return new Response(JSON.stringify({ error: "Method not allowed" }), { status: 405, headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
-    const token = request.headers.get("X-App-Token");
-    if (!env.CLIENT_TOKEN || !(await safeEqual(token, env.CLIENT_TOKEN))) {
-      return new Response(JSON.stringify({ error: "Invalid token" }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const noStore = { "Cache-Control": "no-store" };
+    const caller = await identifyCaller(request, env);
+    if (!caller) {
+      if (!memoryAllow("auth", clientKey(request.headers.get("CF-Connecting-IP") || "unknown"), AUTH_FAIL_RATE_PER_MINUTE)) {
+        return jsonResponse({ error: "Too Many Requests", code: "rate_limited" }, 429, corsHeaders, { ...noStore, "Retry-After": "60" });
+      }
+      const about = pathname === "/device-key" ? { deviceKeys: true, valid: false } : {};
+      return jsonResponse({ error: "Device key required", code: "device_key_required", ...about }, 401, corsHeaders, noStore);
     }
+    // Whether this Worker knows device keys, and whether the caller sent a good one. The
+    // 401 above carries the same fields, so it can be asked without a key too.
+    if (pathname === "/device-key") return jsonResponse({ deviceKeys: true, valid: caller === "device" }, 200, corsHeaders, noStore);
 
     const maxBody = MAX_BODY_BYTES;
     if (Number(request.headers.get("Content-Length") || 0) > maxBody) {

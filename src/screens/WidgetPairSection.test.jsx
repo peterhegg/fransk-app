@@ -86,4 +86,12 @@ describe("Koble fra alle widgeter", () => {
     expect(synced).toEqual([]);
     expect(status()).toBe("Fikk ikke kontakt. Prøv igjen.");
   });
+
+  it("says that the phone needs a device key, instead of asking again and again", async () => {
+    answer = () => new Response(JSON.stringify({ error: "Device key required", code: "device_key_required" }), { status: 401 });
+    const button = [...container.querySelectorAll("button")].find((b) => b.textContent.includes("Koble widget"));
+    await act(async () => button.click());
+    expect(container.textContent).toContain("Telefonen er ikke koblet til. Koble til under Brukerprofil.");
+    expect(button.disabled).toBe(false);
+  });
 });

@@ -30,6 +30,7 @@ const MESSAGES = {
   azure_daily_limit: "Dagens grense for uttalemåling er nådd. Prøv igjen i morgen.",
   azure_monthly_limit: "Azure-kvoten for måneden er brukt. Uttalescore er tilbake neste måned.",
   mic: "Mikrofonen er ikke tilgjengelig.",
+  device_key_required: "Telefonen er ikke koblet til. Koble til under Brukerprofil.",
 };
 
 // Score of the most recent logged attempt at the same text (before this one).

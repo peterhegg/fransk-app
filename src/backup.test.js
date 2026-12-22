@@ -29,6 +29,8 @@ const DEVICE_KEYS = {
   "fransk-push-enabled": "true",
   "sprakappen-error-log": "[]",
   "de-CH:sprakappen-error-log": "[]",
+  "sprakappen-device-key": "k".repeat(43),
+  "de-CH:sprakappen-device-key": "k".repeat(43),
 };
 
 const fill = (entries) => Object.entries(entries).forEach(([k, v]) => localStorage.setItem(k, v));

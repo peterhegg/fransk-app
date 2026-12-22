@@ -1,4 +1,5 @@
 import { proxyFetch, apiErrorText } from "../api.js";
+import { KEY_REQUIRED, KEY_REQUIRED_TEXT, isKeyRequired } from "../device-key/keyRequired.js";
 import { SpeakButton } from "../components/AudioControls.jsx";
 import { useState, useRef, useEffect } from "react";
 import { shuffle, logDailyAnswer, logSentenceAnswer, loadUserProfile } from "../utils.jsx";
@@ -97,6 +98,7 @@ export default function SentenceTranslationScreen({
           messages: [{ role: "user", content: prompt }],
         }, { signal: controller.signal });
       const data = await res.json();
+      if (isKeyRequired(data)) { setLoading(false); setError(KEY_REQUIRED); return; }
       const text = data.content?.find(b => b.type === "text")?.text || "";
       const match = text.match(/\[[\s\S]*\]/);
       if (match) {
@@ -198,9 +200,10 @@ export default function SentenceTranslationScreen({
 
   if (error) return (
     <ExerciseFrame {...frameProps}
-      primary={error === "parse" || error === "network" ? { label: BUTTON_TEXT.tryAgain, onClick: () => { setError(""); setLoading(true); fetchSentences(); } } : null}>
+      primary={["parse", "network", KEY_REQUIRED].includes(error) ? { label: BUTTON_TEXT.tryAgain, onClick: () => { setError(""); setLoading(true); fetchSentences(); } } : null}>
       <EmptyState message={error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør «Dagens fem gloser» for å lære dine første ord."
         : error === "offline" ? "Du er ikke på nett."
+        : error === KEY_REQUIRED ? KEY_REQUIRED_TEXT
         : "Kunne ikke hente setninger. Prøv igjen."} />
       <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>
     </ExerciseFrame>

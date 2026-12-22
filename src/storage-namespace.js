@@ -1,7 +1,7 @@
 // localStorage namespacing per language — the heart of language isolation.
 //
-// Imported FIRST in main.jsx (before App), so the wrapper is installed before
-// any module-level localStorage read runs (e.g. ChatScreen reads user profile
+// Imported before App in main.jsx (only pairingLink.js, which stores nothing, comes
+// first), so the wrapper is installed before any module-level localStorage read runs (e.g. ChatScreen reads user profile
 // at import time). ESM evaluates imports in source order, so a bare
 // `import "./storage-namespace.js"` placed above `import App` guarantees this.
 //
@@ -23,6 +23,7 @@ const GLOBAL_KEYS = new Set([
   "fransk-widget-links",  // ids of the widgets placed on this device's home screen
   "fransk-push-enabled",  // one physical push subscription per device
   "fransk-goal-150-migrated", // one-time migration of the global profile's daily goal
+  "sprakappen-device-key", // the phone's key to the Worker (device-key/deviceKey.js)
   "fransk-user-profile",  // name, dysleksi, daily goal, push time, etc.
 ]);
 

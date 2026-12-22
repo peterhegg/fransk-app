@@ -11,7 +11,7 @@
 // widget"), which takes the next widget that asks. And a copy that the widget does
 // not belong to sends the person on to the installed app, with "?widget=<id>": by
 // itself where the browser lets it, else by a button.
-import { PROXY_URL, APP_TOKEN } from "./constants.js";
+import { workerPost } from "./device-key/workerPost.js";
 import { rawStorage } from "./storage-namespace.js";
 
 const LINKS_KEY = "fransk-widget-links";
@@ -182,24 +182,19 @@ export function showWidgetNotice(value) {
 }
 
 // ── Pairing window on the Worker ──
-async function pairCall(body, keepalive = false) {
-  const res = await fetch(PROXY_URL + "/widget/pair", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-App-Token": APP_TOKEN },
-    body: JSON.stringify(body),
-    keepalive,
-  });
-  if (!res.ok) throw new Error("widget pair " + res.status);
+async function pairCall(body, { keepalive = false, background = false } = {}) {
+  const res = await workerPost("/widget/pair", body, { keepalive, background });
+  if (!res.ok) throw Object.assign(new Error("widget pair " + res.status), { code: (await res.json().catch(() => null))?.code });
   return res.json();
 }
 // Opens the window: the next widget that asks the Worker for data is linked to this app.
 export const openWidgetPairing = (uuid) => pairCall({ uuid });
 // Resolves to { open, paired }.
-export const checkWidgetPairing = (uuid) => pairCall({ uuid, check: true });
+export const checkWidgetPairing = (uuid) => pairCall({ uuid, check: true }, { background: true });
 // Whose widget is it: { owner: "me" | "other" (another copy of the app) | "none", app }.
 // "app" is the installed app's Android package, when the widget's owner has told it.
 export const askWidget = async (uuid, id) => {
-  const { owner, app } = await pairCall({ uuid, ask: id });
+  const { owner, app } = await pairCall({ uuid, ask: id }, { background: true });
   return { owner, app: app || null };
 };
 // ── Letting every widget go (Profile > "Koble fra alle widgeter") ──
@@ -220,4 +215,4 @@ export async function disconnectWidgets(uuid, renew) {
 
 // Tells the Worker's trail what this copy did with the widget's link. It is also sent
 // while the page is being left, and a failure is nobody's concern.
-export const noteWidget = (uuid, note) => { pairCall({ uuid, note }, true).catch(() => {}); };
+export const noteWidget = (uuid, note) => { pairCall({ uuid, note }, { keepalive: true, background: true }).catch(() => {}); };

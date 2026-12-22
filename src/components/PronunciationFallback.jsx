@@ -7,6 +7,7 @@ const REASONS = {
   azure_monthly_limit: "Azure-kvoten for måneden er brukt. Uttalescore er tilbake neste måned.",
   azure_error: "Ingen kontakt med uttalemåleren.",
   network: "Ingen kontakt med uttalemåleren.",
+  device_key_required: "Telefonen er ikke koblet til.",
   too_large: "Opptaket var for stort.",
   "mic-blocked": "Mikrofonen er blokkert.",
   unsupported: "Nettleseren kan ikke ta opp lyd.",

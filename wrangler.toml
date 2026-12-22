@@ -6,6 +6,9 @@ compatibility_date = "2024-01-01"
 # Region of the Azure Speech resource (secret AZURE_SPEECH_KEY is set with `wrangler secret put`).
 AZURE_SPEECH_REGION = "northeurope"
 
+# Access: secrets DEVICE_KEY_<NAME>, one per phone, made by `npm run koble-telefon`.
+# See docs/enhetsnokkel.md.
+
 [triggers]
 crons = ["0 * * * *"]
 

@@ -137,7 +137,7 @@ export function parseAidResponse(text) {
   };
 }
 
-export async function generateMemoryAid(card, { signal } = {}) {
+export async function generateMemoryAid(card, { signal, background } = {}) {
   let res;
   try {
     res = await proxyFetch({
@@ -145,7 +145,7 @@ export async function generateMemoryAid(card, { signal } = {}) {
       max_tokens: 1000,
       system: "Respond only with a valid JSON object, no markdown.",
       messages: [{ role: "user", content: buildAidPrompt(card) }],
-    }, { signal, timeoutMs: 20000 });
+    }, { signal, timeoutMs: 20000, background });
   } catch {
     throw new Error(SERVICE_UNREACHABLE_MSG);
   }

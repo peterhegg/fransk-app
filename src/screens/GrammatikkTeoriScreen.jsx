@@ -1,4 +1,5 @@
 import { proxyFetch } from "../api.js";
+import { KEY_REQUIRED_TEXT, isKeyRequired } from "../device-key/keyRequired.js";
 import { useState, useRef } from "react";
 import BottomNav from "../components/BottomNav.jsx";
 import { getActiveLang } from "../languages/index.js";
@@ -130,7 +131,7 @@ function InlineAsk({ lesson, tutorName, isOnline }) {
             .concat([{ role: "user", content: q }]),
         });
       const data = await res.json();
-      const text = data.content?.find(b => b.type === "text")?.text || "Beklager, noe gikk galt.";
+      const text = data.content?.find(b => b.type === "text")?.text || (isKeyRequired(data) ? KEY_REQUIRED_TEXT : "Beklager, noe gikk galt.");
       setExchanges(prev => prev.map((e, i) => i === prev.length - 1 ? { ...e, a: text } : e));
     } catch {
       setExchanges(prev => prev.map((e, i) => i === prev.length - 1 ? { ...e, a: "Fikk ikke kontakt med serveren. Sjekk internettforbindelsen." } : e));

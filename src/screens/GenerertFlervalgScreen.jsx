@@ -1,4 +1,5 @@
 import { proxyFetch } from "../api.js";
+import { KEY_REQUIRED, KEY_REQUIRED_TEXT, isKeyRequired } from "../device-key/keyRequired.js";
 import { SpeakButton } from "../components/AudioControls.jsx";
 import { useState, useRef, useEffect } from "react";
 import { shuffle, logDailyAnswer, loadUserProfile } from "../utils.jsx";
@@ -126,6 +127,7 @@ export default function GenerertFlervalgScreen({
           messages: [{ role: "user", content: prompt }],
         }, { signal: controller.signal });
       const data = await res.json();
+      if (isKeyRequired(data)) { setLoading(false); setError(KEY_REQUIRED); return; }
       const text = data.content?.find(b => b.type === "text")?.text || "";
       const match = text.match(/\[[\s\S]*\]/);
       if (match) {
@@ -184,10 +186,11 @@ export default function GenerertFlervalgScreen({
 
   if (error) return (
     <ExerciseFrame {...frameProps}
-      primary={error === "parse" || error === "network" ? { label: BUTTON_TEXT.tryAgain, onClick: () => { setError(""); setLoading(true); fetchQuestions(); } } : undefined}>
+      primary={["parse", "network", KEY_REQUIRED].includes(error) ? { label: BUTTON_TEXT.tryAgain, onClick: () => { setError(""); setLoading(true); fetchQuestions(); } } : undefined}>
       <EmptyState message={error === "no-words" ? "Ingen ord i ordbanken ennå. Gjør «Dagens fem gloser» for å lære dine første ord."
         : error === "too-few" ? `Du trenger minst ${MIN_WORDS} ord. Gjør Dagens gloser først.`
         : error === "offline" ? "Du er ikke på nett."
+        : error === KEY_REQUIRED ? KEY_REQUIRED_TEXT
         : error === "parse" ? "Klarte ikke å lage oppgaver. Prøv igjen."
         : "Nettverksfeil. Sjekk forbindelsen og prøv igjen."} />
       <GhostButton onClick={onBack}>{BUTTON_TEXT.back}</GhostButton>

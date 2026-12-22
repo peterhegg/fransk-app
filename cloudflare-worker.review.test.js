@@ -124,7 +124,7 @@ describe("headers and token", () => {
   });
   it("rejects a token that differs in one character, a longer one and an empty one", async () => {
     for (const token of ["toj", "tok2", ""]) {
-      expect((await worker.fetch(post("/voice", { userMessage: "hi" }, { "X-App-Token": token }), makeEnv(), ctx)).status).toBe(403);
+      expect((await worker.fetch(post("/voice", { userMessage: "hi" }, { "X-App-Token": token }), makeEnv(), ctx)).status).toBe(401);
     }
     expect((await worker.fetch(post("/voice", { userMessage: "hi" }), makeEnv(), ctx)).status).toBe(200);
   });

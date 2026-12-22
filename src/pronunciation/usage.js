@@ -32,12 +32,12 @@ export function fetchAzureUsage() {
 
 async function load() {
   try {
-    const res = await proxyFetch({}, { path: "/pronounce/usage", timeoutMs: 8000 });
+    const res = await proxyFetch({}, { path: "/pronounce/usage", timeoutMs: 8000, background: true });
     const data = parseUsage(await res.json().catch(() => null));
     if (!data) {
       // A Worker without the route answers 4xx from another handler. A rate
-      // limit or a server error says nothing about the route, so ask again later.
-      if (res.status !== 429 && res.status < 500) unsupported = true;
+      // limit, a missing device key or a server error says nothing about the route, so ask again later.
+      if (res.status !== 429 && res.status !== 401 && res.status < 500) unsupported = true;
       return null;
     }
     cached = { at: Date.now(), data };

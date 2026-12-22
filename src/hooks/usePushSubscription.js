@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
-import { PROXY_URL, APP_TOKEN } from "../constants.js";
+import { workerPost } from "../device-key/workerPost.js";
+import { KEY_REQUIRED_TEXT, isKeyRequired, keyRequiredError } from "../device-key/keyRequired.js";
 import { loadUserProfile, getOrCreateWidgetUUID } from "../utils.jsx";
 import { brand } from "../content.js";
 
@@ -16,17 +17,14 @@ function urlBase64ToUint8Array(base64String) {
 // POSTs the subscription with the current reminder time. Called on subscribe,
 // on app start (refreshes the server-side 90-day TTL) and after profile saves
 // (so a changed reminder time actually reaches the server).
-async function postSubscription(sub) {
-  const res = await fetch(`${PROXY_URL}/push/subscribe`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "X-App-Token": APP_TOKEN },
-    body: JSON.stringify({
-      ...sub.toJSON(),
-      scheduledTime: loadUserProfile().pushTime || "20:00",
-      widgetUuid: getOrCreateWidgetUUID(),
-      brand,
-    }),
-  });
+async function postSubscription(sub, { background = true } = {}) {
+  const res = await workerPost("/push/subscribe", {
+    ...sub.toJSON(),
+    scheduledTime: loadUserProfile().pushTime || "20:00",
+    widgetUuid: getOrCreateWidgetUUID(),
+    brand,
+  }, { background });
+  if (res.status === 401 && isKeyRequired(await res.json().catch(() => null))) throw keyRequiredError();
   if (!res.ok) throw new Error(`push subscribe ${res.status}`);
 }
 
@@ -57,12 +55,9 @@ export async function sendTestPush() {
     const sub = await reg.pushManager.getSubscription();
     if (!sub) return PUSH_RESUBSCRIBE;
     if (typeof Notification !== "undefined" && Notification.permission !== "granted") return "Tillat varsler for appen i telefonens innstillinger.";
-    const res = await fetch(`${PROXY_URL}/push/test`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-App-Token": APP_TOKEN },
-      body: JSON.stringify({ endpoint: sub.endpoint }),
-    });
+    const res = await workerPost("/push/test", { endpoint: sub.endpoint });
     const d = await res.json().catch(() => ({}));
+    if (isKeyRequired(d)) return KEY_REQUIRED_TEXT;
     if (d.code !== "sent") console.warn("Push test failed:", res.status, d.code, d.status);
     return TEST_MESSAGES[d.code] || PUSH_BROKEN;
   } catch { return "Fikk ikke kontakt. Sjekk nettet og prøv igjen."; }
@@ -84,14 +79,14 @@ export function usePushSubscription() {
         userVisibleOnly: true,
         applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY),
       });
-      await postSubscription(sub);
+      await postSubscription(sub, { background: false });
       try { localStorage.setItem(STORAGE_KEY, "true"); } catch {}
       setEnabled(true);
     } catch (err) {
       console.error("Push subscribe failed:", err);
       setError(err?.name === "NotAllowedError"
         ? "Varsler er blokkert. Tillat varsler for appen i telefonens innstillinger."
-        : "Kunne ikke slå på påminnelser. Prøv igjen.");
+        : err?.userText || "Kunne ikke slå på påminnelser. Prøv igjen.");
     } finally {
       setLoading(false);
     }
@@ -103,11 +98,7 @@ export function usePushSubscription() {
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
       if (sub) {
-        await fetch(`${PROXY_URL}/push/unsubscribe`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "X-App-Token": APP_TOKEN },
-          body: JSON.stringify({ endpoint: sub.endpoint }),
-        });
+        await workerPost("/push/unsubscribe", { endpoint: sub.endpoint }, { background: true });
         await sub.unsubscribe();
       }
       localStorage.removeItem(STORAGE_KEY);

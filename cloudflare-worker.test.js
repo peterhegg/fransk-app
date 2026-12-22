@@ -40,7 +40,7 @@ describe("access control", () => {
   });
   it("rejects a wrong token", async () => {
     const res = await worker.fetch(post("/voice", {}, { "X-App-Token": "nope" }), makeEnv(), ctx);
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(401);
   });
   it("answers preflight with a max-age", async () => {
     const res = await worker.fetch(new Request("https://w.example/voice", { method: "OPTIONS", headers: { Origin: ORIGIN } }), makeEnv(), ctx);
@@ -520,7 +520,7 @@ describe("/pronounce", () => {
 
   it("requires origin and token like the other routes", async () => {
     const bad = await worker.fetch(post("/pronounce", pronBody(), { "X-App-Token": "nope" }), azureEnv(), ctx);
-    expect(bad.status).toBe(403);
+    expect(bad.status).toBe(401);
     const noOrigin = await worker.fetch(new Request("https://w.example/pronounce", { method: "POST", body: "{}" }), azureEnv(), ctx);
     expect(noOrigin.status).toBe(403);
     expect(azure).not.toHaveBeenCalled();
@@ -766,7 +766,7 @@ describe("Azure usage: monthly counter and /pronounce/usage", () => {
     const kv = makeKV();
     const env = azureEnv(kv);
     const noToken = new Request("https://w.example/pronounce/usage", { method: "POST", headers: { Origin: ORIGIN, "Content-Type": "application/json" }, body: "{}" });
-    expect((await worker.fetch(noToken, env, ctx)).status).toBe(403);
+    expect((await worker.fetch(noToken, env, ctx)).status).toBe(401);
     const badOrigin = await worker.fetch(post("/pronounce/usage", {}, { Origin: "https://evil.example" }), env, ctx);
     expect(badOrigin.status).toBe(403);
 
@@ -1111,7 +1111,7 @@ describe("/tts", () => {
 
   it("requires origin and token like the other routes", async () => {
     const bad = await worker.fetch(post("/tts", { text: "Bonjour" }, { "X-App-Token": "nope" }), azureEnv(), ctx);
-    expect(bad.status).toBe(403);
+    expect(bad.status).toBe(401);
     const noOrigin = await worker.fetch(new Request("https://w.example/tts", { method: "POST", body: "{}" }), azureEnv(), ctx);
     expect(noOrigin.status).toBe(403);
     expect(azure).not.toHaveBeenCalled();

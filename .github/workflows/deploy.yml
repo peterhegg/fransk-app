@@ -46,6 +46,7 @@ jobs:
         env:
           VITE_PROXY_URL: ${{ secrets.VITE_PROXY_URL }}
           VITE_APP_TOKEN: ${{ secrets.VITE_APP_TOKEN }}
+      # LEGACY_TOKEN: VITE_APP_TOKEN here and in the check above goes with the old shared token.
       - run: npm run build
         env:
           VITE_PROXY_URL: ${{ secrets.VITE_PROXY_URL }}

@@ -3,7 +3,9 @@ import { useState, useRef, useEffect, lazy } from "react";
 import {
   MODES, EXIT_PHRASES,
   DAGENS_GLOSE_KEY, WORDS_KEY, SR_INTERVALS, SESSION_SCREEN_KEY, MASTERY_POINTS, 
-  PROXY_URL, APP_TOKEN, DEFAULT_DAILY_GOAL} from "./constants.js";
+  DEFAULT_DAILY_GOAL} from "./constants.js";
+import { workerPost } from "./device-key/workerPost.js";
+import { KEY_REQUIRED_TEXT, isKeyRequired } from "./device-key/keyRequired.js";
 import {
   loadWords, saveWords, didWordsLoadFail, loadGrammarWords, saveGrammarWords,
   loadGrammarProgress, saveGrammarProgress,
@@ -430,7 +432,8 @@ export default function App() {
     } catch {}
 
     // Helper: fetch new vocab (with 15s timeout, always background-safe)
-    const fetchNewVocab = async (currentGenVocab) => {
+    let keyRequired = false;
+    const fetchNewVocab = async (currentGenVocab, background = true) => {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
       try {
@@ -443,8 +446,9 @@ export default function App() {
               role: "user",
               content: vocabGenPrompt(activeGoal, knownFr),
             }],
-          }, { signal: controller.signal });
+          }, { signal: controller.signal, background });
         const data = await res.json();
+        keyRequired = isKeyRequired(data);
         const text = data.content?.find(b => b.type === "text")?.text || "";
         const match = text.match(/\[[\s\S]*\]/);
         if (match) {
@@ -502,13 +506,13 @@ export default function App() {
     } else if (needsNewVocab(words, genVocab, goalId)) {
       // Zero words available — only case where we block and show loading
       setDagensLoading(true);
-      const updated = await fetchNewVocab(genVocab);
+      const updated = await fetchNewVocab(genVocab, false);
       setDagensLoading(false);
       const newEx = getTodaysGloseWords(words, updated, goalId);
       if (newEx.words.length > 0) {
         launchExercise(newEx);
       } else {
-        setNoWordsMsg("Alle ord er mestret! Kom tilbake i morgen.");
+        setNoWordsMsg(keyRequired ? KEY_REQUIRED_TEXT : "Alle ord er mestret! Kom tilbake i morgen.");
       }
     } else {
       setNoWordsMsg("Alle ord er mestret! Kom tilbake i morgen.");
@@ -916,12 +920,8 @@ export default function App() {
         sessionDone: sessionDoneToday(todayStr()),
         interviewDate: goalDate(), // field name kept for the Worker; now the Tour de France date
       };
-      fetch(PROXY_URL + "/widget/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-App-Token": APP_TOKEN },
-        body: JSON.stringify(payload),
-        keepalive: true, // also sent while the app goes to the background
-      }).catch(() => {});
+      // keepalive: also sent while the app goes to the background
+      workerPost("/widget/sync", payload, { keepalive: true, background: true }).catch(() => {});
     } catch {}
   };
 

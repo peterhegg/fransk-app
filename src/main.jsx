@@ -1,4 +1,5 @@
-import "./storage-namespace.js"; // MUST be first — namespaces localStorage before any app module reads it
+import "./device-key/pairingLink.js"; // MUST be first — takes the key out of the address before anything reads it
+import "./storage-namespace.js"; // MUST come before every module that stores something — namespaces localStorage before any app module reads it
 import React, { Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import { MotionConfig } from "framer-motion";
@@ -17,6 +18,7 @@ import "@fontsource/spectral/latin-400-italic.css";
 import "@fontsource/spectral/latin-500-italic.css";
 import "@fontsource-variable/lexend/wght.css";
 import App from "./App.jsx";
+import DeviceKeyHost from "./device-key/DeviceKeyHost.jsx";
 import WidgetCopyNotice from "./components/WidgetCopyNotice.jsx";
 import { installFeedbackAnnouncer } from "./a11y-live.js";
 import { installSystemBars } from "./system-bars.js";
@@ -58,6 +60,7 @@ ReactDOM.createRoot(document.getElementById("root")).render(
         <Suspense fallback={<div style={{ minHeight: "100dvh", background: "var(--app-bg, var(--bg))" }} />}>
           <App />
           <WidgetCopyNotice />
+          <DeviceKeyHost />
         </Suspense>
       </MotionConfig>
     </ErrorBoundary>

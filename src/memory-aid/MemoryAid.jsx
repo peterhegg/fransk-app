@@ -35,13 +35,13 @@ export function MemoryAidHook({ card, onAidChange }) {
 
   useEffect(() => { if (aid) markAidShown(card.fr); }, [aid, card.fr]);
 
-  const generate = async () => {
+  const generate = async (background = false) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     setLoading(true); setError("");
     try {
-      const next = await generateMemoryAid(card, { signal: controller.signal });
+      const next = await generateMemoryAid(card, { signal: controller.signal, background });
       if (controller.signal.aborted) return;
       setAid(next); onAidChange?.(next);
     } catch (e) {
@@ -54,7 +54,7 @@ export function MemoryAidHook({ card, onAidChange }) {
   // Words from goals without a fixed list (avansert 2) get their aid generated
   // once, automatically. On failure the button and error stay; no retry loop.
   useEffect(() => {
-    if (shouldAutoGenerate(card)) generate();
+    if (shouldAutoGenerate(card)) generate(true);
   }, [card.fr]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = () => { saveCustomHook(card.fr, draft); setAid(getMemoryAid(card)); setEditing(false); };
@@ -62,7 +62,7 @@ export function MemoryAidHook({ card, onAidChange }) {
   if (!aid) {
     return (
       <div className="ma-hook ma-hook-empty">
-        <button type="button" className="ma-btn" onClick={generate} disabled={loading}>
+        <button type="button" className="ma-btn" onClick={() => generate()} disabled={loading}>
           {loading ? "Lager huskehjelp …" : "✦ Lag huskehjelp"}
         </button>
         {error && <div role="alert" className="ma-error">{error}</div>}
